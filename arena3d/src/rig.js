@@ -10,6 +10,12 @@ export const SKELETONS = {
     sh: ['DEF-shoulder.L', 'DEF-shoulder.R'], ua: ['DEF-upper_arm.L', 'DEF-upper_arm.R'], fa: ['DEF-forearm.L', 'DEF-forearm.R'],
     th: ['DEF-thigh.L', 'DEF-thigh.R'], sn: ['DEF-shin.L', 'DEF-shin.R'], ft: ['DEF-foot.L', 'DEF-foot.R'], armDown: 1.35,
   },
+  // אותו שלד (שמות Mixamo) אבל במצב T מלא (הדמות הבנויה בקוד)
+  mixamoT: {
+    spine: ['mixamorig:Hips', 'mixamorig:Spine', 'mixamorig:Spine1', 'mixamorig:Spine2'], neck: ['mixamorig:Neck'], head: 'mixamorig:Head',
+    sh: ['mixamorig:LeftShoulder', 'mixamorig:RightShoulder'], ua: ['mixamorig:LeftArm', 'mixamorig:RightArm'], fa: ['mixamorig:LeftForeArm', 'mixamorig:RightForeArm'],
+    th: ['mixamorig:LeftUpLeg', 'mixamorig:RightUpLeg'], sn: ['mixamorig:LeftLeg', 'mixamorig:RightLeg'], ft: ['mixamorig:LeftFoot', 'mixamorig:RightFoot'], armDown: 1.35,
+  },
   // Mixamo (זוקו). צד "L" בשלד Mixamo הוא ה-+X, כמו ב-Rigify
   mixamo: {
     spine: ['mixamorig:Hips', 'mixamorig:Spine', 'mixamorig:Spine1', 'mixamorig:Spine2'], neck: ['mixamorig:Neck'], head: 'mixamorig:Head',
@@ -18,7 +24,7 @@ export const SKELETONS = {
   },
 };
 
-const MODELS = { toph: { url: 'models/toph.glb', skel: 'rigify' }, zuko: { url: 'models/zuko.glb', skel: 'mixamo' } };
+const MODELS = { earthbender: { url: 'models/earthbender.glb', skel: 'mixamoT' }, toph: { url: 'models/toph.glb', skel: 'rigify' }, zuko: { url: 'models/zuko.glb', skel: 'mixamo' } };
 export const modelIds = () => Object.keys(MODELS);
 
 const cache = new Map();

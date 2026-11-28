@@ -8,7 +8,7 @@ export const FLOOR_R = 13.0;      // רדיוס הרצפה: מעבר לו אין
 const WALL_R = 38;             // המעקה החיצוני של הזירה
 const GRAV = 24, OUT_Y = -14;
 // הבדלי דמויות: מהירות, משקל (כבד = מועף פחות), גובה קפיצה
-const STATS = { toph: { speed: 4.0, weight: 1.25 }, zuko: { speed: 5.4, weight: 0.85 } };
+const STATS = { toph: { speed: 4.0, weight: 1.25 }, zuko: { speed: 5.4, weight: 0.85 }, earthbender: { speed: 4.5, weight: 1.1 } };
 const frame = (arr, t01) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(t01 * arr.length)))];
 
 export class Fighter {
@@ -24,13 +24,13 @@ export class Fighter {
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.yawVis = 0;
     const st = STATS[id] || { speed: 4.6, weight: 1 }; this.speed = st.speed; this.weight = st.weight;
     this.pct = 0; this.lives = 3; this.ult = 0; this.airJumps = 1; this.out = false;
-    this.superT = 0; this.superUsed = false; this.aura = null; this.origColors = null; this.auraT = 0;
+    this.armorT = 0; this.armorMesh = null; this.superT = 0; this.superUsed = false; this.aura = null; this.origColors = null; this.auraT = 0;
     this.state = 'idle'; this.t = 0; this.stun = 0; this.walkPhase = 0; this.koT = 0; this.flash = 0;
     this.cur = null; this.hitDone = false; this.tick = 0; this.dashHit = false; this.events = []; this.inv = 0; this.dodge = null; this.blocking = false;
   }
   reset(x, z, yaw) {
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.yawVis = yaw; this.state = 'idle'; this.t = 0; this.stun = 0; this.airJumps = 1; this.out = false;
-    this.cd = this.moves.map(() => 0); this.koT = 0; this.cur = null; this.events.length = 0; this.inv = 0; this.dodge = null; this.blocking = false; if (this.superT > 0) { this.superT = 0; this._endSuper(); }
+    this.cd = this.moves.map(() => 0); this.koT = 0; this.cur = null; this.events.length = 0; this.inv = 0; this.dodge = null; this.blocking = false; this.armorT = 0; this._endArmor(); if (this.superT > 0) { this.superT = 0; this._endSuper(); }
   }
   get alive() { return this.state !== 'ko'; }
   get onFloor() { return Math.hypot(this.pos.x, this.pos.z) <= FLOOR_R; }
@@ -41,6 +41,7 @@ export class Fighter {
   update(dt, cmd, foe) {
     this.t += dt; this.flash = Math.max(0, this.flash - dt); this.inv = Math.max(0, this.inv - dt);
     this.cd = this.cd.map((c) => Math.max(0, c - dt * (this.superT > 0 ? 1.67 : 1)));
+    if (this.armorT > 0) { this.armorT -= dt; if (this.armorT <= 0) this._endArmor(); }
     if (this.superT > 0) { this.superT -= dt; if (this.superT <= 0) { this.superT = 0; this._endSuper(); this.events.push({ type: 'superend' }); } }
     if (!this.superUsed) this.ult = Math.min(100, this.ult + dt * 1.1);
     if (this.state === 'ko') { this.koT += dt; if (this.out) this.vel.y -= GRAV * dt; this.pos.addScaledVector(this.vel, dt); this.vel.x *= 0.98; this.vel.z *= 0.98; this._apply(); return; }
@@ -101,6 +102,13 @@ export class Fighter {
     if (this.origColors) this.rig.mats.forEach((m, i) => { if (m.color && this.origColors[i]) m.color.copy(this.origColors[i]); });
     this.origColors = null;
   }
+  _beginArmor() {
+    if (this.armorMesh) return;
+    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x8c8068, flatShading: true, roughness: 1, transparent: true, opacity: 0.8 });
+    for (let i = 0; i < 14; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + Math.random() * 0.08), m); const a = Math.random() * 6.28, y = 0.3 + Math.random() * 1.4; r.position.set(Math.sin(a) * 0.62, y, Math.cos(a) * 0.62); r.userData = { a, y }; g.add(r); }
+    this.group.add(g); this.armorMesh = g;
+  }
+  _endArmor() { if (this.armorMesh) { this.group.remove(this.armorMesh); this.armorMesh = null; } }
   _tryDefense(dir) {
     const f = this.dir(), r = { x: -f.z, z: f.x };
     if (dir === 'right' || dir === 'left') {                  // קפיצה לצד
@@ -151,7 +159,7 @@ export class Fighter {
       case 'melee': {
         if (!foe || !foe.alive) break;
         const dx = foe.pos.x - here.x, dz = foe.pos.z - here.z, dist = Math.hypot(dx, dz);
-        if (dist <= (mv.range || 1.9) && Math.abs(angleDiff(Math.atan2(dx, dz), this.yaw)) <= 1.2 && Math.abs(foe.pos.y - this.pos.y) < 1.4) foe.hurt(mv.dmg, dx / dist, dz / dist, mv.kb, this);
+        if (dist <= (mv.range || 1.9) && Math.abs(angleDiff(Math.atan2(dx, dz), this.yaw)) <= 1.2 && Math.abs(foe.pos.y - this.pos.y) < 1.4) { foe.hurt(mv.dmg, dx / dist, dz / dist, mv.kb, this, !!mv.launch); if (mv.launch && foe.alive) foe.vel.y = mv.launch; }
         this.events.push({ type: 'punch', x: here.x + d.x * 1.0, y: 1.2, z: here.z + d.z * 1.0 });
         break;
       }
@@ -176,6 +184,11 @@ export class Fighter {
       case 'fireball': case 'boulder':
         this.events.push({ type: 'proj', kind: mv.kind, x: here.x + d.x * 0.9, y: 1.1 + this.pos.y, z: here.z + d.z * 0.9, dx: d.x, dz: d.z, speed: mv.speed, dmg: mv.dmg, kb: mv.kb });
         break;
+      case 'gravel':
+        for (const a of [-0.24, 0, 0.24]) { const c = Math.cos(a), sn = Math.sin(a), dx = d.x * c + d.z * sn, dz = -d.x * sn + d.z * c;
+          this.events.push({ type: 'proj', kind: 'gravel', x: here.x + d.x * 0.9, y: 1.1 + this.pos.y, z: here.z + d.z * 0.9, dx, dz, speed: mv.speed, dmg: mv.dmg, kb: mv.kb }); }
+        break;
+      case 'guard': this.armorT = mv.armor; this._beginArmor(); this.events.push({ type: 'armor' }); break;
       case 'pillar': {
         const x = here.x + d.x * 2.2, z = here.z + d.z * 2.2;
         this.events.push({ type: 'pillar', x, z, dmg: mv.dmg, kb: mv.kb, dx: d.x, dz: d.z });
@@ -193,6 +206,7 @@ export class Fighter {
       return;
     }
     if (from && from.superT > 0) { dmg *= 1.5; kb *= 1.25; }
+    if (this.armorT > 0) { dmg *= 0.5; kb *= 0.4; }
     this.pct += dmg; this.flash = 0.18;
     if (!this.superUsed) this.ult = Math.min(100, this.ult + dmg * 0.8); if (from && from !== this && !from.superUsed) from.ult = Math.min(100, from.ult + dmg * 1.2);
     const scale = (1 + this.pct / 100) / (this.weight * (this.superT > 0 ? 1.3 : 1));                    // ככל שהאחוז גבוה יותר: מועפים רחוק יותר (כמו Smash)
@@ -224,6 +238,7 @@ export class Fighter {
     const f = this.flash > 0;
     const sup = this.superT > 0 ? new THREE.Color(ELEMENT[this.id].sup) : null;
     this.rig.mats.forEach((m) => { if (m.emissive) { m.emissive.copy(m.color).multiplyScalar(0.32); if (sup) m.emissive.lerp(sup, 0.16); if (f) m.emissive.setRGB(0.9, 0.2, 0.15); } });
+    if (this.armorMesh) { this.auraT += 0.05; this.armorMesh.children.forEach((r) => { const a = r.userData.a + this.auraT; r.position.x = Math.sin(a) * 0.62; r.position.z = Math.cos(a) * 0.62; r.rotation.x += 0.04; r.rotation.y += 0.05; }); }
     if (this.aura) { this.auraT += 0.12; this.aura.children.forEach((c) => { if (c.isMesh) { const k = 1 + 0.12 * Math.sin(this.auraT * 3 + c.userData.ph); c.scale.set(k, 1 + 0.2 * Math.sin(this.auraT * 4 + c.userData.ph), k); c.rotation.y += 0.15; } }); }
   }
 }

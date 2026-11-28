@@ -61,6 +61,7 @@ export class Effects {
     });
     this._add(g, { kind: 'pillar', life: 1.1 }); this.dust(x, z, 12, 1.2); this.flashLight(0xd9b36a, 1.5, x, 1.5, z, 0.2);
   }
+  gravel() { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: 0x9a8f78, flatShading: true })); this.scene.add(m); return m; }
   boulder() { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0x8c7a58, flatShading: true })); this.scene.add(m); return m; }
   meteor(x, z, r, onImpact) {
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(r, 36), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.0, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(x, 0.04, z);

@@ -15,7 +15,7 @@ function applyQuality() { renderer.setPixelRatio(quality === 'low' ? 1 : Math.mi
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
-const ROSTER = [{ id: 'toph', label: 'טוף' }, { id: 'zuko', label: 'זוקו' }];
+const ROSTER = [{ id: 'toph', label: 'טוף' }, { id: 'zuko', label: 'זוקו' }, { id: 'earthbender', label: 'כשף האדמה' }];
 const balls = [], timers = [];
 let selIdx = 0, sources = {}, fx, me, cpu, bot, menuFighter, podium;
 let state = { mode: 'boot', paused: false, time: 180, over: false, koT: 0, hitstop: 0 };
@@ -86,7 +86,7 @@ function menuFrame(dt) {
 function spawn() {
   if (menuFighter) { scene.remove(menuFighter.group, menuFighter.shadow); menuFighter = null; }
   if (podium) podium.visible = false;
-  const foeId = sel() === 'toph' ? 'zuko' : 'toph';
+  const foeId = ROSTER[(selIdx + 1) % ROSTER.length].id;
   me = new Fighter(sel(), sources[sel()], { name: ROSTER[selIdx].label, human: true });
   cpu = new Fighter(foeId, sources[foeId], { name: 'CPU · ' + ROSTER.find((r) => r.id === foeId).label });
   scene.add(me.group, me.shadow, cpu.group, cpu.shadow);
@@ -141,9 +141,10 @@ function handleEvents(f, foe) {
       case 'firering': fx.firering(e.x, e.z, e.r); shake = Math.max(shake, 0.3); break;
       case 'sweep': fx.sweep(e.x, e.z, e.yaw); break;
       case 'flame': fx.flame(e.x, e.y, e.z, e.dx, e.dz, e.n, e.big); break;
-      case 'proj': balls.push({ kind: e.kind, mesh: e.kind === 'boulder' ? fx.boulder() : fx.fireball(), x: e.x, y: e.y, z: e.z, dx: e.dx, dz: e.dz, speed: e.speed, dmg: e.dmg, kb: e.kb, owner: f, foe, life: 1.6, tr: 0 }); break;
+      case 'proj': balls.push({ kind: e.kind, mesh: e.kind === 'boulder' ? fx.boulder() : e.kind === 'gravel' ? fx.gravel() : fx.fireball(), x: e.x, y: e.y, z: e.z, dx: e.dx, dz: e.dz, speed: e.speed, dmg: e.dmg, kb: e.kb, owner: f, foe, life: 1.6, tr: 0 }); break;
       case 'pillar': fx.pillar(e.x, e.z); shake = Math.max(shake, 0.2); later(0.2, () => damageNear(f, foe, e.x, e.z, 1.5, e.dmg, e.kb, true)); break;
       case 'ko': state.koT = 1.3; state.koFor = f; shake = 0.5; banner('OUT!', 900); break;
+      case 'armor': fx.dust(f.pos.x, f.pos.z, 8, 1.2); fx.ring(f.pos.x, f.pos.z, 3, 0xb7a77a, 0.5); label('מגן אבן'); break;
       case 'airjump': fx.dust(f.pos.x, f.pos.z, 4, 0.5, 0xcfe6ff); break;
       default: break;
     }
@@ -156,10 +157,10 @@ function step(dt) {
   for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const fn = timers[i].fn; timers.splice(i, 1); fn(); } }
   for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i]; b.life -= dt; b.x += b.dx * b.speed * dt; b.z += b.dz * b.speed * dt; b.mesh.position.set(b.x, b.y, b.z);
-    if (b.kind === 'boulder') b.mesh.rotation.x += dt * 9; b.tr -= dt; if (b.tr <= 0) { b.kind === 'boulder' ? fx.dust(b.x, b.z, 1, 0.3) : fx.trail(b.mesh.position); b.tr = 0.04; }
+    if (b.kind === 'boulder' || b.kind === 'gravel') b.mesh.rotation.x += dt * 9; b.tr -= dt; if (b.tr <= 0) { b.kind === 'fireball' ? fx.trail(b.mesh.position) : fx.dust(b.x, b.z, 1, 0.3); b.tr = 0.04; }
     const t = b.foe, hitFoe = t.alive && Math.hypot(t.pos.x - b.x, t.pos.z - b.z) < 0.95 && Math.abs(t.pos.y + 1 - b.y) < 1.5;
-    if (hitFoe) t.hurt(b.dmg, b.dx, b.dz, b.kb, b.owner, true);
-    if (hitFoe || b.life <= 0 || Math.hypot(b.x, b.z) > 22) { if (hitFoe) { b.kind === 'boulder' ? (fx.dust(b.x, b.z, 8, 1), fx.spark(b.mesh.position, true, 0xc9b27d)) : fx.burst(b.mesh.position); shake = Math.max(shake, 0.35); } scene.remove(b.mesh); balls.splice(i, 1); }
+    if (hitFoe) t.hurt(b.dmg, b.dx, b.dz, b.kb, b.owner, b.kind !== 'gravel');
+    if (hitFoe || b.life <= 0 || Math.hypot(b.x, b.z) > 22) { if (hitFoe) { b.kind === 'fireball' ? fx.burst(b.mesh.position) : (fx.dust(b.x, b.z, 8, 1), fx.spark(b.mesh.position, true, 0xc9b27d)); shake = Math.max(shake, 0.35); } scene.remove(b.mesh); balls.splice(i, 1); }
   }
   const mv = worldMove(), dir = pressed('a') ? dirOf('a') : dirOf('b');
   me.update(dt, { x: mv.x, z: mv.z, dir, a: pressed('a'), b: pressed('b'), bHold: held('b'), ult: pressed('ult') }, cpu);
