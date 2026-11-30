@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "תיבה",
+    "slug": "teva",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.teva.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "המיקום משמש לחישוב הכיוון והמרחק לכותל המערבי.",
+        "NSPhotoLibraryUsageDescription": "לבחירת תמונת פרופיל.",
+        "CFBundleDevelopmentRegion": "he",
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F7F3EA",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.teva.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-audio",
+      "expo-web-browser",
+      "expo-splash-screen",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "המיקום משמש לחישוב הכיוון והמרחק לכותל המערבי."
+        }
+      ]
+    ],
+    "scheme": "teva",
+    "description": "קריאה בתורה, תפילון, מצפן לכותל, לוח שנה עברי והקדשות",
+    "extra": {
+      "supportsRTL": true,
+      "forcesRTL": true
+    },
+    "splash": {
+      "backgroundColor": "#F7F3EA",
+      "image": "./assets/icon.png",
+      "resizeMode": "contain"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

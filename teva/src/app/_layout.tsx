@@ -1,0 +1,63 @@
+import '../lib/rtl';
+import { FrankRuhlLibre_400Regular, FrankRuhlLibre_700Bold } from '@expo-google-fonts/frank-ruhl-libre';
+import { Heebo_400Regular, Heebo_500Medium, Heebo_700Bold } from '@expo-google-fonts/heebo';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DrawerProvider } from '../components/Drawer';
+import { AuthProvider } from '../lib/auth';
+import { PrefsProvider, usePrefs } from '../lib/prefs';
+import { ReadingProvider } from '../lib/reading';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function Shell() {
+  const { colors, isDark, ready } = usePrefs();
+  const [fontsLoaded] = useFonts({
+    FrankRuhlLibre_400Regular,
+    FrankRuhlLibre_700Bold,
+    Heebo_400Regular,
+    Heebo_500Medium,
+    Heebo_700Bold,
+  });
+  const loaded = fontsLoaded && ready;
+
+  useEffect(() => {
+    if (loaded) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded]);
+
+  if (!loaded) return null;
+  return (
+    <AuthProvider>
+      <ReadingProvider>
+        <DrawerProvider>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+        </DrawerProvider>
+      </ReadingProvider>
+    </AuthProvider>
+  );
+}
+
+/** react-native-web resolves start/end and row direction from a `dir` prop on an ancestor View. */
+function WebRtl({ children }: { children: ReactNode }) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+  const props = { dir: 'rtl', style: { flex: 1 } } as object;
+  return <View {...props}>{children}</View>;
+}
+
+export default function RootLayout() {
+  return (
+    <WebRtl>
+    <SafeAreaProvider>
+      <PrefsProvider>
+        <Shell />
+      </PrefsProvider>
+    </SafeAreaProvider>
+    </WebRtl>
+  );
+}

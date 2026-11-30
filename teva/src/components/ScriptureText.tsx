@@ -1,0 +1,74 @@
+import { memo } from 'react';
+import { Text } from 'react-native';
+import { displayText, hebrewNumeralLetters } from '../lib/hebrew';
+import { usePrefs } from '../lib/prefs';
+import type { Token } from '../lib/reading';
+import { fonts } from '../lib/theme';
+
+type WordProps = {
+  text: string;
+  index: number;
+  active: boolean;
+  onPress?: (index: number) => void;
+  color: string;
+  activeBg: string;
+  activeColor: string;
+};
+
+const Word = memo(function Word({ text, index, active, onPress, color, activeBg, activeColor }: WordProps) {
+  return (
+    <Text
+      onPress={onPress ? () => onPress(index) : undefined}
+      suppressHighlighting
+      style={active ? { backgroundColor: activeBg, color: activeColor, borderRadius: 8 } : { color }}
+    >
+      {text}
+    </Text>
+  );
+});
+
+/**
+ * Justified Torah text in Frank Ruhl Libre. Verse numbers in gold parentheses; the word being read
+ * is highlighted. Words are nested <Text> so the paragraph keeps real justification and shaping.
+ */
+export function ScriptureText({
+  tokens, activeIndex, onWordPress,
+}: { tokens: Token[]; activeIndex: number; onWordPress?: (index: number) => void }) {
+  const { prefs, colors: c } = usePrefs();
+  const size = prefs.fontSize;
+  return (
+    <Text
+      style={{
+        fontFamily: fonts.scripture,
+        fontSize: size,
+        lineHeight: Math.round(size * (prefs.nikud ? 1.95 : 1.7)),
+        textAlign: 'justify',
+        writingDirection: 'rtl',
+        color: c.text,
+      }}
+    >
+      {tokens.map((t) => (
+        <Text key={t.index}>
+          {t.verseStart !== undefined && (
+            <Text
+              style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: Math.round(size * 0.6) }}
+              accessibilityLabel={`פסוק ${hebrewNumeralLetters(t.verseStart)}`}
+            >
+              {`(${hebrewNumeralLetters(t.verseStart)}) `}
+            </Text>
+          )}
+          <Word
+            text={displayText(t.text, prefs)}
+            index={t.index}
+            active={t.index === activeIndex}
+            onPress={onWordPress}
+            color={c.text}
+            activeBg={c.goldSoft}
+            activeColor={c.active}
+          />
+          {t.joined ? '' : ' '}
+        </Text>
+      ))}
+    </Text>
+  );
+}
