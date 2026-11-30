@@ -5,18 +5,12 @@ import Svg, { Circle, Defs, Line, RadialGradient, Stop, Text as SvgText } from '
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, Chip, H1, Icon, Muted, T } from '../../components/ui';
 import { CITIES } from '../../lib/cities';
+import { useLocation } from '../../lib/location';
 import { greatCircleBearing, haversineKm, KOTEL, norm360, turnAdvice } from '../../lib/geo';
 import { usePrefs } from '../../lib/prefs';
 import { fonts, radius } from '../../lib/theme';
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'denied' }
-  | { kind: 'error'; message: string }
-  | { kind: 'ready'; lat: number; lon: number; place?: string };
-
-const withTimeout = <T,>(p: Promise<T>, ms: number) =>
-  Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+type Place = { lat: number; lon: number; place: string };
 
 /** Browser compass: iOS gives webkitCompassHeading, others an absolute alpha (counter-clockwise). */
 function headingFromOrientation(e: DeviceOrientationEvent): number | null {
@@ -29,10 +23,12 @@ function headingFromOrientation(e: DeviceOrientationEvent): number | null {
 export default function CompassScreen() {
   const { colors: c } = usePrefs();
   const { width } = useWindowDimensions();
-  const [state, setState] = useState<State>({ kind: 'loading' });
+  const { location, granted, retry } = useLocation();
+  const [manual, setManual] = useState<Place | null>(null);
+  const state = manual ? ({ kind: 'ready', ...manual } as const) : location;
+  const place = manual?.place;
   const [heading, setHeading] = useState<number | null>(null);
   const smooth = useRef<number | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const [cityPicker, setCityPicker] = useState(false);
 
   const feedHeading = (raw: number) => {
@@ -45,7 +41,7 @@ export default function CompassScreen() {
 
   const pickCity = (id: string) => {
     const city = CITIES.find((x) => x.id === id)!;
-    setState({ kind: 'ready', lat: city.lat, lon: city.lon, place: city.label });
+    setManual({ lat: city.lat, lon: city.lon, place: city.label });
     setCityPicker(false);
   };
 
@@ -67,36 +63,24 @@ export default function CompassScreen() {
   const cityChips = (
     <View style={styles.chips}>
       {CITIES.map((ct) => (
-        <Chip key={ct.id} label={ct.label} selected={state.kind === 'ready' && state.place === ct.label} onPress={() => pickCity(ct.id)} />
+        <Chip key={ct.id} label={ct.label} selected={place === ct.label} onPress={() => pickCity(ct.id)} />
       ))}
     </View>
   );
 
+  // Device heading (native) once permission was given at app start.
   useEffect(() => {
+    if (!granted || Platform.OS === 'web') return;
     let sub: Location.LocationSubscription | undefined;
     let alive = true;
-    (async () => {
-      setState({ kind: 'loading' });
-      // Some browsers and embedded views never answer the permission prompt; give up after a while.
-      const perm = await withTimeout(Location.requestForegroundPermissionsAsync(), 8000).catch(() => null);
-      if (!alive) return;
-      if (perm?.status !== 'granted') return setState({ kind: 'denied' });
-      try {
-        const pos = await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 15000);
-        if (!alive) return;
-        setState({ kind: 'ready', lat: pos.coords.latitude, lon: pos.coords.longitude });
-      } catch {
-        if (alive) setState({ kind: 'error', message: 'לא הצלחנו לקבל מיקום. ודאו שה-GPS פעיל.' });
-        return;
-      }
-      if (Platform.OS === 'web') return;
-      sub = await Location.watchHeadingAsync((h) => feedHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading));
-    })();
+    Location.watchHeadingAsync((h) => feedHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading))
+      .then((s) => (alive ? (sub = s) : s.remove()))
+      .catch(() => {});
     return () => {
       alive = false;
       sub?.remove();
     };
-  }, [attempt]);
+  }, [granted]);
 
   const size = Math.min(width - 48, 340);
 
@@ -111,7 +95,7 @@ export default function CompassScreen() {
               ? 'אין גישה למיקום. אפשר לאשר הרשאת מיקום, או לבחור עיר:'
               : `${state.message} אפשר גם לבחור עיר:`}
         </T>
-        {state.kind !== 'loading' && <Button title="ניסיון נוסף עם המיקום" icon="restart" variant="ghost" onPress={() => setAttempt((a) => a + 1)} />}
+        {state.kind !== 'loading' && <Button title="ניסיון נוסף עם המיקום" icon="restart" variant="ghost" onPress={retry} />}
         <Muted style={{ textAlign: 'center' }}>חישוב לפי עיר</Muted>
         {cityChips}
       </ScrollView>
@@ -146,7 +130,7 @@ export default function CompassScreen() {
       <H1 style={{ textAlign: 'center' }}>מכוון לרחבת הכותל המערבי</H1>
       <Pressable onPress={() => setCityPicker(true)} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
         <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 15 }}>
-          {state.place ? `לפי ${state.place}` : 'לפי המיקום שלכם'} · שינוי
+          {place ? `לפי ${place}` : 'לפי המיקום שלכם'} · שינוי
         </Text>
       </Pressable>
       <Muted style={{ textAlign: 'center', fontSize: 16 }}>
@@ -224,7 +208,7 @@ export default function CompassScreen() {
       <BottomSheet visible={cityPicker} onClose={() => setCityPicker(false)} label="בחירת מיקום">
         <View style={{ paddingHorizontal: 20, gap: 12, paddingBottom: 8 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 19 }}>חישוב הכיוון לפי</T>
-          <Button title="המיקום שלי (GPS)" icon="crosshairs-gps" variant="ghost" onPress={() => { setCityPicker(false); setAttempt((a) => a + 1); }} />
+          <Button title="המיקום שלי (GPS)" icon="crosshairs-gps" variant="ghost" onPress={() => { setCityPicker(false); setManual(null); retry(); }} />
           {cityChips}
         </View>
       </BottomSheet>

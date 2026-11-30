@@ -11,6 +11,7 @@ import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DrawerProvider } from '../components/Drawer';
 import { AuthProvider } from '../lib/auth';
+import { LocationProvider } from '../lib/location';
 import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { ReadingProvider } from '../lib/reading';
 
@@ -36,12 +37,14 @@ function Shell() {
   if (!loaded) return null;
   return (
     <AuthProvider>
+      <LocationProvider>
       <ReadingProvider>
         <DrawerProvider>
           <StatusBar style={isDark ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
         </DrawerProvider>
       </ReadingProvider>
+      </LocationProvider>
     </AuthProvider>
   );
 }
