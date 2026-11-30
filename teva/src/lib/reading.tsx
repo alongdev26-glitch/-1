@@ -34,6 +34,9 @@ type Ctx = {
   error: string | null;
   offline: boolean;
   retry: () => void;
+  /** Reading mode: bars hidden, only the text. Toggled by tapping the text. */
+  immersive: boolean;
+  setImmersive: (v: boolean) => void;
 };
 
 const ReadingContext = createContext<Ctx | null>(null);
@@ -69,6 +72,7 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
   const setTradition = (value: Tradition) => setTradOverride({ value, base: prefs.tradition });
   const [picked, setPicked] = useState<{ key: string; readingId: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [immersive, setImmersive] = useState(false);
   const [text, setText] = useState<{ id: string; verses: Verse[]; error: string | null; offline: boolean } | null>(null);
 
   const reading = useMemo<Reading | null>(() => {
@@ -135,6 +139,8 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
     bookMode, book, setBook, moed, setMoed, parasha, setParasha, shabbatot, tradition, setTradition,
     reading, portion, setPortionKey, portionRef, subtitle, verses, tokens, loading, error, offline,
     retry: () => setAttempt((a) => a + 1),
+    immersive,
+    setImmersive,
   };
   return <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>;
 }

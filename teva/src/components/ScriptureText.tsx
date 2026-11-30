@@ -39,9 +39,9 @@ export function ScriptureText({
   return (
     <Text
       style={{
-        fontFamily: fonts.scripture,
+        fontFamily: fonts.text,
         fontSize: size,
-        lineHeight: Math.round(size * (prefs.nikud ? 1.95 : 1.7)),
+        lineHeight: Math.round(size * (prefs.nikud ? 2.1 : 1.75)),
         textAlign: 'justify',
         writingDirection: 'rtl',
         color: c.text,

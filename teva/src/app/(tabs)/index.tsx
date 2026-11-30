@@ -1,6 +1,7 @@
 import Slider from '@react-native-community/slider';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
@@ -18,6 +19,7 @@ type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
 export default function ReadingScreen() {
   const { prefs, setPref, colors: c } = usePrefs();
   const r = useReading();
+  const insets = useSafeAreaInsets();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [draft, setDraft] = useState<string>('');
   const [dedication, setDedication] = useState<Dedication>(DEFAULT_DEDICATION);
@@ -75,8 +77,9 @@ export default function ReadingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={styles.content} stickyHeaderIndices={[1]}>
-        {/* 0: selection card */}
+      <ScrollView contentContainerStyle={[styles.content, r.immersive && { paddingTop: insets.top + 16 }]} stickyHeaderIndices={[1]}>
+        {/* 0: selection card (hidden in reading mode; the empty view keeps the sticky index stable) */}
+        {r.immersive ? <View /> : (
         <Card style={{ paddingHorizontal: 8, paddingVertical: 14 }}>
           <View style={styles.columns}>
             <Column caption="מסורת" value={traditionLabel} onPress={() => openSheet('tradition')} />
@@ -88,9 +91,12 @@ export default function ReadingScreen() {
             <Column caption="עלייה" value={r.portion?.label ?? '—'} onPress={() => openSheet('aliyah')} />
           </View>
           <Muted style={{ textAlign: 'center', marginTop: 10 }}>{r.subtitle}</Muted>
+          <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: 2 }}>לחיצה על הטקסט מסתירה את הסרגלים</Muted>
         </Card>
+        )}
 
         {/* 1: sticky toolbar */}
+        {r.immersive ? <View /> : (
         <View style={[styles.toolbar, { backgroundColor: c.bg }]}>
           <View style={[styles.sliderBox, { backgroundColor: c.card, borderColor: c.line }]}>
             <Text style={[styles.tt, { color: c.gold, fontSize: 14 }]} accessibilityElementsHidden>Tt</Text>
@@ -119,7 +125,22 @@ export default function ReadingScreen() {
             <Text style={{ fontFamily: fonts.scriptureBold, fontSize: 26, color: c.text, lineHeight: 34 }}>{prefs.nikud ? 'אָ' : 'א'}</Text>
             <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: c.textMuted }}>{prefs.nikud ? 'ניקוד' : 'בלי ניקוד'}</Text>
           </Pressable>
+          <Pressable
+            onPress={() => setPref('taamim', !prefs.taamim)}
+            disabled={!prefs.nikud}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: prefs.taamim && prefs.nikud, disabled: !prefs.nikud }}
+            accessibilityLabel="טעמים"
+            style={[
+              styles.toggle,
+              { backgroundColor: prefs.taamim && prefs.nikud ? c.goldSoft : c.card, borderColor: prefs.taamim && prefs.nikud ? c.gold : c.line, opacity: prefs.nikud ? 1 : 0.45 },
+            ]}
+          >
+            <Text style={{ fontFamily: fonts.textBold, fontSize: 24, color: c.text, lineHeight: 34 }}>{prefs.taamim && prefs.nikud ? 'אָ֑' : 'אָ'}</Text>
+            <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: c.textMuted }}>{prefs.taamim && prefs.nikud ? 'טעמים' : 'בלי טעמים'}</Text>
+          </Pressable>
         </View>
+        )}
 
         {/* 2: text */}
         <View style={styles.textBox}>
@@ -132,7 +153,13 @@ export default function ReadingScreen() {
             </Card>
           )}
           {!r.loading && !r.error && (
-            <ScriptureText tokens={r.tokens} activeIndex={-1} />
+            <Pressable
+              onPress={() => r.setImmersive(!r.immersive)}
+              accessibilityRole="button"
+              accessibilityHint={r.immersive ? 'הצגת הסרגלים' : 'הסתרת הסרגלים לקריאה במסך מלא'}
+            >
+              <ScriptureText tokens={r.tokens} activeIndex={-1} />
+            </Pressable>
           )}
           {r.offline && !r.loading && <Muted style={{ textAlign: 'center', marginTop: 12 }}>הטקסט נטען מהזיכרון של המכשיר</Muted>}
         </View>
@@ -184,6 +211,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill, borderWidth: 1, minHeight: 56,
   },
   tt: { fontFamily: fonts.scriptureBold },
-  toggle: { width: 64, height: 56, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  toggle: { width: 60, height: 56, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   textBox: { paddingHorizontal: 4, paddingTop: 4, minHeight: 200 },
 });

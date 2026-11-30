@@ -1,8 +1,10 @@
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Line, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
-import { Button, H1, Icon, Muted, T } from '../../components/ui';
+import { BottomSheet } from '../../components/BottomSheet';
+import { Button, Chip, H1, Icon, Muted, T } from '../../components/ui';
+import { CITIES } from '../../lib/cities';
 import { greatCircleBearing, haversineKm, KOTEL, norm360, turnAdvice } from '../../lib/geo';
 import { usePrefs } from '../../lib/prefs';
 import { fonts, radius } from '../../lib/theme';
@@ -11,7 +13,18 @@ type State =
   | { kind: 'loading' }
   | { kind: 'denied' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; lat: number; lon: number };
+  | { kind: 'ready'; lat: number; lon: number; place?: string };
+
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+/** Browser compass: iOS gives webkitCompassHeading, others an absolute alpha (counter-clockwise). */
+function headingFromOrientation(e: DeviceOrientationEvent): number | null {
+  const ios = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
+  if (typeof ios === 'number') return ios;
+  if (e.absolute && typeof e.alpha === 'number') return norm360(360 - e.alpha);
+  return null;
+}
 
 export default function CompassScreen() {
   const { colors: c } = usePrefs();
@@ -20,17 +33,56 @@ export default function CompassScreen() {
   const [heading, setHeading] = useState<number | null>(null);
   const smooth = useRef<number | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [cityPicker, setCityPicker] = useState(false);
+
+  const feedHeading = (raw: number) => {
+    // Low-pass filter on the circle so the dial doesn't jitter or spin across 0°/360°.
+    const prev = smooth.current;
+    const next = prev === null ? raw : norm360(prev + ((((raw - prev) % 360) + 540) % 360 - 180) * 0.25);
+    smooth.current = next;
+    setHeading(next);
+  };
+
+  const pickCity = (id: string) => {
+    const city = CITIES.find((x) => x.id === id)!;
+    setState({ kind: 'ready', lat: city.lat, lon: city.lon, place: city.label });
+    setCityPicker(false);
+  };
+
+  // Web: listen to the browser's orientation sensor where it exists.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onOrient = (e: Event) => {
+      const h = headingFromOrientation(e as DeviceOrientationEvent);
+      if (h !== null) feedHeading(h);
+    };
+    window.addEventListener('deviceorientationabsolute', onOrient);
+    window.addEventListener('deviceorientation', onOrient);
+    return () => {
+      window.removeEventListener('deviceorientationabsolute', onOrient);
+      window.removeEventListener('deviceorientation', onOrient);
+    };
+  }, []);
+
+  const cityChips = (
+    <View style={styles.chips}>
+      {CITIES.map((ct) => (
+        <Chip key={ct.id} label={ct.label} selected={state.kind === 'ready' && state.place === ct.label} onPress={() => pickCity(ct.id)} />
+      ))}
+    </View>
+  );
 
   useEffect(() => {
     let sub: Location.LocationSubscription | undefined;
     let alive = true;
     (async () => {
       setState({ kind: 'loading' });
-      const perm = await Location.requestForegroundPermissionsAsync();
+      // Some browsers and embedded views never answer the permission prompt; give up after a while.
+      const perm = await withTimeout(Location.requestForegroundPermissionsAsync(), 8000).catch(() => null);
       if (!alive) return;
-      if (perm.status !== 'granted') return setState({ kind: 'denied' });
+      if (perm?.status !== 'granted') return setState({ kind: 'denied' });
       try {
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const pos = await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 15000);
         if (!alive) return;
         setState({ kind: 'ready', lat: pos.coords.latitude, lon: pos.coords.longitude });
       } catch {
@@ -38,14 +90,7 @@ export default function CompassScreen() {
         return;
       }
       if (Platform.OS === 'web') return;
-      sub = await Location.watchHeadingAsync((h) => {
-        const raw = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
-        // Low-pass filter on the circle so the dial doesn't jitter or spin across 0°/360°.
-        const prev = smooth.current;
-        const next = prev === null ? raw : norm360(prev + ((((raw - prev) % 360) + 540) % 360 - 180) * 0.25);
-        smooth.current = next;
-        setHeading(next);
-      });
+      sub = await Location.watchHeadingAsync((h) => feedHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading));
     })();
     return () => {
       alive = false;
@@ -57,17 +102,19 @@ export default function CompassScreen() {
 
   if (state.kind !== 'ready') {
     return (
-      <View style={[styles.center, { backgroundColor: c.bg }]}>
+      <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.content, { alignItems: 'center', gap: 16 }]}>
         <Icon name="compass-outline" size={56} color={c.gold} />
         <T style={{ textAlign: 'center', fontSize: 18 }}>
           {state.kind === 'loading'
             ? 'מאתרים את המיקום שלכם…'
             : state.kind === 'denied'
-              ? 'כדי לכוון לכותל צריך הרשאת מיקום.'
-              : state.message}
+              ? 'אין גישה למיקום. אפשר לאשר הרשאת מיקום, או לבחור עיר:'
+              : `${state.message} אפשר גם לבחור עיר:`}
         </T>
-        {state.kind !== 'loading' && <Button title="ניסיון נוסף" icon="restart" onPress={() => setAttempt((a) => a + 1)} />}
-      </View>
+        {state.kind !== 'loading' && <Button title="ניסיון נוסף עם המיקום" icon="restart" variant="ghost" onPress={() => setAttempt((a) => a + 1)} />}
+        <Muted style={{ textAlign: 'center' }}>חישוב לפי עיר</Muted>
+        {cityChips}
+      </ScrollView>
     );
   }
 
@@ -97,6 +144,11 @@ export default function CompassScreen() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content}>
       <H1 style={{ textAlign: 'center' }}>מכוון לרחבת הכותל המערבי</H1>
+      <Pressable onPress={() => setCityPicker(true)} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
+        <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 15 }}>
+          {state.place ? `לפי ${state.place}` : 'לפי המיקום שלכם'} · שינוי
+        </Text>
+      </Pressable>
       <Muted style={{ textAlign: 'center', fontSize: 16 }}>
         מרחק משוער: {distance < 1 ? `${Math.round(distance * 1000)} מ׳` : `${Math.round(distance).toLocaleString('he-IL')} ק״מ`} · כיוון {Math.round(bearing)}°
       </Muted>
@@ -160,10 +212,22 @@ export default function CompassScreen() {
         <Text style={{ color: aligned ? '#FFFFFF' : c.gold, fontFamily: fonts.uiBold, fontSize: 26 }}>{badge}</Text>
       </View>
 
+      {heading === null && (
+        <Muted style={{ textAlign: 'center', marginTop: 12 }}>
+          אין חיישן כיוון זמין כאן, לכן החוגה מוצגת כשהצפון למעלה: כוונו את ראש הטלפון לצפון, והנקודה מראה את הכיוון לכותל.
+        </Muted>
+      )}
       <T style={{ textAlign: 'center', marginTop: 28, lineHeight: 26, color: c.text }}>
         דיוק המצפן מושפע ממגנטים, מכיסויים מתכתיים ומבנים. אם הכיוון קופץ, הזיזו את הטלפון בצורת הספרה 8, והתרחקו מרמקולים
         או ממשטחי מתכת. בתוך ירושלים החישוב מכוון לנקודת הכותל עצמה, לא רק ״מזרח״.
       </T>
+      <BottomSheet visible={cityPicker} onClose={() => setCityPicker(false)} label="בחירת מיקום">
+        <View style={{ paddingHorizontal: 20, gap: 12, paddingBottom: 8 }}>
+          <T style={{ fontFamily: fonts.uiBold, fontSize: 19 }}>חישוב הכיוון לפי</T>
+          <Button title="המיקום שלי (GPS)" icon="crosshairs-gps" variant="ghost" onPress={() => { setCityPicker(false); setAttempt((a) => a + 1); }} />
+          {cityChips}
+        </View>
+      </BottomSheet>
     </ScrollView>
   );
 }
@@ -171,5 +235,6 @@ export default function CompassScreen() {
 const styles = StyleSheet.create({
   content: { padding: 24, paddingBottom: 40, gap: 6 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   badge: { alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 16, borderRadius: radius.card + 4 },
 });

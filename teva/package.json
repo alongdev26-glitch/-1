@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/frank-ruhl-libre": "^0.4.1",
     "@expo-google-fonts/heebo": "^0.4.2",
+    "@expo-google-fonts/noto-serif-hebrew": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@hebcal/core": "^6.17.0",
     "@hebcal/leyning": "^10.1.1",

@@ -44,6 +44,9 @@ export const fonts = {
   ui: 'Heebo_400Regular',
   uiMedium: 'Heebo_500Medium',
   uiBold: 'Heebo_700Bold',
+  /** Torah and prayer text: Noto Serif Hebrew draws every nikud and cantillation mark. */
+  text: 'NotoSerifHebrew_500Medium',
+  textBold: 'NotoSerifHebrew_700Bold',
   scripture: 'FrankRuhlLibre_400Regular',
   scriptureBold: 'FrankRuhlLibre_700Bold',
 };

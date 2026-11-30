@@ -121,7 +121,7 @@ function SectionView({ section, fontSize, color, gold }: { section: Section; fon
       {section.title && <Text style={[styles.secTitle, { color: gold }]}>{section.title}</Text>}
       {section.note && <Text style={[styles.note, { color: c.textMuted }]}>{section.note}</Text>}
       {body ? (
-        <Text style={{ fontFamily: fonts.scripture, fontSize: size, lineHeight: Math.round(size * 1.8), color, textAlign: 'justify', writingDirection: 'rtl' }}>
+        <Text style={{ fontFamily: fonts.text, fontSize: size, lineHeight: Math.round(size * 1.95), color, textAlign: 'justify', writingDirection: 'rtl' }}>
           {displayText(body, prefs)}
         </Text>
       ) : failed ? (

@@ -2,6 +2,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '../lib/prefs';
+import { useReading } from '../lib/reading';
 import { fonts } from '../lib/theme';
 import { Icon, type IconName } from './ui';
 
@@ -16,6 +17,8 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { immersive } = useReading();
+  if (immersive && state.routes[state.index]?.name === 'index') return null;
   return (
     <View
       accessibilityRole="tablist"
