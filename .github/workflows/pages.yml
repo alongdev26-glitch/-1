@@ -37,6 +37,18 @@ jobs:
           npx vite build
           mkdir -p ../dist/kupat-tayul
           cp -r dist/. ../dist/kupat-tayul/
+      - name: Build teva (Torah reading app, web version)
+        working-directory: teva
+        env:
+          EXPO_BASE_URL: /-1/teva
+          CI: 1
+        run: |
+          npm ci
+          npm test
+          npx expo export --platform web --output-dir dist
+          cp dist/index.html dist/404.html
+          mkdir -p ../dist/teva
+          cp -r dist/. ../dist/teva/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

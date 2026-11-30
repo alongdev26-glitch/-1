@@ -60,6 +60,16 @@ export default function CompassScreen() {
     };
   }, []);
 
+  type OrientationWithPermission = { requestPermission?: () => Promise<'granted' | 'denied'> };
+  const needsSensorTap =
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    typeof (window as unknown as { DeviceOrientationEvent?: OrientationWithPermission }).DeviceOrientationEvent?.requestPermission === 'function';
+  const enableSensor = () => {
+    const DOE = (window as unknown as { DeviceOrientationEvent: OrientationWithPermission }).DeviceOrientationEvent;
+    DOE.requestPermission?.().catch(() => {});
+  };
+
   const cityChips = (
     <View style={styles.chips}>
       {CITIES.map((ct) => (
@@ -196,6 +206,9 @@ export default function CompassScreen() {
         <Text style={{ color: aligned ? '#FFFFFF' : c.gold, fontFamily: fonts.uiBold, fontSize: 26 }}>{badge}</Text>
       </View>
 
+      {heading === null && needsSensorTap && (
+        <Button title="הפעלת חיישן הכיוון" icon="compass" variant="gold" onPress={enableSensor} style={{ marginTop: 12 }} />
+      )}
       {heading === null && (
         <Muted style={{ textAlign: 'center', marginTop: 12 }}>
           אין חיישן כיוון זמין כאן, לכן החוגה מוצגת כשהצפון למעלה: כוונו את ראש הטלפון לצפון, והנקודה מראה את הכיוון לכותל.
