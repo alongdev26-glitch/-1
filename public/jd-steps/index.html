@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JD Steps">
+<meta name="description" content="JD Steps counts your steps with the phone's motion sensor, measures walks with GPS and suggests walks near you.">
+<title>JD Steps</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2322c55e'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='800' font-size='26' text-anchor='middle' fill='%23000'%3EJD%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" id="touchIcon" href="">
+<link rel="manifest" id="manifestLink" href="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000; --card:#141414; --card2:rgba(255,255,255,.055); --line:rgba(255,255,255,.08);
+  --text:#fff; --muted:#8a8a8a; --green:#22c55e; --green2:#16a34a; --green3:#14532d;
+  --r:18px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --tabs:64px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:var(--text)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+svg{display:block}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- phone shell ---------- */
+.phone{position:fixed;inset:0;overflow:hidden;background:#000}
+@media (min-width:600px) and (min-height:700px){
+  body{display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#0b1f12 0,#000 60%)}
+  .phone{position:relative;inset:auto;width:390px;height:830px;border-radius:52px;border:10px solid #1c1c1c;box-shadow:0 0 0 2px #2a2a2a,0 40px 120px rgba(0,0,0,.8);--safe-t:22px;--safe-b:12px}
+}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:calc(var(--safe-t) + 12px) 16px calc(var(--tabs) + var(--safe-b) + 96px);scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.grad{background:linear-gradient(180deg,#06210f 0,#000 340px) no-repeat;background-attachment:local}
+.no-tabs .view{padding-bottom:calc(var(--safe-b) + 28px)}
+.no-tabs .tabbar,.no-tabs .fab{display:none}
+
+/* ---------- motion ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes pulse{0%{transform:scale(1);opacity:.55}100%{transform:scale(3.6);opacity:0}}
+@keyframes flicker{0%,100%{transform:scale(1,1) skewX(0)}20%{transform:scale(1.03,.97) skewX(1.6deg)}40%{transform:scale(.98,1.04) skewX(-1.4deg)}60%{transform:scale(1.02,.99) skewX(.8deg)}80%{transform:scale(.99,1.03) skewX(-.6deg)}}
+@keyframes glow{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:.85;transform:scale(1.08)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-24px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+.a{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms)}
+.draw{stroke-dasharray:1 1;stroke-dashoffset:0;animation:draw 1.3s cubic-bezier(.4,0,.2,1) both;animation-delay:.2s}
+.fadein{animation:fade .8s ease both;animation-delay:.5s}
+.dotin{animation:pop .4s ease both;animation-delay:1.3s;transform-box:fill-box;transform-origin:center}
+.ring-fg{transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.quiet *,.quiet{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- common ---------- */
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-top:12px}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:var(--muted)}
+.small{font-size:13px}.tiny{font-size:11px}
+.h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.h2{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.big{font-size:34px;font-weight:800;letter-spacing:-.03em}
+.green{color:var(--green)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.pill.white{background:#fff;color:#000}.pill.black{background:#000;color:#fff}.pill.green{background:var(--green);color:#000}
+.pill.ghost{background:var(--card2);color:#fff}.pill.outline{border:1.5px solid rgba(0,0,0,.18);color:#000}
+.pill.sm{height:32px;padding:0 13px;font-size:13px}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card2);flex:none}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#fff;color:#000;flex:none}
+.avatar.g{background:var(--green);color:#000}.avatar.d{background:#262626;color:#fff}
+.avatar.sm{width:32px;height:32px;font-size:12px}
+.sectiontitle{font-size:20px;font-weight:800;margin:26px 0 2px;letter-spacing:-.01em}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:18px 8px 0;line-height:1.5}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.seg{display:flex;background:var(--card2);border-radius:999px;padding:4px}
+.seg button{min-width:44px;height:32px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);padding:0 12px;transition:background .25s,color .25s}
+.seg button.on{background:#fff;color:#000}
+.status{display:flex;align-items:center;justify-content:space-between;margin-top:18px;gap:8px}
+.spill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--card2);font-size:13px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:#5a5a5a;flex:none}
+.dot.live{background:var(--green);animation:blink 1.4s infinite;box-shadow:0 0 8px var(--green)}
+.dot.white{background:#fff}
+
+/* ring */
+.ringwrap{position:relative;width:240px;height:240px;margin:18px auto 4px}
+.ringwrap .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ringwrap .num{font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1.05}
+
+/* chips */
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.chip{background:var(--card);border-radius:16px;padding:12px 6px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chip b{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.chip>span{font-size:11px;color:var(--muted);font-weight:600}
+.chip .ic{width:18px;height:18px;color:var(--green)}
+.flame{display:block}
+
+.prompt{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--green);color:#000;border-radius:var(--r);padding:16px;margin-top:12px;width:100%;text-align:left}
+.prompt b{font-weight:800;font-size:16px;display:block}
+.prompt span{font-size:13px;font-weight:600;opacity:.75}
+.prompt .go{width:40px;height:40px;border-radius:50%;background:#000;color:var(--green);display:grid;place-items:center;flex:none}
+
+/* charts */
+.chart{width:100%;height:auto;overflow:visible;margin-top:8px}
+.chart text{font-family:inherit}
+
+/* bars */
+.bars{display:flex;justify-content:space-between;gap:6px;margin-top:14px}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+.btrack{height:170px;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.bval{font-size:11px;font-weight:700;margin-bottom:6px;white-space:nowrap}
+.bfill{width:100%;max-width:34px;border-radius:12px;background:#2a2a2a;position:relative;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 70ms + .15s);min-height:6px}
+.bfill.met{background:var(--green)}
+.bfill .star{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:#000;display:grid;place-items:center}
+.bph{width:100%;max-width:34px;height:100%;border-radius:12px;border:1.5px dashed #333;display:grid;place-items:center;font-size:10px;color:#555;font-weight:700}
+.blab{font-size:12px;color:var(--muted);font-weight:600}
+.blab.now{color:#fff;font-weight:800}
+
+/* leaderboard */
+.lbrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.lbrow:first-child{border-top:0}
+.lbrow .rk{width:18px;font-weight:800;color:var(--muted);font-size:14px;text-align:center}
+.lbrow .nm{flex:1;min-width:0;font-weight:700;display:flex;align-items:center;gap:6px}
+.lbrow .nm small{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-weight:600;font-size:12px}
+.metag{background:var(--green);color:#000;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px}
+.lbrow.me{background:rgba(34,197,94,.07);margin:0 -10px;padding:10px;border-radius:12px;border-top-color:transparent}
+.tabs2{display:flex;gap:6px}
+.tabs2 button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--muted)}
+.tabs2 button.on{background:#fff;color:#000}
+
+/* segmented progress */
+.segs{display:flex;gap:4px;margin-top:12px}
+.segs i{flex:1;height:8px;border-radius:4px;background:#2a2a2a}
+.segs i.on{background:var(--green)}
+.segs i.now{background:#fff}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px;text-align:center}
+.cal .wd{font-size:11px;color:var(--muted);font-weight:700;padding-bottom:2px}
+.mc{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;animation:pop .35s ease both;animation-delay:calc(var(--i) * 14ms + .1s)}
+.mc.met{background:var(--green);color:#000}
+.mc.today{box-shadow:0 0 0 2px #fff}
+.mc.future{border:1.5px dashed #2f2f2f;color:#555}
+.sc{position:relative;height:42px;display:grid;place-items:center;animation:pop .35s ease both;animation-delay:calc(var(--i) * 16ms + .2s)}
+.sc span{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:#bbb}
+.sc.future span{color:#444}
+.sc.met span{background:var(--green);color:#000;font-weight:800}
+.sc.today span{box-shadow:0 0 0 2px #fff;color:#fff}
+.sc.met.today span{color:#000}
+.sc.bl::before,.sc.br::after{content:"";position:absolute;top:7px;bottom:7px;background:var(--green3)}
+.sc.bl::before{left:-3px;right:50%}.sc.br::after{left:50%;right:-3px}
+.cal.streakcal{gap:6px 0}
+
+/* streak screen */
+.closebar{display:flex;justify-content:flex-end}
+.bigflame{position:relative;width:170px;height:200px;margin:4px auto 0}
+.bigflame .glow{position:absolute;inset:18% 8% 0;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.55),rgba(34,197,94,0) 70%);animation:glow 2.2s ease-in-out infinite;filter:blur(6px)}
+.bigflame svg{position:relative;width:100%;height:100%;transform-origin:50% 92%;animation:flicker 1.6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(74,222,128,.45))}
+.center{text-align:center}
+.bar{height:10px;border-radius:5px;background:#262626;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:5px;transform-origin:left;animation:growx 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.grid2 .card{margin:0}
+
+/* walk */
+.suggest{background:#fff;color:#000;border-radius:var(--r);padding:18px;margin-top:14px}
+.suggest .label{color:var(--green2)}
+.suggest .sname{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.suggest .meta{font-size:13px;color:#555;margin-top:4px;font-weight:500}
+.suggest .btns{display:flex;gap:8px;margin-top:14px}
+.radar{width:100%;max-width:320px;margin:6px auto 0}
+.radar .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2s ease-out infinite}
+.radar .mk{animation:pop .4s ease both;transform-box:fill-box;transform-origin:center}
+.rlist{margin-top:4px}
+.ritem{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.ritem:first-child{border-top:0}
+.rnum{width:28px;height:28px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.rnum.sel{background:var(--green)}
+.ritem .info{flex:1;min-width:0}
+.ritem .info b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ritem .info span{font-size:12px;color:var(--muted)}
+.ritem .acts{display:flex;gap:6px}
+.wrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.wrow:first-child{border-top:0}
+.wrow .ib{width:36px;height:36px;border-radius:12px;background:rgba(34,197,94,.12);color:var(--green);display:grid;place-items:center;flex:none}
+.tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:#262626;color:#bbb;margin-left:6px}
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:26px 0;color:var(--muted);font-size:14px}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #333;border-top-color:var(--green);animation:spinr .8s linear infinite}
+@keyframes spinr{to{transform:rotate(360deg)}}
+
+/* live walk */
+.livecard{background:#fff;color:#000;border-radius:24px;padding:22px 18px 18px;margin-top:16px;text-align:center}
+.livecard .huge{font-size:76px;font-weight:800;letter-spacing:-.05em;line-height:1;margin-top:8px;font-variant-numeric:tabular-nums}
+.livecard .label{color:var(--green2)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;border-top:1px solid #e5e5e5;padding-top:14px}
+.stats3 b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.stats3 span{font-size:11px;color:#666;font-weight:600}
+.srcline{font-size:12px;color:#666;margin-top:14px;font-weight:500}
+.stopbtn{width:100%;height:52px;border-radius:999px;background:#000;color:#fff;font-weight:800;font-size:15px;margin-top:16px}
+
+/* challenges */
+.chal{display:flex;gap:14px}
+.ctile{width:48px;height:48px;border-radius:14px;background:rgba(34,197,94,.13);color:var(--green);display:grid;place-items:center;flex:none}
+.ctile .ic{width:24px;height:24px}
+
+/* chats */
+.crow{display:flex;align-items:center;gap:12px;padding:12px 2px;width:100%;text-align:left;border-top:1px solid var(--line)}
+.crow:first-child{border-top:0}
+.crow .info{flex:1;min-width:0}
+.crow .info b{display:block;font-weight:700}
+.crow .info span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;color:var(--muted)}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--green);color:#000;font-size:11px;font-weight:800;display:grid;place-items:center}
+.threadhead{display:flex;align-items:center;gap:12px;position:sticky;top:calc(-1 * (var(--safe-t) + 12px));background:#000;padding:calc(var(--safe-t) + 12px) 16px 10px;margin:calc(-1 * (var(--safe-t) + 12px)) -16px 0;z-index:3;border-bottom:1px solid var(--line)}
+.msgs{display:flex;flex-direction:column;gap:6px;padding:16px 0 12px;min-height:calc(100% - 140px)}
+.msg{max-width:78%;padding:9px 13px;border-radius:18px;background:var(--card);font-size:15px;line-height:1.35;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--green);color:#000;border-bottom-right-radius:6px}
+.msg.them{align-self:flex-start;border-bottom-left-radius:6px}
+.msg .who{display:block;font-size:11px;font-weight:800;color:var(--green);margin-bottom:2px}
+.msg .t{display:block;font-size:10px;opacity:.55;margin-top:3px;text-align:right}
+.inputbar{position:sticky;bottom:calc(-1 * (var(--safe-b) + 28px));display:flex;gap:8px;align-items:center;background:#000;padding:10px 0 calc(var(--safe-b) + 12px);margin-bottom:calc(-1 * (var(--safe-b) + 28px))}
+.inputbar input{flex:1;height:44px;border-radius:999px;border:0;background:var(--card);padding:0 18px;outline:none;font-size:16px}
+.inputbar input:focus{box-shadow:0 0 0 1.5px var(--green)}
+.sendbtn{width:44px;height:44px;border-radius:50%;background:var(--green);color:#000;display:grid;place-items:center;flex:none}
+
+/* results */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.rec{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.rec:first-child{border-top:0}
+.rec .ib{width:38px;height:38px;border-radius:12px;background:rgba(34,197,94,.12);color:var(--green);display:grid;place-items:center;flex:none}
+.rec .v{margin-left:auto;font-weight:800;text-align:right}
+
+/* tab bar + fab */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--tabs) + var(--safe-b));padding-bottom:var(--safe-b);display:flex;background:rgba(0,0,0,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid #1d1d1d;z-index:20}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:#6b6b6b;transition:color .2s}
+.tabbar button.on{color:var(--green)}
+.fab{position:absolute;right:18px;bottom:calc(var(--tabs) + var(--safe-b) + 16px);width:56px;height:56px;border-radius:50%;background:var(--green);color:#000;display:grid;place-items:center;box-shadow:0 10px 30px rgba(34,197,94,.35);z-index:21;transition:transform .2s}
+.fab:active{transform:scale(.92)}
+.fab .ic{width:26px;height:26px;stroke-width:2.6}
+.fab[hidden]{display:none}
+
+/* sheet */
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:40;animation:fade .25s both}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#141414;border-radius:26px 26px 0 0;padding:10px 18px calc(var(--safe-b) + 22px);z-index:41;animation:sheetUp .35s cubic-bezier(.2,.8,.2,1) both;max-height:88%;overflow-y:auto}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:#333;margin:0 auto 14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opt{height:38px;padding:0 14px;border-radius:999px;background:var(--card2);font-weight:700;font-size:14px}
+.opt.on{background:#fff;color:#000}
+.field{margin-top:22px}
+.switch{width:50px;height:30px;border-radius:999px;background:#333;position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch.on{background:var(--green)}.switch.on::after{transform:translateX(20px)}
+.danger{width:100%;height:46px;border-radius:999px;border:1.5px solid #3a3a3a;font-weight:700;margin-top:24px;color:#fff}
+.numin{width:100%;height:58px;border-radius:16px;border:0;background:#000;padding:0 18px;font-size:26px;font-weight:800;outline:none;margin-top:12px}
+.numin:focus{box-shadow:0 0 0 2px var(--green)}
+.err{color:#fff;font-size:13px;margin-top:8px;min-height:18px;opacity:.8}
+.wide{width:100%;height:52px;margin-top:16px;font-size:15px}
+
+/* toast */
+.toast{position:absolute;left:50%;top:calc(var(--safe-t) + 10px);transform:translateX(-50%);background:#fff;color:#000;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toastIn .35s cubic-bezier(.2,.8,.2,1) both;max-width:calc(100% - 32px);text-align:center;display:flex;align-items:center;gap:8px;transition:opacity .3s,transform .3s}
+.toast.out{opacity:0;transform:translate(-50%,-20px)}
+.toast .dot{background:var(--green)}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <main class="view" id="view" aria-live="polite"></main>
+  <button class="fab" id="fab" aria-label="Add steps"></button>
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+  <div id="sheetRoot"></div>
+  <div id="toastRoot"></div>
+</div>
+
+<script>
+'use strict';
+/*
+  JD Steps. One file, no build step.
+  The parts are split so they can be ported to a native app later:
+    Store (persistence), StepSource (sensor / demo), Walk (live walk + GPS),
+    Places (nearby walks), and the views (pure functions that return HTML).
+  In a React Native / Expo port, StepSource would be replaced by the phone's
+  built-in pedometer (for example expo-sensors Pedometer) and Store by AsyncStorage.
+*/
+
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const dec = (x, p = 1) => Number(x).toFixed(p).replace('.', ',');
+const compact = n => n >= 1000 ? (n >= 10000 ? Math.round(n / 1000) : dec(n / 1000, 1).replace(',0', '')) + 'K' : String(Math.round(n));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let uid = 0;
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MON3 = MONTHS.map(m => m.slice(0, 3));
+const WD1 = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function mondayOf(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
+function sameDay(a, b) { return dayKey(a) === dayKey(b); }
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function hhmm(ts) { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function bearing(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180;
+  const y = Math.sin((lon2 - lon1) * rad) * Math.cos(lat2 * rad);
+  const x = Math.cos(lat1 * rad) * Math.sin(lat2 * rad) - Math.sin(lat1 * rad) * Math.cos(lat2 * rad) * Math.cos((lon2 - lon1) * rad);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+
+/* ================= icons ================= */
+const P = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>',
+  walk: '<circle cx="13.5" cy="4.5" r="2"/><path d="M9 21l2.6-6.4L14.5 17v4"/><path d="M6.5 12.5 9 8l3.6.4 2.2 3.6 3.2 1.2"/><path d="M11.6 14.6 12.6 8.4"/>',
+  trophy: '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5.5h3V7a3 3 0 0 1-3 3M7 5.5H4V7a3 3 0 0 0 3 3"/>',
+  chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 21 11.5z"/>',
+  chart: '<path d="M3 21h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="5" width="3" height="13" rx="1"/><rect x="16" y="8" width="3" height="10" rx="1"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  shoe: '<path d="M3 16.5V8.5a1 1 0 0 1 1-1h3.2a1 1 0 0 1 1 .8c.3 1.3 1.3 2.2 2.6 2.2h.7l2.8 2.2c.4.3.9.5 1.4.6l3.4.7a2.4 2.4 0 0 1 1.9 2.3v.2c0 .8-.7 1.5-1.5 1.5H4.5A1.5 1.5 0 0 1 3 16.5z"/><path d="M3 15h18M10 10.5l1.2-1.3M12.2 12.2l1.2-1.3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  more: '<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>',
+  send: '<path d="M5 12h13M13 6l6 6-6 6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  bolt: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+  route: '<circle cx="6" cy="17" r="2"/><circle cx="18" cy="7" r="2"/><path d="M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  nav: '<path d="M3 11 21 3l-8 18-2-8z"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="currentColor" stroke="none"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  mountain: '<path d="M3 20 9.5 8l4 7 2.5-4L21 20z"/>',
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+function flame(size = 18) {
+  const id = 'fl' + (++uid);
+  return `<svg class="flame" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#15803d"/><stop offset="1" stop-color="#4ade80"/></linearGradient></defs><path fill="url(#${id})" d="M12 1.8c.6 3.6-1.4 5.6-3 7.7C7.4 11.6 5.8 13.6 5.8 16.3a6.2 6.2 0 0 0 12.4 0c0-2.4-1.1-4.3-2.4-5.9-.4 1.5-1.2 2.5-2.4 3 .8-3.8-.2-7.8-1.4-11.6z"/><path fill="#dcfce7" opacity=".85" d="M12 12.6c-.4 1.7-2.5 2.8-2.5 4.9a2.5 2.5 0 0 0 5 0c0-1.6-1.1-2.7-2.5-4.9z"/></svg>`;
+}
+
+/* ================= Store ================= */
+const LS_KEY = 'jdsteps.v1';
+function defaults() {
+  return {
+    goal: 10000, steps: {}, hourly: {}, stepLen: 75,
+    joined: { c1: dayKey(addDays(today(), -3)) },
+    messages: {}, read: {}, walks: [], sample: true,
+  };
+}
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') return Object.assign(defaults(), o); }
+  } catch (e) { }
+  return defaults();
+}
+let S = loadStore();
+let saveTimer = null;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
+function saveNow() { clearTimeout(saveTimer); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { } }
+window.addEventListener('pagehide', saveNow);
+
+/* ================= data + calculations ================= */
+function sampleVal(key) { return 5200 + hash('jd' + key) % 11001; }
+function stepsOn(d) {
+  const k = dayKey(d), tk = dayKey(today());
+  if (S.steps[k] != null) return S.steps[k];
+  if (k < tk && S.sample) return sampleVal(k);
+  return 0;
+}
+const metOn = d => stepsOn(d) >= S.goal;
+const kmOf = steps => steps * S.stepLen / 100000;
+const kcalOf = steps => steps * 0.04;
+const hm = steps => { const m = Math.round(steps / 100); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+function currentStreak() {
+  let n = 0, d = addDays(today(), -1);
+  for (let i = 0; i < 2000 && metOn(d); i++) { n++; d = addDays(d, -1); }
+  if (metOn(today())) n++;
+  return n;
+}
+function longestStreak() {
+  let best = 0, run = 0;
+  for (let i = 365; i >= 0; i--) { if (metOn(addDays(today(), -i))) { run++; best = Math.max(best, run); } else run = 0; }
+  return Math.max(best, currentStreak());
+}
+function sumRange(from, days) { let s = 0; for (let i = 0; i < days; i++) { const d = addDays(from, i); if (d > today()) break; s += stepsOn(d); } return s; }
+function avg14() { let s = 0; for (let i = 1; i <= 14; i++) s += stepsOn(addDays(today(), -i)); return s / 14; }
+// a typical day's walking, by hour (weights), turned into a cumulative 0..1 curve
+const HOUR_W = [0, 0, 0, 0, 0, .4, 1.8, 4.5, 7, 6, 5, 5, 6.5, 6, 5, 5, 6, 8, 8.5, 7, 5, 3, 1.5, .5];
+const CUM = (() => { const t = HOUR_W.reduce((a, b) => a + b, 0); const c = [0]; let s = 0; for (const w of HOUR_W) { s += w; c.push(s / t); } return c; })();
+function usualFrac(h) { const i = Math.floor(clamp(h, 0, 24)); if (i >= 24) return 1; return CUM[i] + (CUM[i + 1] - CUM[i]) * (h - i); }
+function nowHours() { const n = new Date(); return n.getHours() + n.getMinutes() / 60; }
+
+/* ================= sample social data ================= */
+const FRIENDS = [['Noa Levi', 'NL'], ['Tom Ben-David', 'TB'], ['Dana Katz', 'DK'], ['Avi Rosen', 'AR'], ['Maya Shani', 'MS']];
+const ALLSTARS = [['Lior Gal', 'LG'], ['Sara Mizrahi', 'SM'], ['Yoni Peretz', 'YP'], ['Eden Amar', 'EA'], ['Omer Tal', 'OT'], ['Rina Dahan', 'RD']];
+const CHALLENGES = [
+  { id: 'c1', title: '10.000 steps for 7 days', desc: 'Reach 10.000 steps every day for a week.', icon: 'shoe', days: 7, target: 10000, people: 1284 },
+  { id: 'c2', title: 'Weekend Warrior', desc: '12.000 steps on both Saturday and Sunday.', icon: 'trophy', days: 2, target: 12000, people: 642 },
+  { id: 'c3', title: '30-Day Walker', desc: 'Walk 8.000 steps a day for 30 days in a row.', icon: 'calendar', days: 30, target: 8000, people: 3410 },
+  { id: 'c4', title: 'Five a day', desc: 'At least 5.000 steps a day for 5 days. A gentle start.', icon: 'walk', days: 5, target: 5000, people: 2107 },
+  { id: 'c5', title: 'Summit Week', desc: '15.000 steps a day for 7 days. For the strong-legged.', icon: 'mountain', days: 7, target: 15000, people: 389 },
+];
+const CHATS = [
+  { id: 'walkers', name: 'Morning Walkers', av: 'MW', group: true, members: 5, unread: 3, msgs: [
+    { from: 'Dana', t: '07:31', text: 'Promenade at 7 tomorrow, who is in?' },
+    { from: 'Avi', t: '07:40', text: 'Me. I still need 4K steps today anyway' },
+    { from: 'me', t: '07:44', text: 'In! Meeting at the usual bench' },
+    { from: 'Maya', t: '08:02', text: 'Count me in, bringing the dog' },
+  ] },
+  { id: 'noa', name: 'Noa Levi', av: 'NL', unread: 1, msgs: [
+    { from: 'Noa', t: 'Yesterday', text: 'You crushed it this week' },
+    { from: 'me', t: 'Yesterday', text: 'Ha, thanks. The evening walks help' },
+    { from: 'Noa', t: '09:15', text: 'Rematch in the Weekend Warrior challenge?' },
+  ] },
+  { id: 'tom', name: 'Tom Ben-David', av: 'TB', unread: 0, msgs: [
+    { from: 'Tom', t: 'Sun', text: 'Found a great trail by the river' },
+    { from: 'me', t: 'Sun', text: 'Send me the name, I will add it to my walks' },
+  ] },
+  { id: 'team', name: 'JD Steps', av: 'JD', unread: 0, msgs: [
+    { from: 'JD Steps', t: 'Mon', text: 'Welcome to JD Steps. Turn on step tracking and keep the app open during a walk to count every step.' },
+  ] },
+];
+function weeklyFor(name, big) {
+  const wk = dayKey(mondayOf(today()));
+  const elapsed = ((today().getDay() + 6) % 7) + 1;
+  const base = big ? 80000 + hash(name + wk) % 40000 : 38000 + hash(name + wk) % 45000;
+  return Math.round(base * elapsed / 7);
+}
+const streakFor = name => hash(name + 'st') % 38;
+
+/* ================= StepSource: motion sensor + demo ================= */
+const Steps = {
+  on: false, demo: false, demoReason: '', gotReading: false,
+  f: null, b: null, armed: true, last: 0, checkT: null,
+  // Must be called directly from a tap (iOS asks for motion permission there).
+  async enable() {
+    if (this.on) return;
+    let granted = typeof DeviceMotionEvent !== 'undefined';
+    if (granted && typeof DeviceMotionEvent.requestPermission === 'function') {
+      try { granted = (await DeviceMotionEvent.requestPermission()) === 'granted'; } catch (e) { granted = false; }
+      if (!granted) { this.on = true; this.setDemo(true, 'Motion access was not allowed'); return; }
+    }
+    this.on = true;
+    if (!granted) { this.setDemo(true, 'No motion sensor'); return; }
+    window.addEventListener('devicemotion', onMotion);
+    clearTimeout(this.checkT);
+    this.checkT = setTimeout(() => { if (!this.gotReading) this.setDemo(true, 'No motion sensor found'); }, 2500);
+    toast('Step tracking is on');
+    render(true);
+  },
+  setDemo(v, reason) {
+    if (this.demo === v) return;
+    this.demo = v; this.demoReason = reason || '';
+    if (v) toast((reason || 'No motion sensor') + '. Demo mode: steps are simulated during walks.', 4200);
+    else toast('Motion sensor found. Counting real steps.');
+    render(true);
+  },
+};
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null || a.y == null || a.z == null) return;
+  const m = Math.hypot(a.x, a.y, a.z);
+  if (m < 2) return;
+  if (!Steps.gotReading) { Steps.gotReading = true; if (Steps.demo) Steps.setDemo(false); }
+  if (Steps.f == null) { Steps.f = m; Steps.b = m; }
+  Steps.f = 0.75 * Steps.f + 0.25 * m;
+  Steps.b = 0.985 * Steps.b + 0.015 * m;
+  const now = performance.now();
+  if (Steps.armed && Steps.f > Steps.b + 1.2 && now - Steps.last >= 300) {
+    Steps.armed = false; Steps.last = now; addSteps(1, true);
+  } else if (!Steps.armed && Steps.f < Steps.b + 0.2) {
+    Steps.armed = true;
+  }
+}
+function addSteps(n, fromWalking) {
+  if (!(n > 0)) return;
+  const k = dayKey(today());
+  const before = S.steps[k] || 0;
+  S.steps[k] = before + n;
+  const arr = S.hourly[k] || (S.hourly[k] = new Array(24).fill(0));
+  arr[new Date().getHours()] += n;
+  if (fromWalking && Walk.active) Walk.cur.steps += n;
+  if (before < S.goal && before + n >= S.goal) toast('Goal reached. ' + fmt(S.goal) + ' steps today!', 3500);
+  save();
+  renderSoon();
+}
+
+/* ================= Walk: live walk with GPS + wake lock ================= */
+const Walk = {
+  active: false, cur: null, watchId: null, timer: null, wake: null,
+  start(dest) {
+    if (this.active) return;
+    this.cur = { start: Date.now(), steps: 0, meters: 0, lastFix: null, dest: dest ? dest.name : null, demoUsed: false, frac: 0, gpsFixes: 0 };
+    this.active = true;
+    requestWake();
+    if (navigator.geolocation) {
+      try { this.watchId = navigator.geolocation.watchPosition(onFix, () => { }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }); } catch (e) { }
+    }
+    this.timer = setInterval(walkTick, 1000);
+    R.tab = 'walk'; R.sub = null;
+    navigate();
+  },
+  distance() { const c = this.cur; return c.meters > 50 ? c.meters : c.steps * S.stepLen / 100; },
+  stop() {
+    if (!this.active) return;
+    clearInterval(this.timer);
+    if (this.watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(this.watchId);
+    this.watchId = null;
+    try { if (this.wake) this.wake.release(); } catch (e) { }
+    this.wake = null;
+    const c = this.cur, meters = this.distance();
+    const walk = { date: dayKey(today()), at: c.start, steps: c.steps, meters: Math.round(meters), minutes: Math.round((Date.now() - c.start) / 6000) / 10, dest: c.dest, demo: c.demoUsed };
+    S.walks.unshift(walk); S.walks = S.walks.slice(0, 30);
+    this.active = false; this.cur = null;
+    saveNow();
+    toast('Walk saved: ' + fmt(walk.steps) + ' steps, ' + dec(meters / 1000, 2) + ' km', 3500);
+    render();
+  },
+};
+function walkTick() {
+  if (!Walk.active) return;
+  if (Steps.demo) {
+    const c = Walk.cur; c.demoUsed = true;
+    c.frac += 1.6 + Math.random() * 0.6;
+    const n = Math.floor(c.frac); c.frac -= n;
+    addSteps(n, true);
+  }
+  renderSoon();
+}
+function onFix(p) {
+  if (!Walk.active) return;
+  const c = p.coords; if (c.accuracy > 35) return;
+  const fix = { lat: c.latitude, lon: c.longitude };
+  const cur = Walk.cur; cur.gpsFixes++;
+  if (!cur.lastFix) { cur.lastFix = fix; return; }
+  const d = haversine(cur.lastFix.lat, cur.lastFix.lon, fix.lat, fix.lon) * 1000;
+  if (d < 3) return;                 // too small: wait for more movement
+  if (d <= 200) cur.meters += d;     // a jump over 200 m is a bad fix: skip it
+  cur.lastFix = fix;
+}
+async function requestWake() {
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') Walk.wake = await navigator.wakeLock.request('screen'); } catch (e) { }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { if (Walk.active) requestWake(); render(true); }
+  else saveNow();
+});
+
+/* ================= Places: walks near you ================= */
+const TLV = { lat: 32.0753, lon: 34.7748 };
+const SAMPLE_WALKS = [
+  { name: 'Tel Aviv Promenade', type: 'Walking route', lat: 32.0809, lon: 34.7676, len: 4.5 },
+  { name: 'Independence Park', type: 'Park', lat: 32.0880, lon: 34.7710 },
+  { name: 'Meir Park', type: 'Park', lat: 32.0742, lon: 34.7738 },
+  { name: 'Yarkon Park', type: 'Park', lat: 32.0985, lon: 34.8100 },
+  { name: 'Yarkon River trail', type: 'Walking route', lat: 32.1006, lon: 34.7960, len: 7 },
+  { name: 'Charles Clore Park', type: 'Park', lat: 32.0600, lon: 34.7600 },
+  { name: 'Old Jaffa and the Port', type: 'Walking route', lat: 32.0540, lon: 34.7520, len: 2 },
+  { name: 'HaTachana and Neve Tzedek', type: 'Walking route', lat: 32.0610, lon: 34.7650, len: 1.5 },
+];
+const Places = {
+  status: 'idle', list: [], loc: null, acc: null, sample: false, error: null,
+  load() {
+    this.status = 'locating'; this.error = null; render(true);
+    if (!navigator.geolocation) return this.useSample();
+    navigator.geolocation.getCurrentPosition(
+      pos => { this.loc = { lat: pos.coords.latitude, lon: pos.coords.longitude }; this.acc = pos.coords.accuracy; this.sample = false; this.fetch(); },
+      () => this.useSample(),
+      { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }
+    );
+  },
+  useSample() {
+    this.sample = true; this.loc = TLV; this.acc = null;
+    this.list = SAMPLE_WALKS.map(w => withGeo(Object.assign({}, w), TLV)).sort((a, b) => a.dist - b.dist);
+    this.status = 'ready'; render(true);
+  },
+  async fetch() {
+    this.status = 'loading'; render(true);
+    const { lat, lon } = this.loc;
+    const q = `[out:json][timeout:25];(
+relation["type"="route"]["route"~"^(hiking|foot|walking)$"](around:8000,${lat},${lon});
+way["leisure"~"^(park|nature_reserve)$"]["name"](around:5000,${lat},${lon});
+relation["leisure"~"^(park|nature_reserve)$"]["name"](around:8000,${lat},${lon});
+way["highway"~"^(footway|path|pedestrian)$"]["name"](around:2500,${lat},${lon});
+);out center tags;`;
+    try {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000);
+      const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: ctl.signal });
+      clearTimeout(to);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      this.list = parseOverpass(data, lat, lon);
+      this.status = 'ready';
+    } catch (e) {
+      this.status = 'error'; this.error = 'Could not load walks right now. Check your connection and try again.';
+    }
+    render(true);
+  },
+};
+function withGeo(w, from) { w.dist = haversine(from.lat, from.lon, w.lat, w.lon); w.bearing = bearing(from.lat, from.lon, w.lat, w.lon); return w; }
+function parseOverpass(data, lat, lon) {
+  const all = [];
+  for (const el of (data && data.elements) || []) {
+    const t = el.tags || {};
+    const name = String(t['name:he'] || t.name || t['name:en'] || '').trim();
+    if (!name) continue;
+    const p = el.center || (el.lat != null ? { lat: el.lat, lon: el.lon } : null);
+    if (!p) continue;
+    let type, pen;
+    if (t.type === 'route' && t.route) { type = t.route === 'hiking' ? 'Hiking trail' : 'Walking route'; pen = 0; }
+    else if (t.leisure === 'nature_reserve') { type = 'Nature reserve'; pen = 1; }
+    else if (t.leisure === 'park') { type = 'Park'; pen = 1; }
+    else if (t.highway) { type = 'Footpath'; pen = 3; }
+    else continue;
+    let len = null;
+    if (t.distance) {
+      const raw = String(t.distance).toLowerCase(), v = parseFloat(raw.replace(',', '.'));
+      if (isFinite(v) && v > 0) len = /mi/.test(raw) ? v * 1.609 : (/\d\s*m$/.test(raw) ? v / 1000 : v);
+    }
+    const w = withGeo({ name, type, lat: p.lat, lon: p.lon, len }, { lat, lon });
+    w.score = w.dist + pen;
+    all.push(w);
+  }
+  all.sort((a, b) => a.score - b.score);
+  const seen = new Set(), out = [];
+  for (const w of all) { const k = w.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(w); if (out.length === 10) break; }
+  return out;
+}
+const roundTripSteps = w => Math.round((2 * w.dist + (w.len || 0)) * 1000 / (S.stepLen / 100));
+function suggestion(list) {
+  if (!list.length) return null;
+  const left = S.goal - stepsOn(today());
+  if (left <= 0) return list.reduce((a, b) => a.dist <= b.dist ? a : b);
+  return list.reduce((a, b) => Math.abs(roundTripSteps(a) - left) <= Math.abs(roundTripSteps(b) - left) ? a : b);
+}
+const dirUrl = w => `https://www.google.com/maps/dir/?api=1&destination=${w.lat.toFixed(6)},${w.lon.toFixed(6)}&travelmode=walking`;
+const distTxt = km => km < 1 ? Math.round(km * 1000 / 10) * 10 + ' m' : dec(km, 1) + ' km';
+
+/* ================= routing + render ================= */
+const R = { tab: 'home', mode: 'D', sub: null, chat: null, lb: 'friends' };
+let lastRender = 0, renderT = null;
+function renderSoon() {
+  if (renderT) return;
+  renderT = setTimeout(() => { renderT = null; render(true); }, Math.max(0, 1000 - (Date.now() - lastRender)));
+}
+function navigate() { render(false); $('#view').scrollTop = 0; }
+function render(quiet) {
+  lastRender = Date.now();
+  if (quiet && R.sub === 'thread') return; // never wipe what the user is typing
+  const v = $('#view');
+  const views = { home: viewHome, walk: viewWalk, challenges: viewChallenges, chats: viewChats, results: viewResults };
+  const html = R.sub === 'streak' ? viewStreak() : R.sub === 'thread' ? viewThread() : views[R.tab]();
+  v.className = 'view' + (quiet ? ' quiet' : '') + (!R.sub && (R.tab === 'home' || R.tab === 'results') ? ' grad' : '');
+  v.innerHTML = html;
+  $('#phone').classList.toggle('no-tabs', !!R.sub);
+  $('#fab').hidden = !!R.sub || !(R.tab === 'home' || R.tab === 'results');
+  renderTabs();
+  afterRender(v, quiet);
+}
+function afterRender(root, quiet) {
+  const instant = quiet || reduced();
+  root.querySelectorAll('.ring-fg').forEach(el => {
+    const off = el.dataset.off;
+    if (instant) el.style.strokeDashoffset = off;
+    else requestAnimationFrame(() => requestAnimationFrame(() => { el.style.strokeDashoffset = off; }));
+  });
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseFloat(el.dataset.count), kind = el.dataset.kind || 'int';
+    const show = v => kind === 'dec' ? dec(v, 1) : kind === 'hm' ? hm(v) : fmt(v);
+    if (instant || !target) { el.textContent = show(target); return; }
+    const t0 = performance.now(), dur = 900;
+    const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = show(target * e); if (p < 1) requestAnimationFrame(step); };
+    el.textContent = show(0); requestAnimationFrame(step);
+  });
+  if (R.sub === 'thread') { const m = $('#msgs'); if (m) root.scrollTop = root.scrollHeight; }
+}
+const count = (v, kind = 'int') => `<span data-count="${v}" data-kind="${kind}">${kind === 'dec' ? dec(v, 1) : kind === 'hm' ? hm(v) : fmt(v)}</span>`;
+const A = i => `class="a" style="--i:${i}"`;
+
+const TABS = [['home', 'Home', 'home'], ['walk', 'Walk', 'walk'], ['challenges', 'Challenges', 'trophy'], ['chats', 'Chats', 'chat'], ['results', 'Results', 'chart']];
+function renderTabs() {
+  $('#tabbar').innerHTML = TABS.map(([id, label, icon]) => `<button data-act="tab" data-v="${id}" class="${R.tab === id ? 'on' : ''}" aria-label="${label}">${ic(icon)}<span>${label}</span></button>`).join('');
+}
+
+/* ================= chart helpers ================= */
+function smoothPath(pts, top, bottom) {
+  if (pts.length < 2) return pts.length ? `M${pts[0][0]},${pts[0][1]}` : '';
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = clamp(p1[1] + (p2[1] - p0[1]) / 6, top, bottom);
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = clamp(p2[1] - (p3[1] - p1[1]) / 6, top, bottom);
+    d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function areaChart(vals, labels, opts = {}) {
+  const W = 330, H = opts.h || 170, pl = 10, pr = 10, pt = 30, pb = 26;
+  const max = Math.max(opts.goal || 0, ...vals, 1) * 1.15;
+  const x = i => pl + i * (W - pl - pr) / Math.max(1, vals.length - 1);
+  const y = v => pt + (H - pt - pb) * (1 - v / max);
+  const pts = vals.map((v, i) => [x(i), y(v)]);
+  const line = smoothPath(pts, pt, H - pb);
+  const gid = 'ag' + (++uid);
+  const last = pts[pts.length - 1];
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria || 'Chart')}"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e" stop-opacity=".38"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></linearGradient></defs>`;
+  if (opts.goal) {
+    const gy = y(opts.goal);
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${gy}" y2="${gy}" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/><text x="${W - pr}" y="${gy - 6}" text-anchor="end" font-size="10" font-weight="700" fill="#8a8a8a">GOAL ${compact(opts.goal)}</text>`;
+  }
+  s += `<path class="fadein" d="${line} L${x(vals.length - 1)},${H - pb} L${x(0)},${H - pb} Z" fill="url(#${gid})"/>`;
+  s += `<path class="draw" pathLength="1" d="${line}" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>`;
+  labels.forEach((l, i) => {
+    const isLast = i === labels.length - 1 && opts.highlightLast;
+    s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="${isLast ? 10 : 11}" font-weight="${isLast ? 800 : 600}" fill="${isLast ? '#22c55e' : '#8a8a8a'}">${isLast ? 'TODAY' : esc(l)}</text>`;
+  });
+  if (opts.highlightLast) {
+    s += `<g class="dotin"><line x1="${last[0]}" x2="${last[0]}" y1="${last[1]}" y2="${H - pb}" stroke="#22c55e" stroke-opacity=".4" stroke-dasharray="2 3"/><circle cx="${last[0]}" cy="${last[1]}" r="6" fill="#22c55e" stroke="#000" stroke-width="3"/><text x="${Math.min(last[0], W - 24)}" y="${last[1] - 12}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${compact(vals[vals.length - 1])}</text></g>`;
+  } else {
+    pts.forEach((p, i) => { s += `<circle class="dotin" cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${i === pts.length - 1 ? '#fff' : '#22c55e'}"/>`; });
+  }
+  return s + '</svg>';
+}
+
+/* ================= views: header ================= */
+function homeHeader() {
+  return `<div class="top a" style="--i:0">
+    <div class="avatar g" aria-label="JD">JD</div>
+    <div class="seg" role="tablist">${['D', 'W', 'M'].map(m => `<button data-act="mode" data-v="${m}" class="${R.mode === m ? 'on' : ''}" role="tab" aria-selected="${R.mode === m}">${m}</button>`).join('')}</div>
+    <button class="iconbtn" data-act="settings" aria-label="Settings">${ic('more')}</button>
+  </div>`;
+}
+function statusPill() {
+  let dot = 'dot', txt = 'Turn on step tracking';
+  if (Steps.on && Steps.demo) { dot = 'dot white'; txt = 'Demo mode'; }
+  else if (Steps.on) { dot = 'dot live'; txt = 'Tracking steps'; }
+  return `<button class="spill" data-act="track" ${Steps.on ? 'aria-disabled="true"' : ''}><span class="${dot}"></span>${txt}</button>`;
+}
+function viewHome() { return homeHeader() + (R.mode === 'D' ? homeDay() : R.mode === 'W' ? homeWeek() : homeMonth()); }
+
+function homeDay() {
+  const t = today(), s = stepsOn(t), g = S.goal, done = s >= g, pct = Math.min(1, s / g);
+  const size = 240, sw = 18, r = (size - sw) / 2, C = 2 * Math.PI * r;
+  const left = Math.max(0, g - s), streak = currentStreak();
+  const vals = [], labs = [];
+  for (let i = 6; i >= 0; i--) { const d = addDays(t, -i); vals.push(stepsOn(d)); labs.push(DAYS[d.getDay()].slice(0, 3)); }
+  return `
+  <div class="status a" style="--i:1">${statusPill()}<span class="small muted">${DAYS[t.getDay()]}, ${t.getDate()} ${MONTHS[t.getMonth()]}</span></div>
+  <div class="ringwrap a" style="--i:2">
+    <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${sw}"/>
+      <circle class="ring-fg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${done ? '#fff' : '#22c55e'}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${pct > 0 ? C * (1 - pct) : C}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
+    </svg>
+    <div class="in"><span class="small muted" style="font-weight:600">Today</span><span class="num">${count(s)}</span><span class="small ${done ? '' : 'muted'}" style="font-weight:600">${done ? 'Goal reached' : 'of ' + fmt(g) + ' steps'}</span></div>
+  </div>
+  <div class="chips a" style="--i:3">
+    <button class="chip" data-act="streak" aria-label="Streak">${flame(18)}<b>${count(streak)}</b><span>Streak</span></button>
+    <div class="chip">${ic('bolt')}<b>${count(kcalOf(s))}</b><span>kcal</span></div>
+    <div class="chip">${ic('route')}<b>${count(kmOf(s), 'dec')}</b><span>km</span></div>
+    <div class="chip">${ic('clock')}<b>${count(s, 'hm')}</b><span>hrs</span></div>
+  </div>
+  <button class="prompt a" style="--i:4" data-act="tab" data-v="walk">
+    <div>${done ? `<b>Goal reached. Bonus walk?</b><span>Find a walk near you</span>` : `<b>${fmt(left)} steps to go · about ${dec(kmOf(left), 1)} km</b><span>Find a walk near you</span>`}</div>
+    <span class="go">${ic('arrow')}</span>
+  </button>
+  <div class="card a" style="--i:5">
+    <div class="between"><span class="h2">Last 7 days</span><span class="small muted">avg ${fmt(vals.reduce((a, b) => a + b, 0) / 7)}</span></div>
+    ${areaChart(vals, labs, { goal: g, highlightLast: true, aria: 'Steps over the last 7 days' })}
+  </div>
+  ${challengeCard(6)}
+  ${S.sample ? `<p class="note">Past days show sample history. Turn it off in settings (⋮).</p>` : ''}`;
+}
+function challengeCard(i) {
+  const ch = CHALLENGES[0], joined = !!S.joined.c1;
+  const t = today(), wk = [];
+  for (let d = 6; d >= 0; d--) wk.push(stepsOn(addDays(t, -d)) >= ch.target);
+  const mine = wk.filter(Boolean).length;
+  const rows = [['Me', 'JD', mine, true], ['Noa Levi', 'NL', 2 + hash('noa' + dayKey(t)) % 5, false], ['Tom Ben-David', 'TB', 1 + hash('tom' + dayKey(t)) % 5, false]].sort((a, b) => b[2] - a[2]);
+  return `<div class="card" ${A(i)}>
+    <div class="chal"><div class="ctile">${ic('shoe')}</div><div style="flex:1"><div class="h2">${ch.title}</div><div class="small muted">${joined ? 'You are in · ' : ''}${fmt(ch.people)} people</div></div><button class="pill sm ghost" data-act="tab" data-v="challenges">View</button></div>
+    <div style="margin-top:10px">${rows.map((r, k) => `<div class="lbrow ${r[3] ? 'me' : ''}"><span class="rk">${k + 1}</span><span class="avatar sm ${r[3] ? 'g' : 'd'}">${r[1]}</span><span class="nm">${r[0]}${r[3] ? ' <span class="metag">Me</span>' : ''}</span><b>${r[2]}/7</b></div>`).join('')}</div>
+    <div class="segs">${wk.map((m, k) => `<i class="${m ? 'on' : (k === 6 ? 'now' : '')}"></i>`).join('')}</div>
+  </div>`;
+}
+
+function homeWeek() {
+  const mon = mondayOf(today()), sun = addDays(mon, 6), t = today();
+  const days = [...Array(7)].map((_, i) => addDays(mon, i));
+  const vals = days.map(d => d > t ? null : stepsOn(d));
+  const total = vals.reduce((a, b) => a + (b || 0), 0), elapsed = vals.filter(v => v != null).length;
+  const max = Math.max(S.goal * 1.15, ...vals.map(v => v || 0));
+  const range = `${mon.getDate()} ${MON3[mon.getMonth()]} – ${sun.getDate()} ${MON3[sun.getMonth()]} ${sun.getFullYear()}`;
+  // 8-week trend
+  const tv = [], tl = [];
+  for (let w = 7; w >= 0; w--) { const m = addDays(mon, -7 * w); tv.push(sumRange(m, 7)); tl.push(m.getDate() + '.' + (m.getMonth() + 1)); }
+  return `
+  <div class="a" style="--i:1;margin-top:20px"><div class="small muted" style="font-weight:600">${range}</div>
+    <div class="row" style="align-items:flex-end;gap:14px;margin-top:4px"><span class="big">${count(total)}</span><span class="small muted" style="padding-bottom:7px">steps · avg ${fmt(elapsed ? total / elapsed : 0)} a day</span></div></div>
+  <div class="card a" style="--i:2">
+    <div class="bars">${days.map((d, i) => {
+      const v = vals[i], isT = sameDay(d, t);
+      if (v == null) return `<div class="bcol"><div class="btrack"><div class="bph" style="height:${Math.round(S.goal / max * 100)}%">${compact(S.goal)}</div></div><span class="blab">${WD1[i]}</span></div>`;
+      const met = v >= S.goal, h = Math.max(4, v / max * 100);
+      return `<div class="bcol"><div class="btrack"><span class="bval">${compact(v)}</span><div class="bfill ${met ? 'met' : ''}" style="height:${h}%;--i:${i}">${met ? `<span class="star" style="color:#22c55e">${ic('star').replace('class="ic ', 'style="width:12px;height:12px" class="ic ')}</span>` : ''}</div></div><span class="blab ${isT ? 'now' : ''}">${WD1[i]}</span></div>`;
+    }).join('')}</div>
+  </div>
+  <div class="chips a" style="--i:3">
+    <button class="chip" data-act="streak">${flame(18)}<b>${count(currentStreak())}</b><span>Streak</span></button>
+    <div class="chip">${ic('bolt')}<b>${count(kcalOf(total))}</b><span>kcal</span></div>
+    <div class="chip">${ic('route')}<b>${count(kmOf(total), 'dec')}</b><span>km</span></div>
+    <div class="chip">${ic('clock')}<b>${count(total, 'hm')}</b><span>hrs</span></div>
+  </div>
+  <div class="card a" style="--i:4"><div class="between"><span class="h2">8-week trend</span><span class="small muted">weekly steps</span></div>${areaChart(tv, tl, { aria: 'Weekly steps over 8 weeks' })}</div>
+  <div class="card a" style="--i:5">${leaderboard(total)}</div>`;
+}
+function leaderboard(myWeek) {
+  const big = R.lb === 'allstars';
+  const people = (big ? ALLSTARS : FRIENDS).map(([n, av]) => ({ n, av, v: weeklyFor(n, big), st: streakFor(n) }));
+  people.push({ n: 'Jordan D.', av: 'JD', v: myWeek, st: currentStreak(), me: true });
+  people.sort((a, b) => b.v - a.v);
+  return `<div class="between"><span class="h2">This week</span><div class="tabs2"><button data-act="lb" data-v="friends" class="${!big ? 'on' : ''}">Friends</button><button data-act="lb" data-v="allstars" class="${big ? 'on' : ''}">Allstars</button></div></div>
+  <div style="margin-top:8px">${people.map((p, i) => `<div class="lbrow ${p.me ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="avatar sm ${p.me ? 'g' : 'd'}">${p.av}</span><span class="nm">${esc(p.n)} ${p.me ? '<span class="metag">Me</span>' : ''}<small>${flame(13)}${p.st}</small></span><b>${fmt(p.v)}</b></div>`).join('')}</div>`;
+}
+
+function homeMonth() {
+  const t = today(), first = new Date(t.getFullYear(), t.getMonth(), 1), dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;
+  let total = 0, met = 0, best = { v: -1, d: null };
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<div></div>');
+  for (let day = 1; day <= dim; day++) {
+    const d = new Date(t.getFullYear(), t.getMonth(), day), fut = d > t, isT = sameDay(d, t);
+    if (fut) { cells.push(`<div class="mc future" style="--i:${day}">${day}</div>`); continue; }
+    const v = stepsOn(d); total += v; if (v >= S.goal) met++; if (v > best.v) best = { v, d };
+    const p = Math.min(1, v / S.goal);
+    const style = v >= S.goal ? '' : `background:rgba(34,197,94,${(0.06 + p * 0.55).toFixed(2)});`;
+    cells.push(`<div class="mc ${v >= S.goal ? 'met' : ''} ${isT ? 'today' : ''}" style="--i:${day};${style}" title="${fmt(v)} steps">${day}</div>`);
+  }
+  const n = t.getDate();
+  return `
+  <div class="a" style="--i:1;margin-top:20px"><div class="small muted" style="font-weight:600">${MONTHS[t.getMonth()]} ${t.getFullYear()}</div>
+    <div class="row" style="align-items:flex-end;gap:14px;margin-top:4px"><span class="big">${count(total)}</span><span class="small muted" style="padding-bottom:7px">steps · avg ${fmt(total / n)} a day</span></div></div>
+  <div class="card a" style="--i:2">
+    <div class="cal">${WD1.map(w => `<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
+    <div class="between" style="margin-top:14px"><span class="small muted">Goal reached</span><b>${met} of ${n} days</b></div>
+  </div>
+  <div class="chips a" style="--i:3">
+    <button class="chip" data-act="streak">${flame(18)}<b>${count(currentStreak())}</b><span>Streak</span></button>
+    <div class="chip">${ic('bolt')}<b>${count(kcalOf(total))}</b><span>kcal</span></div>
+    <div class="chip">${ic('route')}<b>${count(kmOf(total), 'dec')}</b><span>km</span></div>
+    <div class="chip">${ic('clock')}<b>${count(total, 'hm')}</b><span>hrs</span></div>
+  </div>
+  <div class="card a" style="--i:4"><div class="chal"><div class="ctile">${ic('star')}</div><div style="flex:1"><div class="label">Best day this month</div><div class="h2" style="margin-top:3px">${best.d ? fmt(best.v) + ' steps' : 'No steps yet'}</div><div class="small muted">${best.d ? DAYS[best.d.getDay()] + ', ' + best.d.getDate() + ' ' + MONTHS[best.d.getMonth()] + ' · ' + Math.round(best.v / S.goal * 100) + '% of goal' : 'Go for a walk to set one'}</div></div></div></div>`;
+}
+
+/* ================= views: streak ================= */
+function viewStreak() {
+  const t = today(), st = currentStreak(), longest = longestStreak(), s = stepsOn(t), left = Math.max(0, S.goal - s);
+  let line;
+  if (s >= S.goal) line = 'Goal reached today. Your streak is safe. See you tomorrow.';
+  else if (st > 0) line = `${fmt(left)} more steps today to keep your streak alive.`;
+  else line = `${fmt(left)} steps today start a new streak.`;
+  let met30 = 0; for (let i = 0; i < 30; i++) if (metOn(addDays(t, -i))) met30++;
+  const first = new Date(t.getFullYear(), t.getMonth(), 1), dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  const cells = []; for (let i = 0; i < lead; i++) cells.push('<div></div>');
+  for (let day = 1; day <= dim; day++) {
+    const d = new Date(t.getFullYear(), t.getMonth(), day), fut = d > t, m = !fut && metOn(d);
+    const col = (lead + day - 1) % 7;
+    const prev = addDays(d, -1), next = addDays(d, 1);
+    const bl = m && col > 0 && day > 1 && metOn(prev);
+    const br = m && col < 6 && day < dim && next <= t && metOn(next);
+    cells.push(`<div class="sc ${m ? 'met' : ''} ${fut ? 'future' : ''} ${bl ? 'bl' : ''} ${br ? 'br' : ''} ${sameDay(d, t) ? 'today' : ''}" style="--i:${day}"><span>${day}</span></div>`);
+  }
+  const ch = Math.min(st, 7);
+  const big = flame(170).replace('width="170" height="170"', '');
+  return `
+  <div class="closebar a" style="--i:0"><button class="iconbtn" data-act="close" aria-label="Close">${ic('close')}</button></div>
+  <div class="bigflame a" style="--i:1"><div class="glow"></div>${big}</div>
+  <div class="center a" style="--i:2"><div class="h1" style="font-size:34px">${count(st)} ${st === 1 ? 'day' : 'days'} in a row</div><p class="muted" style="margin-top:8px;padding:0 18px">${line}</p></div>
+  <div class="card a" style="--i:3"><div class="between"><span class="h2">7-Day Challenge</span><b class="green">${ch}/7</b></div><div class="bar"><i style="width:${ch / 7 * 100}%"></i></div><div class="small muted" style="margin-top:8px">${ch >= 7 ? 'Completed. Keep the fire going.' : (7 - ch) + ' more ' + (7 - ch === 1 ? 'day' : 'days') + ' to complete it.'}</div></div>
+  <div class="grid2 a" style="--i:4">
+    <div class="card"><div class="label">Goal Achieved</div><div class="big" style="font-size:28px;margin-top:6px">${count(met30)}</div><div class="small muted">days in the last 30</div></div>
+    <div class="card"><div class="label">Longest streak</div><div class="big" style="font-size:28px;margin-top:6px">${count(longest)}</div><div class="small muted">days in a row</div></div>
+  </div>
+  <div class="card a" style="--i:5"><div class="between"><span class="h2">${MONTHS[t.getMonth()]}</span><span class="row small muted" style="gap:6px">${flame(14)} goal reached</span></div><div class="cal streakcal">${WD1.map(w => `<span class="wd">${w}</span>`).join('')}${cells.join('')}</div></div>`;
+}
+
+/* ================= views: walk ================= */
+function viewWalk() { return Walk.active ? viewWalking() : viewWalkList(); }
+function viewWalkList() {
+  if (Places.status === 'idle') setTimeout(() => Places.load(), 0);
+  const p = Places, left = Math.max(0, S.goal - stepsOn(today()));
+  let loc;
+  if (p.status === 'locating') loc = 'Finding your location…';
+  else if (p.sample) loc = 'Location unavailable. Showing sample walks in Tel Aviv.';
+  else if (p.loc) loc = 'Near you · ±' + Math.round(p.acc || 0) + ' m';
+  else loc = '';
+  let body = '';
+  if (p.status === 'locating' || p.status === 'loading' || p.status === 'idle') {
+    body = `<div class="card a" style="--i:2"><div class="loading"><span class="spin"></span>${p.status === 'loading' ? 'Looking for walks nearby…' : 'Finding your location…'}</div></div>`;
+  } else if (p.status === 'error') {
+    body = `<div class="card a" style="--i:2"><p>${esc(p.error)}</p><button class="pill white sm" style="margin-top:12px" data-act="refresh">${ic('refresh')}Try again</button></div>`;
+  } else if (!p.list.length) {
+    body = `<div class="card a" style="--i:2"><p>No named walks found near you. Try a free walk, or refresh later.</p></div>`;
+  } else {
+    const sg = suggestion(p.list), si = p.list.indexOf(sg);
+    body = `
+    <div class="suggest a" style="--i:2">
+      <div class="label">${left > 0 ? fmt(left) + ' steps to your goal' : 'Goal reached · bonus walk'}</div>
+      <div class="sname">${esc(sg.name)}</div>
+      <div class="meta">${sg.type} · ${distTxt(sg.dist)} away${sg.len ? ' · route ' + dec(sg.len, 1) + ' km' : ''}</div>
+      <div class="meta">There and back ≈ ${fmt(roundTripSteps(sg))} steps</div>
+      <div class="btns"><button class="pill black" data-act="startwalk" data-i="${si}">${ic('walk')}Start walk</button><a class="pill outline" href="${dirUrl(sg)}" target="_blank" rel="noopener">${ic('nav')}Directions</a></div>
+    </div>
+    <div class="card a" style="--i:3">${radar(p.list, si)}</div>
+    <div class="card a" style="--i:4"><div class="rlist">${p.list.map((w, i) => `
+      <div class="ritem"><span class="rnum ${i === si ? 'sel' : ''}">${i + 1}</span>
+        <div class="info"><b>${esc(w.name)}</b><span>${w.type} · ${distTxt(w.dist)} · ${Math.max(1, Math.round(w.dist / 5 * 60))} min walk${w.len ? ' · ' + dec(w.len, 1) + ' km route' : ''}</span></div>
+        <div class="acts"><a class="pill sm ghost" href="${dirUrl(w)}" target="_blank" rel="noopener">Go</a><button class="pill sm green" data-act="startwalk" data-i="${i}">Start</button></div>
+      </div>`).join('')}</div></div>`;
+  }
+  const recent = S.walks.slice(0, 5);
+  return `
+  <div class="a" style="--i:0"><div class="h1">Walk</div><div class="small muted row" style="gap:6px;margin-top:4px">${ic('pin').replace('class="ic ', 'style="width:15px;height:15px" class="ic ')}${esc(loc)}</div></div>
+  ${body}
+  <div class="row a" style="--i:5;margin-top:12px"><button class="pill ghost" style="flex:1" data-act="refresh">${ic('refresh')}Refresh</button><button class="pill white" style="flex:1" data-act="freewalk">${ic('walk')}Free walk</button></div>
+  <div class="sectiontitle a" style="--i:6">Recent walks</div>
+  <div class="card a" style="--i:7">${recent.length ? recent.map(w => {
+    const d = new Date(w.at);
+    return `<div class="wrow"><span class="ib">${ic('shoe')}</span><div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.dest || 'Free walk')}${w.demo ? '<span class="tag">Simulated</span>' : ''}</b><span class="small muted">${d.getDate()} ${MON3[d.getMonth()]} · ${hhmm(w.at)} · ${dec(w.minutes, 0)} min</span></div><div style="text-align:right"><b>${fmt(w.steps)}</b><div class="small muted">${dec(w.meters / 1000, 2)} km</div></div></div>`;
+  }).join('') : '<p class="small muted">No walks yet. Start one above and it shows up here.</p>'}</div>
+  <p class="note">Walks come from OpenStreetMap. Directions open in Google Maps.<br>A web page counts steps only while it is open, so keep JD Steps on screen during a walk.</p>`;
+}
+function radar(list, sel) {
+  const W = 300, c = 150;
+  const rr = d => d <= 1 ? d * 45 : d <= 2 ? 45 + (d - 1) * 40 : d <= 5 ? 85 + (d - 2) * 15 : Math.min(142, 130 + (d - 5) * 4);
+  let s = `<svg class="radar" viewBox="0 0 ${W} ${W}" role="img" aria-label="Map of walks around you">`;
+  s += `<circle cx="${c}" cy="${c}" r="146" fill="rgba(34,197,94,.035)"/>`;
+  s += `<line x1="${c}" y1="6" x2="${c}" y2="${W - 6}" stroke="#fff" stroke-opacity=".06"/><line x1="6" y1="${c}" x2="${W - 6}" y2="${c}" stroke="#fff" stroke-opacity=".06"/>`;
+  [[1, 45], [2, 85], [5, 130]].forEach(([km, r]) => {
+    s += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-dasharray="3 5"/><text x="${c + r * 0.72 + 3}" y="${c - r * 0.72 - 3}" font-size="9" font-weight="700" fill="#8a8a8a">${km} km</text>`;
+  });
+  s += `<text x="${c}" y="14" text-anchor="middle" font-size="11" font-weight="800" fill="#22c55e">N</text>`;
+  s += `<circle class="pulse" cx="${c}" cy="${c}" r="7" fill="#22c55e"/><circle cx="${c}" cy="${c}" r="7" fill="#22c55e" stroke="#000" stroke-width="2.5"/>`;
+  list.forEach((w, i) => {
+    const r = rr(w.dist), b = w.bearing * Math.PI / 180;
+    const x = c + r * Math.sin(b), y = c - r * Math.cos(b);
+    s += `<g class="mk" style="animation-delay:${0.3 + i * 0.06}s"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="${i === sel ? '#22c55e' : '#fff'}" stroke="#000" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#000">${i + 1}</text></g>`;
+  });
+  return s + '</svg>';
+}
+function viewWalking() {
+  const c = Walk.cur, secs = Math.floor((Date.now() - c.start) / 1000);
+  const time = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  const meters = Walk.distance(), spm = secs > 5 ? Math.round(c.steps / (secs / 60)) : 0;
+  const s = stepsOn(today()), pct = Math.min(1, s / S.goal);
+  const src = (Steps.demo ? 'Simulated steps' : Steps.on ? 'Motion sensor' : 'Waiting for sensor') + ' · ' + (c.meters > 50 ? 'GPS distance' : 'distance from steps');
+  return `
+  <div class="a" style="--i:0"><div class="h1">Walking</div><div class="small muted" style="margin-top:4px">${c.dest ? 'To ' + esc(c.dest) : 'Free walk'}</div></div>
+  <div class="livecard a" style="--i:1">
+    <div class="label">Steps this walk</div>
+    <div class="huge">${fmt(c.steps)}</div>
+    <div class="stats3"><div><b>${time}</b><span>time</span></div><div><b>${dec(meters / 1000, 2)}</b><span>km</span></div><div><b>${spm}</b><span>steps/min</span></div></div>
+    <div class="srcline">${src}</div>
+    <button class="stopbtn" data-act="stopwalk">Stop and save walk</button>
+  </div>
+  <p class="note a" style="--i:2">Keep JD Steps open. The screen stays on during the walk, and a web page cannot count steps in the background.</p>
+  <div class="card a" style="--i:3"><div class="between"><span class="h2">Today in total</span><b>${fmt(s)} <span class="muted small">/ ${fmt(S.goal)}</span></b></div><div class="bar"><i style="width:${pct * 100}%"></i></div></div>`;
+}
+
+/* ================= views: challenges ================= */
+function viewChallenges() {
+  const t = today();
+  const card = (ch, i) => {
+    const jd = S.joined[ch.id];
+    let prog = '', meta = `${ch.days} days · ${fmt(ch.people + (jd ? 1 : 0))} people`;
+    if (jd) {
+      const start = new Date(jd + 'T00:00:00');
+      const dayN = clamp(Math.round((t - start) / 864e5) + 1, 1, ch.days);
+      const segs = [];
+      for (let k = 0; k < ch.days; k++) { const d = addDays(start, k); segs.push(d > t ? '' : (stepsOn(d) >= ch.target ? 'on' : (sameDay(d, t) ? 'now' : ''))); }
+      prog = ch.days <= 14 ? `<div class="segs">${segs.map(x => `<i class="${x}"></i>`).join('')}</div>` : `<div class="bar"><i style="width:${segs.filter(x => x === 'on').length / ch.days * 100}%"></i></div>`;
+      meta = `Day ${dayN} of ${ch.days} · ${fmt(ch.people + 1)} people`;
+    }
+    return `<div class="card" ${A(i)}><div class="chal"><div class="ctile">${ic(ch.icon)}</div><div style="flex:1;min-width:0"><div class="h2">${ch.title}</div><div class="small muted" style="margin-top:2px">${ch.desc}</div></div></div>${prog}
+      <div class="between" style="margin-top:12px"><span class="small muted">${meta}</span><button class="pill sm ${jd ? 'ghost' : 'green'}" data-act="join" data-v="${ch.id}">${jd ? 'Leave' : 'Join'}</button></div></div>`;
+  };
+  const act = CHALLENGES.filter(c => S.joined[c.id]), disc = CHALLENGES.filter(c => !S.joined[c.id]);
+  let i = 1;
+  return `<div class="a" style="--i:0"><div class="h1">Challenges</div><div class="small muted" style="margin-top:4px">Walk together. Win together.</div></div>
+  <div class="sectiontitle a" style="--i:1">Active</div>
+  ${act.length ? act.map(c => card(c, ++i)).join('') : `<div class="card a" style="--i:2"><p class="small muted">You have not joined a challenge yet. Pick one below.</p></div>`}
+  <div class="sectiontitle a" style="--i:${++i}">Discover</div>
+  ${disc.length ? disc.map(c => card(c, ++i)).join('') : `<div class="card a" style="--i:${++i}"><p class="small muted">You joined every challenge. Impressive.</p></div>`}`;
+}
+
+/* ================= views: chats ================= */
+function chatMsgs(ch) {
+  return ch.msgs.concat((S.messages[ch.id] || []).map(m => ({ from: 'me', t: hhmm(m.ts), text: m.text })));
+}
+function viewChats() {
+  return `<div class="a" style="--i:0"><div class="h1">Chats</div></div>
+  <div class="card a" style="--i:1">${CHATS.map(ch => {
+    const ms = chatMsgs(ch), last = ms[ms.length - 1], unread = S.read[ch.id] ? 0 : ch.unread;
+    const prefix = last.from === 'me' ? 'You: ' : (ch.group ? last.from + ': ' : '');
+    return `<button class="crow" data-act="openchat" data-v="${ch.id}"><span class="avatar ${ch.id === 'team' ? 'g' : 'd'}">${ch.av}</span><div class="info"><b>${esc(ch.name)}</b><span>${esc(prefix + last.text)}</span></div><div class="side"><span>${esc(last.t)}</span>${unread ? `<span class="badge">${unread}</span>` : ''}</div></button>`;
+  }).join('')}</div>
+  <p class="note">Friends and chats are sample data in this version.</p>`;
+}
+function msgHtml(ch, m) {
+  const me = m.from === 'me';
+  return `<div class="msg ${me ? 'me' : 'them'}">${!me && ch.group ? `<span class="who">${esc(m.from)}</span>` : ''}${esc(m.text)}<span class="t">${esc(m.t)}</span></div>`;
+}
+function viewThread() {
+  const ch = CHATS.find(c => c.id === R.chat) || CHATS[0];
+  return `<div class="threadhead"><button class="iconbtn" data-act="back" aria-label="Back">${ic('back')}</button><span class="avatar sm ${ch.id === 'team' ? 'g' : 'd'}">${ch.av}</span><div><b>${esc(ch.name)}</b>${ch.group ? `<div class="tiny muted">${ch.members} members</div>` : ''}</div></div>
+  <div class="msgs" id="msgs">${chatMsgs(ch).map(m => msgHtml(ch, m)).join('')}</div>
+  <form class="inputbar" id="sendForm" autocomplete="off"><input id="msgIn" maxlength="500" placeholder="Message" aria-label="Message"><button class="sendbtn" type="submit" aria-label="Send">${ic('send')}</button></form>`;
+}
+
+/* ================= views: results ================= */
+function viewResults() {
+  const t = today(), s = stepsOn(t), nh = nowHours(), avg = avg14(), usualNow = Math.round(avg * usualFrac(nh));
+  let sentence;
+  if (avg < 1) sentence = 'Walk for a few days and JD Steps learns your usual pace.';
+  else if (s >= usualNow) sentence = `You are ${fmt(s - usualNow)} steps ahead of your usual pace. Nice.`;
+  else sentence = `You are ${fmt(usualNow - s)} steps behind your usual pace. A 10-minute walk adds about 1.000 steps.`;
+  const st = currentStreak(), longest = longestStreak();
+  let best = { v: 0, d: null };
+  for (let i = 0; i < 90; i++) { const d = addDays(t, -i), v = stepsOn(d); if (v > best.v) best = { v, d }; }
+  const monthSteps = sumRange(new Date(t.getFullYear(), t.getMonth(), 1), t.getDate());
+  const size = 120, sw = 12, r = (size - sw) / 2, C = 2 * Math.PI * r, pct = longest ? Math.min(1, st / Math.max(longest, 7)) : 0;
+  return `
+  <div class="a" style="--i:0"><div class="h1">Results</div><div class="small muted" style="margin-top:4px">Trends. Totals. Records.</div></div>
+  <div class="card a" style="--i:1">
+    <div class="between"><span class="h2">My day</span><span class="small muted">${hhmm(Date.now())}</span></div>
+    <div class="vs"><div><div class="label">Today</div><div class="big" style="font-size:28px">${count(s)}</div></div><div><div class="label">Usually by now</div><div class="big" style="font-size:28px;color:#8a8a8a">${count(usualNow)}</div></div></div>
+    ${dayChart(s, avg, nh)}
+    <p class="small" style="margin-top:6px">${sentence}</p>
+  </div>
+  <div class="card a" style="--i:2"><div class="row" style="gap:16px">
+    <div style="position:relative;width:${size}px;height:${size}px;flex:none">
+      <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${sw}"/><circle class="ring-fg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#22c55e" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${pct > 0 ? C * (1 - pct) : C}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>
+      <div style="position:absolute;inset:0;display:grid;place-items:center;color:#22c55e">${ic('shoe').replace('class="ic ', 'style="width:38px;height:38px" class="ic ')}</div>
+    </div>
+    <div><div class="label">Streaks</div><div class="big" style="font-size:28px;margin-top:4px">${count(st)} ${st === 1 ? 'day' : 'days'}</div><div class="small muted">current streak</div><div class="small" style="margin-top:6px">Longest: <b>${fmt(longest)} days</b></div></div>
+  </div><button class="pill sm ghost" style="margin-top:12px;width:100%" data-act="streak">${flame(15)}Open streak</button></div>
+  <div class="card a" style="--i:3"><div class="h2" style="margin-bottom:4px">Records</div>
+    <div class="rec"><span class="ib">${ic('star')}</span><div><b>Best day</b><div class="small muted">last 90 days${best.d ? ' · ' + best.d.getDate() + ' ' + MON3[best.d.getMonth()] : ''}</div></div><span class="v">${fmt(best.v)}</span></div>
+    <div class="rec"><span class="ib">${ic('route')}</span><div><b>Distance this month</b><div class="small muted">${MONTHS[t.getMonth()]}</div></div><span class="v">${dec(kmOf(monthSteps), 1)} km</span></div>
+    <div class="rec"><span class="ib">${ic('shoe')}</span><div><b>Walks recorded</b><div class="small muted">with JD Steps</div></div><span class="v">${S.walks.length}</span></div>
+  </div>`;
+}
+function dayChart(todaySteps, avg, nh) {
+  const W = 330, H = 160, pl = 6, pr = 6, pt = 14, pb = 22;
+  const hourly = S.hourly[dayKey(today())] || new Array(24).fill(0);
+  const max = Math.max(avg, todaySteps, 1000) * 1.12;
+  const x = h => pl + h / 24 * (W - pl - pr), y = v => pt + (H - pt - pb) * (1 - v / max);
+  // today's cumulative line up to now (manual adds without an hour fall into the current hour)
+  const pts = []; let cum = 0;
+  for (let h = 0; h <= Math.floor(nh); h++) { pts.push([x(h), y(cum)]); cum += hourly[h] || 0; }
+  pts.push([x(nh), y(todaySteps)]);
+  const usualPts = (a, b) => { const p = []; for (let h = a; h <= b + 1e-6; h += 0.5) p.push([x(Math.min(h, b)), y(avg * usualFrac(Math.min(h, b)))]); return p; };
+  const toPath = p => p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Today's steps against your usual day">`;
+  [0, 6, 12, 18, 24].forEach(h => { s += `<line x1="${x(h)}" x2="${x(h)}" y1="${pt}" y2="${H - pb}" stroke="#fff" stroke-opacity=".05"/><text x="${x(h)}" y="${H - 6}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}" font-size="10" font-weight="600" fill="#8a8a8a">${String(h).padStart(2, '0')}:00</text>`; });
+  if (avg >= 1) {
+    s += `<path d="${toPath(usualPts(nh, 24))}" fill="none" stroke="#8a8a8a" stroke-opacity=".3" stroke-width="2.5" stroke-dasharray="4 4"/>`;
+    s += `<path class="draw" pathLength="1" d="${toPath(usualPts(0, nh))}" fill="none" stroke="#8a8a8a" stroke-width="2.5"/>`;
+  }
+  s += `<path class="draw" pathLength="1" d="${toPath(pts)}" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s += `<g class="dotin"><line x1="${x(nh)}" x2="${x(nh)}" y1="${pt - 6}" y2="${H - pb}" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 3"/><circle cx="${x(nh)}" cy="${y(todaySteps)}" r="5.5" fill="#22c55e" stroke="#000" stroke-width="2.5"/></g>`;
+  return s + '</svg>';
+}
+
+/* ================= sheets + toasts ================= */
+function openSheet(html, mount) {
+  const root = $('#sheetRoot');
+  root.innerHTML = `<div class="backdrop" data-act="closesheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  if (mount) mount(root);
+}
+function closeSheet() { $('#sheetRoot').innerHTML = ''; }
+function settingsSheet() {
+  openSheet(`
+    <div class="h2">Settings</div>
+    <div class="field"><div class="label">Daily goal</div><div class="opts">${[6000, 8000, 10000, 12000, 15000].map(g => `<button class="opt ${S.goal === g ? 'on' : ''}" data-act="setgoal" data-v="${g}">${fmt(g)}</button>`).join('')}</div></div>
+    <div class="field"><div class="label">Step length</div><div class="opts">${[65, 75, 85].map(l => `<button class="opt ${S.stepLen === l ? 'on' : ''}" data-act="setlen" data-v="${l}">${l} cm</button>`).join('')}</div></div>
+    <div class="field between"><div><b>Show sample history for past days</b><div class="small muted">Fills days without data with example values.</div></div><button class="switch ${S.sample ? 'on' : ''}" data-act="togglesample" role="switch" aria-checked="${S.sample}" aria-label="Show sample history"></button></div>
+    <div class="field small muted" style="line-height:1.5">JD Steps is a web page, so it counts steps only while it is open (the screen stays on during a walk). Counting all day in the background needs a native app with the phone's built-in pedometer.</div>
+    <button class="danger" data-act="erase">Erase all my data</button>`);
+}
+function addSheet() {
+  openSheet(`
+    <div class="h2">Add steps</div><div class="small muted" style="margin-top:4px">Add steps you walked without the app open.</div>
+    <input class="numin" id="addIn" type="number" inputmode="numeric" min="1" max="50000" placeholder="0" aria-label="Steps to add">
+    <div class="opts">${[500, 1000, 2500, 5000].map(n => `<button class="opt" data-act="preset" data-v="${n}">+${fmt(n)}</button>`).join('')}</div>
+    <div class="err" id="addErr"></div>
+    <button class="pill green wide" data-act="doadd">Add</button>`, root => setTimeout(() => { const i = $('#addIn', root); if (i) i.focus(); }, 300));
+}
+function toast(text, ms = 2600) {
+  const root = $('#toastRoot');
+  root.innerHTML = '';
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="dot"></span><span>${esc(text)}</span>`;
+  root.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 350); }, ms);
+}
+
+/* ================= events ================= */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act, v = b.dataset.v;
+  switch (act) {
+    case 'tab': R.tab = v; R.sub = null; if (v === 'walk' && (Places.status === 'error')) Places.load(); navigate(); break;
+    case 'mode': R.mode = v; navigate(); break;
+    case 'lb': R.lb = v; render(true); break;
+    case 'settings': settingsSheet(); break;
+    case 'track': if (!Steps.on) Steps.enable(); break;
+    case 'streak': R.sub = 'streak'; navigate(); break;
+    case 'close': R.sub = null; navigate(); break;
+    case 'refresh': Places.load(); break;
+    case 'startwalk': { const w = Places.list[+b.dataset.i]; Steps.enable(); Walk.start(w); break; }
+    case 'freewalk': Steps.enable(); Walk.start(null); break;
+    case 'stopwalk': Walk.stop(); break;
+    case 'join':
+      if (S.joined[v]) { delete S.joined[v]; toast('You left the challenge'); }
+      else { S.joined[v] = dayKey(today()); toast('Joined. Good luck!'); }
+      save(); render(true); break;
+    case 'openchat': R.sub = 'thread'; R.chat = v; S.read[v] = true; save(); navigate(); break;
+    case 'back': R.sub = null; R.tab = 'chats'; navigate(); break;
+    case 'closesheet': closeSheet(); break;
+    case 'setgoal': S.goal = +v; save(); settingsSheet(); render(true); break;
+    case 'setlen': S.stepLen = +v; save(); settingsSheet(); render(true); break;
+    case 'togglesample': S.sample = !S.sample; save(); settingsSheet(); render(true); break;
+    case 'erase':
+      if (confirm('Erase all your steps, walks, messages and settings? This cannot be undone.')) {
+        try { localStorage.removeItem(LS_KEY); } catch (err) { }
+        S = defaults(); closeSheet(); navigate(); toast('All data erased');
+      }
+      break;
+    case 'preset': { const i = $('#addIn'); i.value = (parseInt(i.value, 10) || 0) + (+v); $('#addErr').textContent = ''; break; }
+    case 'doadd': {
+      const raw = $('#addIn').value.trim(), n = Number(raw);
+      if (!raw || !Number.isInteger(n) || n < 1 || n > 50000) { $('#addErr').textContent = 'Enter a whole number from 1 to 50.000.'; return; }
+      const was = stepsOn(today()); addSteps(n, false); closeSheet(); if (!(was < S.goal && was + n >= S.goal)) toast('Added ' + fmt(n) + ' steps'); render(false);
+      break;
+    }
+  }
+});
+$('#fab').innerHTML = ic('plus');
+$('#fab').addEventListener('click', addSheet);
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'sendForm') return;
+  e.preventDefault();
+  const inp = $('#msgIn'), text = inp.value.trim();
+  if (!text) return;
+  const ch = CHATS.find(c => c.id === R.chat); if (!ch) return;
+  const m = { text: text.slice(0, 500), ts: Date.now() };
+  (S.messages[ch.id] || (S.messages[ch.id] = [])).push(m);
+  save();
+  $('#msgs').insertAdjacentHTML('beforeend', msgHtml(ch, { from: 'me', t: hhmm(m.ts), text: m.text }));
+  inp.value = ''; inp.focus();
+  const v = $('#view'); v.scrollTop = v.scrollHeight;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'addIn') { e.preventDefault(); const b = document.querySelector('[data-act="doadd"]'); if (b) b.click(); }
+  if (e.key === 'Escape') { if ($('#sheetRoot').innerHTML) closeSheet(); else if (R.sub) { R.sub === 'thread' ? (R.sub = null, R.tab = 'chats') : (R.sub = null); navigate(); } }
+});
+// keep the clock-based parts (day change, "usually by now") fresh
+setInterval(() => { if (!Walk.active) render(true); }, 60000);
+
+/* ================= home-screen install: icon + manifest made at runtime ================= */
+function setupInstall() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512);
+    const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#4ade80'); g.addColorStop(1, '#16a34a');
+    x.fillStyle = g; x.beginPath(); x.arc(256, 256, 196, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#000'; x.font = '800 168px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('JD', 256, 266);
+    const png = c.toDataURL('image/png');
+    $('#touchIcon').href = png;
+    const start = location.href.split('#')[0];
+    const man = { name: 'JD Steps', short_name: 'JD Steps', start_url: start, scope: start.replace(/[^/]*$/, ''), display: 'standalone', orientation: 'portrait', background_color: '#000000', theme_color: '#000000', icons: [{ src: png, sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+    $('#manifestLink').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+  } catch (e) { }
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(setupInstall);
+
+render(false);
+</script>
+</body>
+</html>
