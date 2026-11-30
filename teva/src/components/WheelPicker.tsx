@@ -22,13 +22,17 @@ export function WheelPicker<T extends string>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The centred row is the selection, updated while scrolling, so a confirm right after a flick
+  // (where momentum-end events don't fire, as in mobile browsers) still picks what is shown.
   const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = Math.min(items.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.y / ITEM)));
+    const y = e.nativeEvent.contentOffset.y;
+    setScrollY(y);
+    const i = Math.min(items.length - 1, Math.max(0, Math.round(y / ITEM)));
     if (items[i].id !== value) onChange(items[i].id);
   };
 
   return (
-    <View style={{ height: ITEM * VISIBLE }} accessibilityRole="adjustable">
+    <View style={{ height: ITEM * VISIBLE }} accessibilityRole="adjustable" testID="wheel">
       <View pointerEvents="none" style={[styles.highlight, { top: ITEM * 2, backgroundColor: c.goldSoft }]} />
       <ScrollView
         ref={ref}
@@ -36,11 +40,8 @@ export function WheelPicker<T extends string>({
         snapToInterval={ITEM}
         decelerationRate="fast"
         scrollEventThrottle={16}
-        onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
+        onScroll={settle}
         onMomentumScrollEnd={settle}
-        onScrollEndDrag={(e) => {
-          if (!e.nativeEvent.velocity || Math.abs(e.nativeEvent.velocity.y) < 0.05) settle(e);
-        }}
         contentContainerStyle={{ paddingVertical: ITEM * 2 }}
       >
         {items.map((item, i) => {

@@ -1,22 +1,19 @@
 import Slider from '@react-native-community/slider';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
-import { Player } from '../../components/Player';
 import { ScriptureText } from '../../components/ScriptureText';
 import { Button, Card, Icon, Muted, T } from '../../components/ui';
 import { WheelPicker } from '../../components/WheelPicker';
 import { BOOK_OPTIONS, MOADIM, PARASHIYOT, parashiyotOf, type BookId, type TorahBook } from '../../lib/leyning';
 import { TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
 import { useReading } from '../../lib/reading';
-import { DEFAULT_DEDICATION, listRecordings, loadDedication, type Dedication, type Recording } from '../../lib/store';
+import { DEFAULT_DEDICATION, loadDedication, type Dedication } from '../../lib/store';
 import { fonts, minTouch, radius } from '../../lib/theme';
-import { wordAt } from '../../lib/timing';
 
-type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | 'recordings' | null;
+type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
 
 export default function ReadingScreen() {
   const { prefs, setPref, colors: c } = usePrefs();
@@ -24,14 +21,7 @@ export default function ReadingScreen() {
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [draft, setDraft] = useState<string>('');
   const [dedication, setDedication] = useState<Dedication>(DEFAULT_DEDICATION);
-  const recKey = `${r.portionRef}|${r.tradition}`;
-  const [recState, setRecState] = useState<{ key: string; list: Recording[]; selectedId: string | null } | null>(null);
-  const recordings = recState?.key === recKey ? recState.list : [];
-  const recording = recordings.find((x) => x.id === recState?.selectedId) ?? null;
-  const setRecording = (rec: Recording) => setRecState((s) => (s ? { ...s, selectedId: rec.id } : s));
 
-  const player = useAudioPlayer(null, { updateInterval: 100 });
-  const status = useAudioPlayerStatus(player);
 
   useFocusEffect(
     useCallback(() => {
@@ -39,35 +29,8 @@ export default function ReadingScreen() {
     }, []),
   );
 
-  useEffect(() => {
-    let alive = true;
-    player.pause();
-    if (!r.portionRef) return;
-    listRecordings({ ref: r.portionRef, tradition: r.tradition }).then((list) => {
-      if (alive) setRecState({ key: recKey, list, selectedId: list[0]?.id ?? null });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [recKey, r.portionRef, r.tradition, player]);
 
-  useEffect(() => {
-    if (recording) player.replace({ uri: recording.audioUrl });
-  }, [recording, player]);
 
-  const activeIndex = useMemo(
-    () => (recording && (status.playing || status.currentTime > 0) ? wordAt(recording.wordTimings, status.currentTime) : -1),
-    [recording, status.playing, status.currentTime],
-  );
-
-  const onWordPress = useCallback(
-    (i: number) => {
-      const t = recording?.wordTimings[i];
-      if (t === undefined) return;
-      player.seekTo(t).then(() => player.play());
-    },
-    [recording, player],
-  );
 
   const openSheet = (kind: Exclude<SheetKind, null>) => {
     const current = {
@@ -75,7 +38,6 @@ export default function ReadingScreen() {
       book: r.book,
       moed: r.bookMode === 'moadim' ? r.moed : r.parasha,
       aliyah: r.portion?.key ?? '',
-      recordings: '',
     }[kind];
     setDraft(current);
     setSheet(kind);
@@ -109,11 +71,11 @@ export default function ReadingScreen() {
           : sheet === 'aliyah'
             ? (r.reading?.portions ?? []).map((p) => ({ id: p.key, label: p.label }))
             : [];
-  const sheetTitle = { tradition: 'בחירת מסורת', book: 'בחירת ספר', moed: r.bookMode === 'moadim' ? 'בחירת מועד' : 'בחירת פרשה', aliyah: 'בחירת עלייה', recordings: 'הקלטות לעלייה' }[sheet ?? 'tradition'];
+  const sheetTitle = { tradition: 'בחירת מסורת', book: 'בחירת ספר', moed: r.bookMode === 'moadim' ? 'בחירת מועד' : 'בחירת פרשה', aliyah: 'בחירת עלייה' }[sheet ?? 'tradition'];
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={styles.content} stickyHeaderIndices={[2]}>
+      <ScrollView contentContainerStyle={styles.content} stickyHeaderIndices={[1]}>
         {/* 0: selection card */}
         <Card style={{ paddingHorizontal: 8, paddingVertical: 14 }}>
           <View style={styles.columns}>
@@ -128,26 +90,7 @@ export default function ReadingScreen() {
           <Muted style={{ textAlign: 'center', marginTop: 10 }}>{r.subtitle}</Muted>
         </Card>
 
-        {/* 1: player */}
-        <Player
-          title="השמעת הקלטה"
-          subtitle={
-            recording
-              ? `קורא/ת: ${recording.userName} · ${recording.likes} לייקים`
-              : recordings.length === 0
-                ? 'אין עדיין הקלטה לעלייה הזאת · אפשר להעלות'
-                : 'בחירת הקלטה'
-          }
-          enabled={!!recording}
-          playing={status.playing}
-          currentTime={status.currentTime}
-          duration={status.duration}
-          onToggle={() => (status.playing ? player.pause() : player.play())}
-          onSeek={(s) => player.seekTo(s)}
-          onPressInfo={() => setSheet('recordings')}
-        />
-
-        {/* 2: sticky toolbar */}
+        {/* 1: sticky toolbar */}
         <View style={[styles.toolbar, { backgroundColor: c.bg }]}>
           <View style={[styles.sliderBox, { backgroundColor: c.card, borderColor: c.line }]}>
             <Text style={[styles.tt, { color: c.gold, fontSize: 14 }]} accessibilityElementsHidden>Tt</Text>
@@ -178,7 +121,7 @@ export default function ReadingScreen() {
           </Pressable>
         </View>
 
-        {/* 3: text */}
+        {/* 2: text */}
         <View style={styles.textBox}>
           {r.loading && <ActivityIndicator color={c.gold} size="large" style={{ marginVertical: 40 }} />}
           {!r.loading && r.error && (
@@ -189,7 +132,7 @@ export default function ReadingScreen() {
             </Card>
           )}
           {!r.loading && !r.error && (
-            <ScriptureText tokens={r.tokens} activeIndex={activeIndex} onWordPress={recording ? onWordPress : undefined} />
+            <ScriptureText tokens={r.tokens} activeIndex={-1} />
           )}
           {r.offline && !r.loading && <Muted style={{ textAlign: 'center', marginTop: 12 }}>הטקסט נטען מהזיכרון של המכשיר</Muted>}
         </View>
@@ -197,47 +140,20 @@ export default function ReadingScreen() {
         <DedicationFooter dedication={dedication} />
       </ScrollView>
 
-      <BottomSheet visible={sheet !== null && sheet !== 'recordings'} onClose={() => setSheet(null)} label={sheetTitle}>
-        <View style={styles.sheetHeader}>
-          <T style={{ fontFamily: fonts.uiMedium, fontSize: 17 }}>{sheetTitle}</T>
-          <Pressable onPress={confirm} accessibilityRole="button" style={styles.sheetConfirm}>
-            <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 17 }}>בחירת קריאה</Text>
-          </Pressable>
-        </View>
-        {sheet && sheet !== 'recordings' && (
-          <WheelPicker key={sheet} items={sheetItems} value={draft} onChange={setDraft} />
-        )}
-      </BottomSheet>
-
-      <BottomSheet visible={sheet === 'recordings'} onClose={() => setSheet(null)} label="הקלטות לעלייה">
-        <View style={{ paddingHorizontal: 20, gap: 10 }}>
-          <T style={{ fontFamily: fonts.uiBold, fontSize: 18 }}>הקלטות · {r.portion?.label} · {traditionLabel}</T>
-          {recordings.length === 0 && <Muted>אין עדיין הקלטות זמינות לעלייה הזאת.</Muted>}
-          {recordings.map((rec) => (
-            <Pressable
-              key={rec.id}
-              onPress={() => {
-                setRecording(rec);
-                setSheet(null);
-              }}
-              accessibilityRole="button"
-              style={[styles.recRow, { borderColor: rec.id === recording?.id ? c.gold : c.line, backgroundColor: c.bg }]}
-            >
-              <Icon name="waveform" color={c.gold} />
-              <T style={{ flex: 1 }}>{rec.userName}</T>
-              <Muted>♥ {rec.likes}</Muted>
-            </Pressable>
-          ))}
+      <BottomSheet visible={sheet !== null} onClose={() => setSheet(null)} label={sheetTitle}>
+        <T style={{ fontFamily: fonts.uiBold, fontSize: 19, textAlign: 'center', paddingBottom: 4 }}>{sheetTitle}</T>
+        {sheet && <WheelPicker key={sheet} items={sheetItems} value={draft} onChange={setDraft} />}
+        <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
           <Button
-            title="העלאת הקלטה לעלייה הזאת"
-            icon="upload"
-            onPress={() => {
-              setSheet(null);
-              router.push('/recordings');
-            }}
+            title={`בחירת קריאה · ${sheetItems.find((i) => i.id === draft)?.label ?? ''}`}
+            icon="check-circle"
+            variant="gold"
+            onPress={confirm}
+            style={{ minHeight: 60 }}
           />
         </View>
       </BottomSheet>
+
     </View>
   );
 }
@@ -270,9 +186,4 @@ const styles = StyleSheet.create({
   tt: { fontFamily: fonts.scriptureBold },
   toggle: { width: 64, height: 56, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   textBox: { paddingHorizontal: 4, paddingTop: 4, minHeight: 200 },
-  sheetHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 8,
-  },
-  sheetConfirm: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: 4 },
-  recRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 12, minHeight: 56 },
 });
