@@ -3,8 +3,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { CITIES } from './cities';
 import { formatRefHe, sefariaRef, tokenize } from './hebrew';
 import {
-  currentMoed, hebrewDateLong, HEBREW_DAYS, moedReading, parashaReading, portionRefHe, upcomingShabbatot,
-  type BookMode, type MoedId, type Portion, type Reading, type ShabbatInfo,
+  currentMoed, hebrewDateLong, HEBREW_DAYS, moedReading, PARASHIYOT, parashaByName, portionRefHe, upcomingShabbatot,
+  type BookId, type BookMode, type MoedId, type Portion, type Reading, type ShabbatInfo,
 } from './leyning';
 import { usePrefs, type Tradition } from './prefs';
 import { getText, type Verse } from './sefaria';
@@ -13,12 +13,13 @@ export type Token = { text: string; joined: boolean; index: number; verseStart?:
 
 type Ctx = {
   bookMode: BookMode;
-  setBookMode: (m: BookMode) => void;
+  book: BookId;
+  setBook: (b: BookId) => void;
   moed: MoedId;
   setMoed: (m: MoedId) => void;
+  parasha: string;
+  setParasha: (name: string) => void;
   shabbatot: ShabbatInfo[];
-  shabbatIdx: number;
-  setShabbatIdx: (i: number) => void;
   tradition: Tradition;
   setTradition: (t: Tradition) => void;
   reading: Reading | null;
@@ -46,12 +47,22 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
   const initialMoed = useMemo(() => currentMoed(today), [today]);
   const moedSoon = useMemo(() => {
     const r = moedReading(initialMoed, new HDate(today.abs() - 8), il);
-    return r ? Math.abs(r.date.deltaDays(today)) <= 8 : false;
+    return r?.date ? Math.abs(r.date.deltaDays(today)) <= 8 : false;
   }, [initialMoed, today, il]);
 
-  const [bookMode, setBookMode] = useState<BookMode>(moedSoon ? 'moadim' : 'parasha');
+  // Opens on this week's parasha, or on the festival when one is within about a week.
+  const thisWeek = PARASHIYOT.find((p) => p.name === (shabbatot[0]?.event as { parsha?: string[] } | undefined)?.parsha?.[0])
+    ?? PARASHIYOT[0];
+  const [book, setBookState] = useState<BookId>(moedSoon ? 'moadim' : thisWeek.book);
+  const [parasha, setParasha] = useState(thisWeek.name);
   const [moed, setMoed] = useState<MoedId>(initialMoed);
-  const [shabbatIdx, setShabbatIdx] = useState(0);
+  const bookMode: BookMode = book === 'moadim' ? 'moadim' : 'parasha';
+  const setBook = (b: BookId) => {
+    setBookState(b);
+    if (b !== 'moadim' && PARASHIYOT.find((p) => p.name === parasha)?.book !== b) {
+      setParasha(PARASHIYOT.find((p) => p.book === b)!.name);
+    }
+  };
   // A tradition picked on the reading screen lasts until the profile default changes.
   const [tradOverride, setTradOverride] = useState<{ value: Tradition; base: Tradition } | null>(null);
   const tradition = tradOverride && tradOverride.base === prefs.tradition ? tradOverride.value : prefs.tradition;
@@ -62,16 +73,15 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
 
   const reading = useMemo<Reading | null>(() => {
     if (bookMode === 'moadim') return moedReading(moed, today, il);
-    const s = shabbatot[shabbatIdx];
-    return s ? parashaReading(s.date, il, s.parasha) : null;
-  }, [bookMode, moed, shabbatIdx, shabbatot, today, il]);
+    return parashaByName(parasha, new Date(), il);
+  }, [bookMode, moed, parasha, today, il]);
 
   // Default portion: maftir on a festival Shabbat, otherwise the first. A user pick holds for that reading.
-  const readingId = reading ? `${reading.title}@${reading.date.abs()}` : '';
+  const readingId = reading ? `${reading.title}@${reading.date?.abs() ?? 0}` : '';
   const portion = useMemo(() => {
     if (!reading) return null;
     const keys = reading.portions.map((p) => p.key);
-    const fallback = bookMode === 'moadim' && reading.date.getDay() === 6 && keys.includes('M') ? 'M' : keys[0];
+    const fallback = bookMode === 'moadim' && reading.date?.getDay() === 6 && keys.includes('M') ? 'M' : keys[0];
     const key = picked && picked.readingId === readingId && keys.includes(picked.key) ? picked.key : fallback;
     return reading.portions.find((p) => p.key === key) ?? null;
   }, [reading, readingId, bookMode, picked]);
@@ -113,8 +123,8 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
 
   const subtitle = reading
     ? [
-        reading.date.getDay() === 6 ? 'שבת' : `יום ${HEBREW_DAYS[reading.date.getDay()]}`,
-        hebrewDateLong(reading.date),
+        reading.date ? (reading.date.getDay() === 6 ? 'שבת' : `יום ${HEBREW_DAYS[reading.date.getDay()]}`) : '',
+        reading.date ? hebrewDateLong(reading.date) : '',
         portion ? portionRefHe(portion) : reading.portions[0] ? formatRefHe(reading.portions[0].ranges[0]) : '',
       ]
         .filter(Boolean)
@@ -122,7 +132,7 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
     : '';
 
   const value: Ctx = {
-    bookMode, setBookMode, moed, setMoed, shabbatot, shabbatIdx, setShabbatIdx, tradition, setTradition,
+    bookMode, book, setBook, moed, setMoed, parasha, setParasha, shabbatot, tradition, setTradition,
     reading, portion, setPortionKey, portionRef, subtitle, verses, tokens, loading, error, offline,
     retry: () => setAttempt((a) => a + 1),
   };

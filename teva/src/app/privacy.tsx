@@ -38,7 +38,9 @@ const SECTIONS: { title: string; body: string }[] = [
   {
     title: 'מקורות',
     body:
-      'טקסט התנ״ך נטען מ-Sefaria. התאריכים העבריים, הפרשות, החגים וזמני היום מחושבים בספריית Hebcal. ' +
+      'טקסט התורה, הנביאים, התהלים ומגילת אסתר כלול באפליקציה: Original work of the Open Scriptures Hebrew Bible ' +
+      'available at https://github.com/openscriptures/morphhb (CC BY 4.0), על פי כתב יד לנינגרד (WLC). ' +
+      'קטעים אחרים נטענים מ-Sefaria. התאריכים העבריים, הפרשות, החגים וזמני היום מחושבים בספריית Hebcal. ' +
       'זמני היום מוצגים לנוחות בלבד; יש לבדוק מול לוח מקומי לפני הסתמכות הלכתית.',
   },
   {

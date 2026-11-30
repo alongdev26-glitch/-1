@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TANAKH, type BookData } from '../data/tanakh';
 import { cleanSefariaHtml, sefariaRef, type RefRange } from './hebrew';
 
 export type Verse = { chapter: number; verse: number; text: string };
@@ -50,11 +51,31 @@ async function fetchFromNetwork(range: RefRange, signal?: AbortSignal): Promise<
 
 export type TextResult = { verses: Verse[]; fromCache: boolean };
 
+/** Slice a range out of the bundled text (Westminster Leningrad Codex). Null if the book isn't bundled. */
+export async function getBundledText(range: RefRange): Promise<Verse[] | null> {
+  const load = TANAKH[range.k];
+  if (!load) return null;
+  const mod = (await load()) as BookData & { default?: BookData };
+  const chapters = (mod.default ?? mod).chapters;
+  const [bc, bv] = range.b.split(':').map(Number);
+  const [ec, ev] = range.e.split(':').map(Number);
+  const out: Verse[] = [];
+  for (let c = bc; c <= ec; c++) {
+    const verses = chapters[c - 1] ?? [];
+    const from = c === bc ? bv : 1;
+    const to = c === ec ? ev : verses.length;
+    for (let v = from; v <= to; v++) if (verses[v - 1]) out.push({ chapter: c, verse: v, text: verses[v - 1] });
+  }
+  return out.length ? out : null;
+}
+
 /**
- * Get Hebrew text (with nikud and ta'amim) for a range. Texts are cached on the device after the
- * first load, so readings that were opened once keep working offline.
+ * Get Hebrew text (with nikud and ta'amim) for a range. Torah, Prophets, Psalms and Esther ship with
+ * the app and work offline; anything else comes from Sefaria and is cached after the first load.
  */
 export async function getText(range: RefRange, signal?: AbortSignal): Promise<TextResult> {
+  const bundled = await getBundledText(range).catch(() => null);
+  if (bundled) return { verses: bundled, fromCache: false };
   const key = CACHE_PREFIX + sefariaRef(range);
   const cached = await AsyncStorage.getItem(key).catch(() => null);
   if (cached) return { verses: JSON.parse(cached), fromCache: true };

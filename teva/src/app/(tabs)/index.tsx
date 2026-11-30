@@ -9,7 +9,7 @@ import { Player } from '../../components/Player';
 import { ScriptureText } from '../../components/ScriptureText';
 import { Button, Card, Icon, Muted, T } from '../../components/ui';
 import { WheelPicker } from '../../components/WheelPicker';
-import { MOADIM } from '../../lib/leyning';
+import { BOOK_OPTIONS, MOADIM, PARASHIYOT, parashiyotOf, type BookId, type TorahBook } from '../../lib/leyning';
 import { TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
 import { useReading } from '../../lib/reading';
 import { DEFAULT_DEDICATION, listRecordings, loadDedication, type Dedication, type Recording } from '../../lib/store';
@@ -17,11 +17,6 @@ import { fonts, minTouch, radius } from '../../lib/theme';
 import { wordAt } from '../../lib/timing';
 
 type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | 'recordings' | null;
-
-const BOOKS = [
-  { id: 'parasha', label: 'פרשת השבוע' },
-  { id: 'moadim', label: 'מועדים' },
-] as const;
 
 export default function ReadingScreen() {
   const { prefs, setPref, colors: c } = usePrefs();
@@ -77,8 +72,8 @@ export default function ReadingScreen() {
   const openSheet = (kind: Exclude<SheetKind, null>) => {
     const current = {
       tradition: r.tradition,
-      book: r.bookMode,
-      moed: r.bookMode === 'moadim' ? r.moed : String(r.shabbatIdx),
+      book: r.book,
+      moed: r.bookMode === 'moadim' ? r.moed : r.parasha,
       aliyah: r.portion?.key ?? '',
       recordings: '',
     }[kind];
@@ -88,10 +83,10 @@ export default function ReadingScreen() {
 
   const confirm = () => {
     if (sheet === 'tradition') r.setTradition(draft as Tradition);
-    if (sheet === 'book') r.setBookMode(draft as 'parasha' | 'moadim');
+    if (sheet === 'book') r.setBook(draft as BookId);
     if (sheet === 'moed') {
       if (r.bookMode === 'moadim') r.setMoed(draft as typeof r.moed);
-      else r.setShabbatIdx(Number(draft));
+      else r.setParasha(draft);
     }
     if (sheet === 'aliyah') r.setPortionKey(draft);
     setSheet(null);
@@ -99,17 +94,18 @@ export default function ReadingScreen() {
 
   const traditionLabel = TRADITIONS.find((t) => t.id === r.tradition)?.label ?? '';
   const moedLabel =
-    r.bookMode === 'moadim' ? MOADIM.find((m) => m.id === r.moed)?.label ?? '' : r.shabbatot[r.shabbatIdx]?.parasha ?? '';
+    r.bookMode === 'moadim' ? MOADIM.find((m) => m.id === r.moed)?.label ?? '' : PARASHIYOT.find((p) => p.name === r.parasha)?.label ?? '';
+  const bookLabel = BOOK_OPTIONS.find((b) => b.id === r.book)?.label ?? '';
 
   const sheetItems: { id: string; label: string }[] =
     sheet === 'tradition'
       ? TRADITIONS.map((t) => ({ id: t.id, label: t.label }))
       : sheet === 'book'
-        ? BOOKS.map((b) => ({ id: b.id, label: b.label }))
+        ? BOOK_OPTIONS
         : sheet === 'moed'
           ? r.bookMode === 'moadim'
             ? MOADIM
-            : r.shabbatot.map((s, i) => ({ id: String(i), label: s.parasha }))
+            : parashiyotOf(r.book as TorahBook).map((p) => ({ id: p.name, label: p.label }))
           : sheet === 'aliyah'
             ? (r.reading?.portions ?? []).map((p) => ({ id: p.key, label: p.label }))
             : [];
@@ -123,7 +119,7 @@ export default function ReadingScreen() {
           <View style={styles.columns}>
             <Column caption="מסורת" value={traditionLabel} onPress={() => openSheet('tradition')} />
             <Divider />
-            <Column caption="ספר" value={r.bookMode === 'moadim' ? 'מועדים' : 'פרשת השבוע'} onPress={() => openSheet('book')} />
+            <Column caption="ספר" value={bookLabel} onPress={() => openSheet('book')} />
             <Divider />
             <Column caption={r.bookMode === 'moadim' ? 'מועד' : 'פרשה'} value={moedLabel} onPress={() => openSheet('moed')} flex={1.4} />
             <Divider />

@@ -1,8 +1,31 @@
-import { HDate, HebrewCalendar, Locale, months, flags, type Event } from '@hebcal/core';
-import { getLeyningOnDate, type Leyning, type Aliyah } from '@hebcal/leyning';
+import { HDate, HebrewCalendar, Locale, months, flags, parshiot, type Event } from '@hebcal/core';
+import { getLeyningForParsha, getLeyningOnDate, type Leyning, type Aliyah } from '@hebcal/leyning';
 import { formatRefHe, gematria, parseRefString, type RefRange } from './hebrew';
 
 export type BookMode = 'parasha' | 'moadim';
+
+export type TorahBook = 'Genesis' | 'Exodus' | 'Leviticus' | 'Numbers' | 'Deuteronomy';
+export type BookId = TorahBook | 'moadim';
+
+export const BOOK_OPTIONS: { id: BookId; label: string }[] = [
+  { id: 'Genesis', label: 'בראשית' },
+  { id: 'Exodus', label: 'שמות' },
+  { id: 'Leviticus', label: 'ויקרא' },
+  { id: 'Numbers', label: 'במדבר' },
+  { id: 'Deuteronomy', label: 'דברים' },
+  { id: 'moadim', label: 'מועדים' },
+];
+
+export type ParashaInfo = { name: string; label: string; book: TorahBook };
+
+/** All 54 parashiyot in order, with their book. */
+export const PARASHIYOT: ParashaInfo[] = parshiot.map((name) => ({
+  name,
+  label: Locale.gettext(name, 'he-x-NoNikud'),
+  book: getLeyningForParsha(name).fullkriyah!['1']!.k as TorahBook,
+}));
+
+export const parashiyotOf = (book: TorahBook) => PARASHIYOT.filter((p) => p.book === book);
 
 export type MoedId = 'sukkot' | 'shminiAtzeret' | 'chanukah' | 'purim' | 'pesach' | 'shavuot';
 
@@ -66,7 +89,8 @@ export function currentMoed(today: HDate): MoedId {
 export type Portion = { key: string; label: string; ranges: RefRange[] };
 
 export type Reading = {
-  date: HDate;
+  /** When this reading is next read; null if it has no Shabbat in the coming year (וזאת הברכה). */
+  date: HDate | null;
   title: string;
   portions: Portion[];
 };
@@ -76,7 +100,7 @@ function rangesOf(a: Aliyah | Aliyah[] | undefined): RefRange[] {
   return (Array.isArray(a) ? a : [a]).map((x) => ({ k: x.k, b: x.b, e: x.e }));
 }
 
-function toReading(l: Leyning, date: HDate, title: string): Reading {
+function toReading(l: Leyning, date: HDate | null, title: string): Reading {
   const portions: Portion[] = [];
   const kriyah = l.fullkriyah ?? {};
   for (const key of ['1', '2', '3', '4', '5', '6', '7', 'M']) {
@@ -122,6 +146,21 @@ export function upcomingShabbatot(from: Date, count: number, il: boolean): Shabb
 export function parashaReading(shabbat: HDate, il: boolean, parasha: string): Reading | null {
   const l = pickLeyning(shabbat, il, 'shabbat');
   return l ? toReading(l, shabbat, `פרשת ${parasha}`) : null;
+}
+
+/** Next Shabbat (within about a year) on which the parasha is read, alone or combined. */
+function nextReadingDate(name: string, from: Date, il: boolean): HDate | null {
+  const end = new Date(from.getTime() + 400 * 864e5);
+  const ev = HebrewCalendar.calendar({ start: from, end, sedrot: true, noHolidays: true, il }).find(
+    (e) => e.getFlags() & flags.PARSHA_HASHAVUA && (e as Event & { parsha: string[] }).parsha.includes(name),
+  );
+  return ev ? ev.getDate() : null;
+}
+
+/** Any parasha by name: its own aliyot and haftarah, dated to when it is next read. */
+export function parashaByName(name: string, from: Date, il: boolean): Reading {
+  const info = PARASHIYOT.find((p) => p.name === name)!;
+  return toReading(getLeyningForParsha(name), nextReadingDate(name, from, il), `פרשת ${info.label}`);
 }
 
 export const portionRefHe = (p: Portion) => p.ranges.map(formatRefHe).join('; ');
