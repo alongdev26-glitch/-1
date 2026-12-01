@@ -24,8 +24,8 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="siddur" />
       <Tabs.Screen name="compass" />
-      <Tabs.Screen name="route" />
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="route" />
       <Tabs.Screen name="calendar" />
       <Tabs.Screen name="profile" />
     </Tabs>
