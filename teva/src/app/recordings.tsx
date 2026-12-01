@@ -1,9 +1,8 @@
-import * as DocumentPicker from 'expo-document-picker';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenFrame } from '../components/ScreenFrame';
-import { UploadFlow, type Upload } from '../components/UploadFlow';
+import { UploadFlow } from '../components/UploadFlow';
 import { Button, Card, Icon, Muted, SectionTitle, T } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { TRADITIONS, usePrefs } from '../lib/prefs';
@@ -19,7 +18,7 @@ export default function RecordingsScreen() {
   const r = useReading();
   const [list, setList] = useState<Recording[]>([]);
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const [upload, setUpload] = useState<Upload | null>(null);
+  const [uploading, setUploading] = useState(false);
   const player = useAudioPlayer(null, { updateInterval: 100 });
   const status = useAudioPlayerStatus(player);
 
@@ -39,21 +38,17 @@ export default function RecordingsScreen() {
     setPlayingId(rec.id);
   };
 
-  const pick = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true });
-    if (res.canceled || !res.assets[0]) return;
-    const a = res.assets[0];
+  const startUpload = () => {
     player.pause();
     setPlayingId(null);
-    setUpload({ uri: a.uri, name: a.name, mimeType: a.mimeType ?? undefined });
+    setUploading(true);
   };
 
-  if (upload) {
+  if (uploading) {
     return (
       <UploadFlow
-        upload={upload}
         onDone={() => {
-          setUpload(null);
+          setUploading(false);
           refresh();
         }}
         userName={user ? profile.displayName : 'אני (במכשיר)'}
@@ -73,9 +68,9 @@ export default function RecordingsScreen() {
           <Muted>{r.portion ? portionRefHe(r.portion) : ''} · מסורת {trad}</Muted>
         </Card>
 
-        <Button title="העלאת הקלטה לעלייה הזאת" icon="upload" onPress={pick} disabled={!r.tokens.length} />
+        <Button title="העלאת הקלטה" icon="upload" onPress={startUpload} />
         <Muted style={{ fontSize: 13 }}>
-          אחרי בחירת הקובץ מסנכרנים את המילים: מקשיבים ולוחצים על ״הבא״ בתחילת כל מילה. כך המילה הנקראת תודגש בזמן ההשמעה.
+          בוחרים קודם פרשה ועלייה, ואז את הקובץ. האפליקציה מסנכרנת את המילים לבד, ואפשר לבדוק ולתקן לפני השמירה.
           {!user ? ' בלי התחברות ההקלטה נשמרת במכשיר בלבד.' : ''}
         </Muted>
 

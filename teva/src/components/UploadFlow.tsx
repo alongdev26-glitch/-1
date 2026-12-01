@@ -1,3 +1,4 @@
+import * as DocumentPicker from 'expo-document-picker';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -24,10 +25,11 @@ type Step = 'choose' | 'syncing' | 'review' | 'manual' | 'verses';
 const CURRENT = '__current__';
 
 /**
- * Upload a recording: say which reading it is, let the app line the words up with the audio
- * (a short loading screen), check it by listening with the words highlighted, then save.
+ * Upload a recording: first choose which reading it is, then pick the file; the app lines the words
+ * up with the audio (a short loading screen), you check it by listening, then save.
  */
-export function UploadFlow({ upload, userName, onDone }: { upload: Upload; userName: string; onDone: () => void }) {
+export function UploadFlow({ userName, onDone }: { userName: string; onDone: () => void }) {
+  const [upload, setUpload] = useState<Upload | null>(null);
   const r = useReading();
   const { prefs, colors: c } = usePrefs();
   const il = cityById(prefs.city).il;
@@ -49,15 +51,24 @@ export function UploadFlow({ upload, userName, onDone }: { upload: Upload; userN
   const [sheet, setSheet] = useState<'parasha' | 'aliyah' | null>(null);
   const [draft, setDraft] = useState('');
 
-  const startSync = async () => {
-    if (!portion) return;
+  const pickFile = async () => {
+    const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true });
+    if (res.canceled || !res.assets[0]) return;
+    const a = res.assets[0];
+    const file = { uri: a.uri, name: a.name, mimeType: a.mimeType ?? undefined };
+    setUpload(file);
+    startSync(file);
+  };
+
+  const startSync = async (file: Upload | null = upload) => {
+    if (!portion || !file) return;
     setError(null);
     setStep('syncing');
     const began = Date.now();
     try {
       const verses = (await Promise.all(portion.ranges.map((x) => getText(x)))).flatMap((x) => x.verses);
       const tk = buildTokens(verses);
-      const res = await autoSync(upload.uri, tk);
+      const res = await autoSync(file.uri, tk);
       // Keep the loading screen up for a moment so the steps can be read.
       await new Promise((ok) => setTimeout(ok, Math.max(0, 2200 - (Date.now() - began))));
       setTokens(tk);
@@ -74,7 +85,7 @@ export function UploadFlow({ upload, userName, onDone }: { upload: Upload; userN
 
   if (step === 'syncing') return <SyncingScreen title={title} />;
 
-  if (step === 'review' || step === 'manual' || step === 'verses') {
+  if (upload && (step === 'review' || step === 'manual' || step === 'verses')) {
     return (
       <Review
         upload={upload}
@@ -111,12 +122,8 @@ export function UploadFlow({ upload, userName, onDone }: { upload: Upload; userN
   return (
     <ScreenFrame title="העלאת הקלטה">
       <ScrollView contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 40 }}>
-        <Card style={{ gap: 6 }}>
-          <Muted>קובץ</Muted>
-          <T style={{ fontFamily: fonts.uiBold }} numberOfLines={1}>{upload.name}</T>
-        </Card>
-        <T style={{ fontFamily: fonts.uiBold, fontSize: 24 }}>לאיזו קריאה שייכת ההקלטה?</T>
-        <Muted>בחרו את הפרשה והעלייה שמוקלטות בקובץ, כדי שהמילים יסתנכרנו נכון.</Muted>
+        <T style={{ fontFamily: fonts.uiBold, fontSize: 24 }}>1 · בחרו פרשה ועלייה</T>
+        <Muted>קודם בוחרים מה מוקלט, כדי שהמילים יסתנכרנו לפרשה הנכונה.</Muted>
         <Card style={{ flexDirection: 'row', paddingVertical: 14 }}>
           <Choice
             caption="פרשה"
@@ -138,7 +145,25 @@ export function UploadFlow({ upload, userName, onDone }: { upload: Upload; userN
         </Card>
         {portion && <Muted style={{ textAlign: 'center' }}>{portionRefHe(portion)}</Muted>}
         {error && <T style={{ color: c.danger, textAlign: 'center' }}>{error}</T>}
-        <Button title="סנכרון אוטומטי" icon="waveform" variant="gold" onPress={startSync} disabled={!portion} style={{ minHeight: 60 }} />
+        <T style={{ fontFamily: fonts.uiBold, fontSize: 24, marginTop: 8 }}>2 · בחרו את קובץ ההקלטה</T>
+        {upload && (
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="waveform" color={c.gold} />
+            <T style={{ flex: 1, fontFamily: fonts.uiBold }} numberOfLines={1}>{upload.name}</T>
+          </Card>
+        )}
+        <Button
+          title={upload ? 'החלפת קובץ' : 'בחירת קובץ ההקלטה'}
+          icon="upload"
+          variant={upload ? 'ghost' : 'gold'}
+          onPress={pickFile}
+          disabled={!portion}
+          style={{ minHeight: 60 }}
+        />
+        {upload && (
+          <Button title="סנכרון מחדש" icon="waveform" variant="gold" onPress={() => startSync()} disabled={!portion} style={{ minHeight: 56 }} />
+        )}
+        <Muted style={{ textAlign: 'center', fontSize: 13 }}>אחרי בחירת הקובץ הסנכרון מתחיל לבד.</Muted>
       </ScrollView>
 
       <BottomSheet visible={sheet !== null} onClose={() => setSheet(null)} label={sheet === 'parasha' ? 'בחירת פרשה' : 'בחירת עלייה'}>
