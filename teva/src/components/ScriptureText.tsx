@@ -40,10 +40,10 @@ const Word = memo(function Word({ text, index, active, onPress, color, activeBg,
  * is highlighted. Words are nested <Text> so the paragraph keeps real justification and shaping.
  */
 export function ScriptureText({
-  tokens, activeIndex, onWordPress,
-}: { tokens: Token[]; activeIndex: number; onWordPress?: (index: number) => void }) {
+  tokens, activeIndex, onWordPress, fontSize,
+}: { tokens: Token[]; activeIndex: number; onWordPress?: (index: number) => void; fontSize?: number }) {
   const { prefs, colors: c } = usePrefs();
-  const size = prefs.fontSize;
+  const size = fontSize ?? prefs.fontSize;
   return (
     <Text
       style={{

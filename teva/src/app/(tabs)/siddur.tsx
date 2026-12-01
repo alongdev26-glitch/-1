@@ -2,6 +2,8 @@ import { HDate } from '@hebcal/core';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
+import { FontSizeControl } from '../../components/FontSizeControl';
+import { usePinchZoom } from '../../lib/pinch';
 import { H1, Icon, Muted, SectionTitle, T, type IconName } from '../../components/ui';
 import { PRAYERS, prayerSections, type Prayer, type Section } from '../../data/prayers';
 import { cityById } from '../../lib/cities';
@@ -84,15 +86,20 @@ function Tile({ prayer, onPress, big }: { prayer: Prayer; onPress: () => void; b
 }
 
 function PrayerText({ prayer, tradition, il }: { prayer: Prayer; tradition: typeof TRADITIONS[number]['id']; il: boolean }) {
-  const { colors: c, prefs } = usePrefs();
+  const { colors: c } = usePrefs();
   const sections = useMemo(() => prayerSections(prayer.id, tradition, seasonFor(new Date(), il)), [prayer.id, tradition, il]);
   const nusach = TRADITIONS.find((t) => t.id === tradition)?.nusach;
+  const pinch = usePinchZoom();
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 32 }}>
+    <ScrollView style={pinch.style} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 32 }} scrollEnabled={!pinch.pinching} {...pinch.handlers}>
       <T style={{ fontFamily: fonts.uiBold, fontSize: 26, textAlign: 'center' }}>{prayer.title}</T>
       <Muted style={{ textAlign: 'center', marginBottom: 12 }}>נוסח {nusach}{prayer.daily ? ' · נוסח מקוצר ליחיד' : ''}</Muted>
+      <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+        <FontSizeControl />
+      </View>
+      <Muted style={{ textAlign: 'center', fontSize: 12 }}>אפשר גם לצבוט בשתי אצבעות כדי להגדיל או להקטין</Muted>
       {sections.map((s, i) => (
-        <SectionView key={i} section={s} fontSize={prefs.fontSize} color={c.text} gold={c.gold} />
+        <SectionView key={i} section={s} fontSize={pinch.fontSize} color={c.text} gold={c.gold} />
       ))}
     </ScrollView>
   );

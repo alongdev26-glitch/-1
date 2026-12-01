@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
 import { FontSizeControl } from '../../components/FontSizeControl';
+import { usePinchZoom } from '../../lib/pinch';
 import { Player } from '../../components/Player';
 import { ScriptureText } from '../../components/ScriptureText';
 import { Button, Card, Icon, Muted, T } from '../../components/ui';
@@ -21,6 +22,7 @@ type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
 export default function ReadingScreen() {
   const { prefs, setPref, colors: c } = usePrefs();
   const r = useReading();
+  const pinch = usePinchZoom();
   // A plain tap on the text (a drag scrolls and doesn't count) shows or hides the te'amim.
   const [toast, setToast] = useState<string | null>(null);
   const toggleTaamim = () => {
@@ -113,7 +115,7 @@ export default function ReadingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={styles.content} stickyHeaderIndices={[recording ? 2 : 1]}>
+      <ScrollView style={pinch.style} contentContainerStyle={styles.content} stickyHeaderIndices={[recording ? 2 : 1]} scrollEnabled={!pinch.pinching} {...pinch.handlers}>
         {/* 0: selection card */}
         <Card style={{ paddingHorizontal: 8, paddingVertical: 14 }}>
           <View style={styles.columns}>
@@ -169,6 +171,7 @@ export default function ReadingScreen() {
               accessibilityHint="לחיצה על הטקסט מציגה או מסתירה את הטעמים"
             >
               <ScriptureText
+                fontSize={pinch.fontSize}
                 tokens={r.tokens}
                 activeIndex={activeIndex}
                 onWordPress={
