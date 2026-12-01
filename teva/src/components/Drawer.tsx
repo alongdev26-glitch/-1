@@ -15,6 +15,7 @@ export const useDrawer = () => useContext(DrawerContext);
 
 const ITEMS: { label: string; icon: IconName; href: Href }[] = [
   { label: 'לימוד וקריאה', icon: 'book-open-page-variant', href: '/' },
+  { label: 'פרשת השבוע', icon: 'star-david', href: '/parasha' },
   { label: 'תפילון', icon: 'book-open-variant', href: '/siddur' },
   { label: 'מצפן תפילה', icon: 'compass', href: '/compass' },
   { label: 'הדרך לכותל', icon: 'map-marker-path', href: '/route' },
@@ -80,7 +81,7 @@ function DrawerPanel({ visible, onClose }: { visible: boolean; onClose: () => vo
         </View>
         {nextShabbat && (
           <Pressable
-            onPress={() => go('/calendar')}
+            onPress={() => go('/parasha')}
             accessibilityRole="button"
             style={[styles.shabbatChip, { backgroundColor: c.goldSoft }]}
           >

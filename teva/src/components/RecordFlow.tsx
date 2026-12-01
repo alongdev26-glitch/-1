@@ -1,3 +1,4 @@
+import * as DocumentPicker from 'expo-document-picker';
 import {
   RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus,
   useAudioRecorder, useAudioRecorderState,
@@ -205,6 +206,12 @@ function RecordStep({ tokens, title, onRecorded, onBack }: { tokens: Token[]; ti
     else setError('ההקלטה לא נשמרה. נסו שוב.');
   };
 
+  const upload = async () => {
+    setError(null);
+    const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true });
+    if (!res.canceled && res.assets[0]) onRecorded(res.assets[0].uri);
+  };
+
   const restart = async () => {
     if (state.isRecording) await recorder.stop();
     start();
@@ -214,7 +221,7 @@ function RecordStep({ tokens, title, onRecorded, onBack }: { tokens: Token[]; ti
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 18, gap: 10, paddingBottom: 220 }}>
         <T style={{ fontFamily: fonts.uiBold, fontSize: 18 }}>{title}</T>
-        <Muted>{state.isRecording ? 'מקליטים… קראו את הטקסט, ובסוף לחצו ״עצור הקלטה״.' : 'לחצו ״התחל הקלטה״ וקראו את העלייה.'}</Muted>
+        <Muted>{state.isRecording ? 'מקליטים… קראו את הטקסט, ובסוף לחצו ״עצור הקלטה״.' : 'לחצו ״התחל הקלטה״ וקראו את העלייה, או העלו קובץ הקלטה קיים.'}</Muted>
         <ScriptureText tokens={tokens} activeIndex={-1} />
       </ScrollView>
       <View style={[styles.bar, { backgroundColor: c.player }]}>
@@ -236,7 +243,10 @@ function RecordStep({ tokens, title, onRecorded, onBack }: { tokens: Token[]; ti
               <Icon name="microphone" size={30} color="#FFFFFF" />
               <Text style={styles.bigText}>התחל הקלטה</Text>
             </Pressable>
-            <Button title="שינוי פרשה" icon="book-open-page-variant" variant="ghost" onPress={onBack} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button title="העלאת קובץ" icon="upload" variant="ghost" onPress={upload} style={{ flex: 1 }} />
+              <Button title="שינוי פרשה" icon="book-open-page-variant" variant="ghost" onPress={onBack} style={{ flex: 1 }} />
+            </View>
           </>
         )}
         {error && <Text style={{ color: '#F2A497', textAlign: 'center', fontFamily: fonts.ui }}>{error}</Text>}

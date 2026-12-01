@@ -36,6 +36,8 @@ type Ctx = {
   reading: Reading | null;
   portion: Portion | null;
   setPortionKey: (k: string) => void;
+  /** Open a parasha (and optionally an aliyah) on the reading screen. */
+  openParasha: (name: string, aliyahKey?: string) => void;
   /** Stable id of the selected portion, used to match recordings. */
   portionRef: string;
   subtitle: string;
@@ -97,6 +99,16 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
     return reading.portions.find((p) => p.key === key) ?? null;
   }, [reading, readingId, bookMode, picked]);
   const setPortionKey = (key: string) => setPicked({ key, readingId });
+  const openParasha = (name: string, aliyahKey?: string) => {
+    const info = PARASHIYOT.find((p) => p.name === name);
+    if (!info) return;
+    setBookState(info.book);
+    setParasha(name);
+    if (aliyahKey) {
+      const target = parashaByName(name, new Date(), il);
+      setPicked({ key: aliyahKey, readingId: `${target.title}@${target.date?.abs() ?? 0}` });
+    }
+  };
   const portionRef = portion ? portion.ranges.map(sefariaRef).join('|') : '';
   const textId = `${portionRef}#${attempt}`;
 
@@ -136,7 +148,7 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     bookMode, book, setBook, moed, setMoed, parasha, setParasha, shabbatot, tradition, setTradition,
-    reading, portion, setPortionKey, portionRef, subtitle, verses, tokens, loading, error, offline,
+    reading, portion, setPortionKey, openParasha, portionRef, subtitle, verses, tokens, loading, error, offline,
     retry: () => setAttempt((a) => a + 1),
   };
   return <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>;

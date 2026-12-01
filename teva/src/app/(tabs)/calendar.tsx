@@ -1,4 +1,5 @@
 import { flags, HDate, HebrewCalendar, Location, Zmanim, type Event } from '@hebcal/core';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
@@ -92,6 +93,21 @@ export default function CalendarScreen() {
         </View>
       </Card>
 
+      {shabbatot[0] && (
+        <Pressable
+          onPress={() => router.push('/parasha')}
+          accessibilityRole="button"
+          accessibilityLabel={`פרשת השבוע: ${shabbatot[0].parasha}`}
+          style={({ pressed }) => [styles.parashaHero, { backgroundColor: c.goldSoft, borderColor: c.line, opacity: pressed ? 0.8 : 1 }]}
+        >
+          <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 15 }}>פרשת השבוע</Text>
+          <Text style={{ color: c.text, fontFamily: fonts.scriptureBold, fontSize: 46, lineHeight: 58 }}>{shabbatot[0].parasha}</Text>
+          <Text style={{ color: c.gold, fontFamily: fonts.uiBold, fontSize: 16 }}>
+            שבת · {hebrewDateLong(shabbatot[0].date)} · לפרטים ולעליות ›
+          </Text>
+        </Pressable>
+      )}
+
       <Card style={{ paddingHorizontal: 8 }}>
         <View style={styles.monthHeader}>
           <IconButton name="chevron-right" label="החודש הקודם" onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} />
@@ -136,7 +152,17 @@ export default function CalendarScreen() {
                 >
                   <Text style={{ color: isToday ? '#FFFFFF' : c.textMuted, fontFamily: fonts.uiMedium, fontSize: 12 }}>{d.getDate()}</Text>
                   <Text style={{ color: fg, fontFamily: fonts.scriptureBold, fontSize: 21 }}>{gematria(hd.getDate())}</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: isToday ? '#FFFFFF' : c.gold, fontFamily: fonts.uiBold, fontSize: 11, minHeight: 15 }}>
+                  <Text
+                    numberOfLines={2}
+                    style={{
+                      color: isToday ? '#FFFFFF' : i === 6 ? c.active : c.gold,
+                      fontFamily: fonts.uiBold,
+                      fontSize: i === 6 ? 14 : 12,
+                      lineHeight: i === 6 ? 17 : 15,
+                      textAlign: 'center',
+                      minHeight: 17,
+                    }}
+                  >
                     {label}
                   </Text>
                 </Pressable>
@@ -199,11 +225,12 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   personal: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  parashaHero: { alignItems: 'center', gap: 2, paddingVertical: 18, paddingHorizontal: 16, borderRadius: 26, borderWidth: 1 },
   settingsBtn: { width: 60, height: 60, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   monthHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.uiBold, fontSize: 15, paddingVertical: 8 },
-  cell: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 16, margin: 1.5, minHeight: 74, minWidth: minTouch * 0.9, gap: 1 },
+  cell: { flex: 1, alignItems: 'center', paddingVertical: 6, paddingHorizontal: 1, borderRadius: 16, margin: 1.5, minHeight: 92, minWidth: minTouch * 0.9, gap: 1 },
   zmanRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
