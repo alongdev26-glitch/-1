@@ -51,7 +51,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (raw) setPrefs({ ...DEFAULTS, ...JSON.parse(raw) });
+        if (raw) setPrefs({ ...DEFAULTS, ...JSON.parse(raw), nikud: true }); // nikud is always shown
       })
       .catch(() => {})
       .finally(() => setReady(true));

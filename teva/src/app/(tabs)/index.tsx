@@ -1,10 +1,9 @@
-import Slider from '@react-native-community/slider';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
+import { FontSizeControl } from '../../components/FontSizeControl';
 import { ScriptureText } from '../../components/ScriptureText';
 import { Button, Card, Icon, Muted, T } from '../../components/ui';
 import { WheelPicker } from '../../components/WheelPicker';
@@ -12,14 +11,21 @@ import { BOOK_OPTIONS, MOADIM, PARASHIYOT, parashiyotOf, type BookId, type Torah
 import { TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
 import { useReading } from '../../lib/reading';
 import { DEFAULT_DEDICATION, loadDedication, type Dedication } from '../../lib/store';
-import { fonts, minTouch, radius } from '../../lib/theme';
+import { fonts } from '../../lib/theme';
 
 type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
 
 export default function ReadingScreen() {
   const { prefs, setPref, colors: c } = usePrefs();
   const r = useReading();
-  const insets = useSafeAreaInsets();
+  // A plain tap on the text (a drag scrolls and doesn't count) shows or hides the te'amim.
+  const [toast, setToast] = useState<string | null>(null);
+  const toggleTaamim = () => {
+    const next = !prefs.taamim;
+    setPref('taamim', next);
+    setToast(next ? 'טעמים מוצגים' : 'טעמים מוסתרים');
+    setTimeout(() => setToast(null), 1300);
+  };
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [draft, setDraft] = useState<string>('');
   const [dedication, setDedication] = useState<Dedication>(DEFAULT_DEDICATION);
@@ -77,9 +83,8 @@ export default function ReadingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={[styles.content, r.immersive && { paddingTop: insets.top + 16 }]} stickyHeaderIndices={[1]}>
-        {/* 0: selection card (hidden in reading mode; the empty view keeps the sticky index stable) */}
-        {r.immersive ? <View /> : (
+      <ScrollView contentContainerStyle={styles.content} stickyHeaderIndices={[1]}>
+        {/* 0: selection card */}
         <Card style={{ paddingHorizontal: 8, paddingVertical: 14 }}>
           <View style={styles.columns}>
             <Column caption="מסורת" value={traditionLabel} onPress={() => openSheet('tradition')} />
@@ -91,56 +96,15 @@ export default function ReadingScreen() {
             <Column caption="עלייה" value={r.portion?.label ?? '—'} onPress={() => openSheet('aliyah')} />
           </View>
           <Muted style={{ textAlign: 'center', marginTop: 10 }}>{r.subtitle}</Muted>
-          <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: 2 }}>לחיצה על הטקסט מסתירה את הסרגלים</Muted>
+          <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: 2 }}>
+            לחיצה על הטקסט {prefs.taamim ? 'מסתירה' : 'מציגה'} את הטעמים
+          </Muted>
         </Card>
-        )}
 
         {/* 1: sticky toolbar */}
-        {r.immersive ? <View /> : (
         <View style={[styles.toolbar, { backgroundColor: c.bg }]}>
-          <View style={[styles.sliderBox, { backgroundColor: c.card, borderColor: c.line }]}>
-            <Text style={[styles.tt, { color: c.gold, fontSize: 14 }]} accessibilityElementsHidden>Tt</Text>
-            <Slider
-              style={{ flex: 1, height: minTouch }}
-              minimumValue={20}
-              maximumValue={44}
-              step={1}
-              value={prefs.fontSize}
-              onSlidingComplete={(v) => setPref('fontSize', v)}
-              minimumTrackTintColor={c.gold}
-              maximumTrackTintColor={c.line}
-              thumbTintColor={c.gold}
-              inverted={Platform.OS === 'web'}
-              accessibilityLabel="גודל גופן"
-            />
-            <Text style={[styles.tt, { color: c.gold, fontSize: 22 }]} accessibilityElementsHidden>Tt</Text>
-          </View>
-          <Pressable
-            onPress={() => setPref('nikud', !prefs.nikud)}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: prefs.nikud }}
-            accessibilityLabel="ניקוד"
-            style={[styles.toggle, { backgroundColor: prefs.nikud ? c.goldSoft : c.card, borderColor: prefs.nikud ? c.gold : c.line }]}
-          >
-            <Text style={{ fontFamily: fonts.scriptureBold, fontSize: 26, color: c.text, lineHeight: 34 }}>{prefs.nikud ? 'אָ' : 'א'}</Text>
-            <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: c.textMuted }}>{prefs.nikud ? 'ניקוד' : 'בלי ניקוד'}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setPref('taamim', !prefs.taamim)}
-            disabled={!prefs.nikud}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: prefs.taamim && prefs.nikud, disabled: !prefs.nikud }}
-            accessibilityLabel="טעמים"
-            style={[
-              styles.toggle,
-              { backgroundColor: prefs.taamim && prefs.nikud ? c.goldSoft : c.card, borderColor: prefs.taamim && prefs.nikud ? c.gold : c.line, opacity: prefs.nikud ? 1 : 0.45 },
-            ]}
-          >
-            <Text style={{ fontFamily: fonts.textBold, fontSize: 24, color: c.text, lineHeight: 34 }}>{prefs.taamim && prefs.nikud ? 'אָ֑' : 'אָ'}</Text>
-            <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: c.textMuted }}>{prefs.taamim && prefs.nikud ? 'טעמים' : 'בלי טעמים'}</Text>
-          </Pressable>
+          <FontSizeControl />
         </View>
-        )}
 
         {/* 2: text */}
         <View style={styles.textBox}>
@@ -154,9 +118,11 @@ export default function ReadingScreen() {
           )}
           {!r.loading && !r.error && (
             <Pressable
-              onPress={() => r.setImmersive(!r.immersive)}
-              accessibilityRole="button"
-              accessibilityHint={r.immersive ? 'הצגת הסרגלים' : 'הסתרת הסרגלים לקריאה במסך מלא'}
+              onPress={toggleTaamim}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: prefs.taamim }}
+              accessibilityLabel="טעמים"
+              accessibilityHint="לחיצה על הטקסט מציגה או מסתירה את הטעמים"
             >
               <ScriptureText tokens={r.tokens} activeIndex={-1} />
             </Pressable>
@@ -166,6 +132,12 @@ export default function ReadingScreen() {
 
         <DedicationFooter dedication={dedication} />
       </ScrollView>
+
+      {toast && (
+        <View pointerEvents="none" style={[styles.toast, { backgroundColor: c.player }]} accessibilityLiveRegion="polite">
+          <Text style={{ color: '#FFFFFF', fontFamily: fonts.uiBold, fontSize: 16 }}>{toast}</Text>
+        </View>
+      )}
 
       <BottomSheet visible={sheet !== null} onClose={() => setSheet(null)} label={sheetTitle}>
         <T style={{ fontFamily: fonts.uiBold, fontSize: 19, textAlign: 'center', paddingBottom: 4 }}>{sheetTitle}</T>
@@ -206,11 +178,6 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   column: { alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 56, paddingHorizontal: 2 },
   toolbar: { flexDirection: 'row', gap: 10, paddingVertical: 8, alignItems: 'center' },
-  sliderBox: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14,
-    borderRadius: radius.pill, borderWidth: 1, minHeight: 56,
-  },
-  tt: { fontFamily: fonts.scriptureBold },
-  toggle: { width: 60, height: 56, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  toast: { position: 'absolute', bottom: 24, alignSelf: 'center', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999 },
   textBox: { paddingHorizontal: 4, paddingTop: 4, minHeight: 200 },
 });
