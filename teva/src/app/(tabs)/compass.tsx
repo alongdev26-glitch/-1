@@ -142,6 +142,23 @@ export default function CompassScreen() {
         מרחק משוער: {distance < 1 ? `${Math.round(distance * 1000)} מ׳` : `${Math.round(distance).toLocaleString('he-IL')} ק״מ`} · כיוון {Math.round(bearing)}°
       </Muted>
 
+      {!place && state.kind === 'ready' && 'accuracy' in state && (
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Muted style={{ textAlign: 'center', fontSize: 13 }}>
+            {state.accuracy == null
+              ? 'דיוק המיקום לא ידוע'
+              : `דיוק המיקום: ±${state.accuracy < 1000 ? `${Math.round(state.accuracy)} מ׳` : `${(state.accuracy / 1000).toFixed(1)} ק״מ`}`}
+          </Muted>
+          {(state.accuracy == null || state.accuracy > 300) && (
+            <>
+              <Button title="בקשת מיקום מדויק" icon="crosshairs-gps" variant="ghost" onPress={retry} />
+              <Muted style={{ textAlign: 'center', fontSize: 12 }}>
+                אם הדיוק לא משתפר: בהגדרות הטלפון או הדפדפן, אשרו לאתר ״מיקום מדויק״ והפעילו GPS.
+              </Muted>
+            </>
+          )}
+        </View>
+      )}
       <View style={{ marginTop: 2, marginBottom: 10 }}>
         <CompassDial size={size} rel={rel} northRel={northRel} aligned={aligned} label={`חוגת מצפן. ${badge}`} />
       </View>

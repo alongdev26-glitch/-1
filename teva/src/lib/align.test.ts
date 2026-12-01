@@ -68,3 +68,32 @@ test('still close with background noise and uneven loudness', () => {
   assert.ok(Math.max(...err) < 0.35, `max error ${Math.max(...err).toFixed(2)}s`);
   assert.equal(r.mismatch, false);
 });
+
+test('verse taps: words land inside their verses', async () => {
+  const { alignWithVerseStarts } = await import('./align.ts');
+  const sr = 8000;
+  const verses = [[4, 3, 5], [6, 4], [3, 3, 5, 4]];
+  const parts: number[] = [];
+  const starts: number[] = [];
+  const vstarts: number[] = [];
+  const sil = (s: number) => { for (let i = 0; i < s * sr; i++) parts.push(0); };
+  sil(0.5);
+  verses.forEach((v) => {
+    vstarts.push(parts.length / sr);
+    v.forEach((len) => {
+      starts.push(parts.length / sr);
+      for (let i = 0; i < len * 0.12 * sr; i++) parts.push(0.4 * Math.sin((2 * Math.PI * 200 * i) / sr));
+      sil(0.07);
+    });
+    sil(0.5);
+  });
+  const tokens = verses.flatMap((v, vi) => v.map((len, i) => ({ text: 'ג'.repeat(len), verseStart: i === 0 ? vi + 1 : undefined })));
+  // taps are a little late, like a person's
+  const taps = vstarts.map((t) => t + 0.15);
+  const t = alignWithVerseStarts(tokens, taps, parts.length / sr, envelope(Float32Array.from(parts), sr), 0.01);
+  assert.equal(t.length, tokens.length);
+  const err = t.map((x, i) => Math.abs(x - starts[i]));
+  assert.ok(Math.max(...err) < 0.3, `max error ${Math.max(...err).toFixed(2)}`);
+  const noAudio = alignWithVerseStarts(tokens, taps, parts.length / sr);
+  assert.equal(noAudio.length, tokens.length);
+});

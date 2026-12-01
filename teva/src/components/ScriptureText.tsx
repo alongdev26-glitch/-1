@@ -18,7 +18,15 @@ type WordProps = {
 const Word = memo(function Word({ text, index, active, onPress, color, activeBg, activeColor }: WordProps) {
   return (
     <Text
-      onPress={onPress ? () => onPress(index) : undefined}
+      onPress={
+        onPress
+          ? (e) => {
+              // A word tap jumps in the recording; don't let it also reach the text's own tap handler.
+              e?.stopPropagation?.();
+              onPress(index);
+            }
+          : undefined
+      }
       suppressHighlighting
       style={active ? { backgroundColor: activeBg, color: activeColor, borderRadius: 8 } : { color }}
     >

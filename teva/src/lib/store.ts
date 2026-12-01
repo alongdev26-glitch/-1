@@ -5,6 +5,7 @@ import {
 } from 'firebase/firestore';
 import { getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage';
 import { auth, db, storage } from './firebase';
+import { keepAudio, playableUrl } from './audioStore';
 import type { Tradition } from './prefs';
 
 // ---------- Dedications ----------
@@ -70,9 +71,23 @@ export type Recording = {
 
 const LOCAL_REC_KEY = 'teva.recordings.v1';
 
-async function localRecordings(): Promise<Recording[]> {
+async function storedLocalRecordings(): Promise<Recording[]> {
   const raw = await AsyncStorage.getItem(LOCAL_REC_KEY).catch(() => null);
   return raw ? (JSON.parse(raw) as Recording[]) : [];
+}
+
+/** Local recordings with playable URLs; ones whose audio is gone are skipped. */
+async function localRecordings(): Promise<Recording[]> {
+  const list = await storedLocalRecordings();
+  const out: Recording[] = [];
+  for (const r of list) {
+    try {
+      out.push({ ...r, audioUrl: await playableUrl(r.audioUrl) });
+    } catch {
+      // audio no longer on this device
+    }
+  }
+  return out;
 }
 
 export async function listRecordings(filter: { ref?: string; tradition?: Tradition; uid?: string }): Promise<Recording[]> {
@@ -112,10 +127,12 @@ export async function saveRecording(r: NewRecording): Promise<Recording> {
     await updateDoc(doc(db, 'users', uid), { recordings: increment(1) }).catch(() => {});
     return { id: added.id, ...meta, uid, audioUrl, likes: 0 };
   }
-  const rec: Recording = { id: `local-${Date.now()}`, ...meta, uid: 'local', audioUrl: fileUri, likes: 0, local: true };
-  const all = await localRecordings();
+  const id = `local-${Date.now()}`;
+  const audioUrl = await keepAudio(id, fileUri);
+  const rec: Recording = { id, ...meta, uid: 'local', audioUrl, likes: 0, local: true };
+  const all = await storedLocalRecordings();
   await AsyncStorage.setItem(LOCAL_REC_KEY, JSON.stringify([rec, ...all]));
-  return rec;
+  return { ...rec, audioUrl: await playableUrl(audioUrl) };
 }
 
 /** Toggle the signed-in user's like. Returns the new liked state. */

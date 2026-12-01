@@ -39,7 +39,7 @@ export const MOADIM: { id: MoedId; label: string }[] = [
 ];
 
 const ALIYAH_LABELS: Record<string, string> = {
-  '1': 'כהן', '2': 'לוי', '3': 'שלישי', '4': 'רביעי', '5': 'חמישי', '6': 'שישי', '7': 'שביעי',
+  '1': 'ראשון', '2': 'שני', '3': 'שלישי', '4': 'רביעי', '5': 'חמישי', '6': 'שישי', '7': 'שביעי',
   M: 'מפטיר', H: 'הפטרה',
 };
 export const aliyahLabel = (k: string) => ALIYAH_LABELS[k] ?? k;

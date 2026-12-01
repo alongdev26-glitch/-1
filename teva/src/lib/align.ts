@@ -149,3 +149,62 @@ export function alignByDuration(duration: number, tokens: AlignToken[]): AlignRe
   const rate = tokens.length / Math.max(0.1, end - start);
   return { timings, rate, mismatch: rate < 0.6 || rate > 4.5 };
 }
+
+/** Pauses (silences of 40 ms or more) in an envelope, plus where chanting starts and ends. */
+export function findPauses(env: Float32Array, frameSec: number): { start: number; end: number; pauses: Pause[] } {
+  const floor = percentile(env, 0.1);
+  const peak = percentile(env, 0.95);
+  const thr = floor + 0.18 * (peak - floor);
+  let first = 0;
+  while (first < env.length && env[first] < thr) first++;
+  let last = env.length - 1;
+  while (last > first && env[last] < thr) last--;
+  const pauses: Pause[] = [];
+  let run = -1;
+  for (let f = first; f <= last; f++) {
+    if (env[f] < thr) {
+      if (run < 0) run = f;
+    } else if (run >= 0) {
+      if ((f - run) * frameSec >= 0.04) pauses.push({ start: run * frameSec, end: f * frameSec });
+      run = -1;
+    }
+  }
+  return { start: first * frameSec, end: (last + 1) * frameSec, pauses };
+}
+
+/**
+ * Word timings when the user marked where each verse starts (one tap per verse). Words inside each
+ * verse are spread by length and snapped to the pauses in the audio, if the audio could be read.
+ */
+export function alignWithVerseStarts(
+  tokens: AlignToken[],
+  verseStarts: number[],
+  duration: number,
+  env?: Float32Array | null,
+  frameSec = 0.01,
+): number[] {
+  const firstIdx = tokens.map((t, i) => (i === 0 || t.verseStart !== undefined ? i : -1)).filter((i) => i >= 0);
+  const found = env && env.length ? findPauses(env, frameSec) : null;
+  const pauses = found?.pauses ?? [];
+  const audioEnd = found ? found.end : duration;
+  const ws = tokens.map(weight);
+  const out: number[] = [];
+  for (let v = 0; v < firstIdx.length; v++) {
+    // People tap a little after the reader starts: move a tap back to the onset just before it.
+    const onset = (tap: number | undefined) => {
+      if (tap === undefined) return undefined;
+      const near = pauses.filter((p) => p.end >= tap - 0.8 && p.end <= tap + 0.2).sort((x, y) => (y.end - y.start) - (x.end - x.start))[0];
+      if (near) return near.end;
+      if (found && tap - found.start >= 0 && tap - found.start <= 0.8) return found.start;
+      return tap;
+    };
+    const from = onset(verseStarts[v]) ?? (out.length ? out[out.length - 1] + 0.3 : 0);
+    let to = onset(verseStarts[v + 1]) ?? audioEnd;
+    // End the verse where the reader stops before the next one, if there is such a pause.
+    const gap = v + 1 < firstIdx.length ? pauses.filter((p) => p.end <= to + 0.15 && p.end >= to - 1.5 && p.start > from).pop() : undefined;
+    if (gap) to = gap.start;
+    const seg = ws.slice(firstIdx[v], firstIdx[v + 1] ?? tokens.length);
+    out.push(...spread(seg, from, Math.max(to, from + 0.2 * seg.length), pauses));
+  }
+  return out;
+}

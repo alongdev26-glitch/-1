@@ -10,6 +10,7 @@ import { getText } from '../lib/sefaria';
 import { saveRecording } from '../lib/store';
 import { fonts, radius } from '../lib/theme';
 import { formatTime, wordAt } from '../lib/timing';
+import { alignWithVerseStarts } from '../lib/align';
 import { sefariaRef } from '../lib/hebrew';
 import { BottomSheet } from './BottomSheet';
 import { ScreenFrame } from './ScreenFrame';
@@ -19,7 +20,7 @@ import { WheelPicker } from './WheelPicker';
 
 export type Upload = { uri: string; name: string; mimeType?: string };
 
-type Step = 'choose' | 'syncing' | 'review' | 'manual';
+type Step = 'choose' | 'syncing' | 'review' | 'manual' | 'verses';
 const CURRENT = '__current__';
 
 /**
@@ -73,7 +74,7 @@ export function UploadFlow({ upload, userName, onDone }: { upload: Upload; userN
 
   if (step === 'syncing') return <SyncingScreen title={title} />;
 
-  if (step === 'review' || step === 'manual') {
+  if (step === 'review' || step === 'manual' || step === 'verses') {
     return (
       <Review
         upload={upload}
@@ -81,8 +82,8 @@ export function UploadFlow({ upload, userName, onDone }: { upload: Upload; userN
         timings={timings}
         setTimings={setTimings}
         result={result}
-        manual={step === 'manual'}
-        setManual={(m) => setStep(m ? 'manual' : 'review')}
+        mode={step === 'review' ? 'review' : step}
+        setMode={setStep}
         title={title}
         onChangeReading={() => setStep('choose')}
         onSave={async () => {
@@ -232,15 +233,15 @@ function SyncingScreen({ title }: { title: string }) {
 }
 
 function Review({
-  upload, tokens, timings, setTimings, result, manual, setManual, title, onChangeReading, onSave,
+  upload, tokens, timings, setTimings, result, mode, setMode, title, onChangeReading, onSave,
 }: {
   upload: Upload;
   tokens: Token[];
   timings: number[];
   setTimings: (t: number[] | ((p: number[]) => number[])) => void;
   result: SyncResult | null;
-  manual: boolean;
-  setManual: (m: boolean) => void;
+  mode: 'review' | 'manual' | 'verses';
+  setMode: (m: 'review' | 'manual' | 'verses') => void;
   title: string;
   onChangeReading: () => void;
   onSave: () => Promise<void>;
@@ -250,31 +251,40 @@ function Review({
   const status = useAudioPlayerStatus(player);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const manual = mode !== 'review';
   const manualTimes = useRef<number[]>([]);
   const [manualCount, setManualCount] = useState(0);
+  // Index of each verse's first word, for the one-tap-per-verse mode.
+  const verseFirsts = useMemo(() => tokens.map((t, i) => (i === 0 || t.verseStart !== undefined ? i : -1)).filter((i) => i >= 0), [tokens]);
+  const targetCount = mode === 'verses' ? verseFirsts.length : tokens.length;
 
   const active = manual
-    ? Math.min(manualCount, tokens.length - 1)
+    ? mode === 'verses'
+      ? verseFirsts[Math.min(manualCount, verseFirsts.length - 1)]
+      : Math.min(manualCount, tokens.length - 1)
     : status.playing || status.currentTime > 0
       ? wordAt(timings, status.currentTime)
       : -1;
 
-  const startManual = () => {
+  const startManual = (m: 'manual' | 'verses') => {
     manualTimes.current = [];
     setManualCount(0);
     player.seekTo(0);
-    setManual(true);
+    setMode(m);
   };
   const tapNext = () => {
     if (!status.playing) player.play();
     manualTimes.current.push(status.currentTime);
     const n = manualTimes.current.length;
     setManualCount(n);
-    if (n >= tokens.length) {
-      setTimings([...manualTimes.current]);
-      player.pause();
-      setManual(false);
-    }
+    if (n >= targetCount) finishManual();
+  };
+  const finishManual = () => {
+    const taps = [...manualTimes.current];
+    if (mode === 'verses') setTimings(alignWithVerseStarts(tokens, taps, status.duration, result?.env));
+    else if (taps.length >= tokens.length) setTimings(taps);
+    player.pause();
+    setMode('review');
   };
 
   const save = async () => {
@@ -290,10 +300,15 @@ function Review({
   };
 
   return (
-    <ScreenFrame title={manual ? 'תיקון ידני' : 'בדיקת הסנכרון'}>
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 230 }}>
+    <ScreenFrame title={mode === 'verses' ? 'סנכרון לפי פסוקים' : mode === 'manual' ? 'תיקון ידני' : 'בדיקת הסנכרון'}>
+      <ScrollView contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 300 }}>
         <T style={{ fontFamily: fonts.uiBold, fontSize: 18 }}>{title}</T>
-        {manual ? (
+        {mode === 'verses' ? (
+          <Muted>
+            לחצו ״פסוק חדש״ בכל פעם שהקורא מתחיל פסוק (המילה המודגשת). האפליקציה תמקם לבד את המילים שבתוך כל פסוק.{' '}
+            {manualCount}/{verseFirsts.length} פסוקים
+          </Muted>
+        ) : manual ? (
           <Muted>לחצו ״הבא״ בדיוק כשהקורא מתחיל כל מילה. {manualCount}/{tokens.length}</Muted>
         ) : (
           <Muted>
@@ -339,14 +354,25 @@ function Review({
           </Text>
         </View>
         {manual ? (
-          <Pressable onPress={tapNext} accessibilityRole="button" accessibilityLabel="המילה הבאה" style={[styles.next, { backgroundColor: c.gold }]}>
-            <Text style={{ color: '#FFFFFF', fontFamily: fonts.uiBold, fontSize: 24 }}>הבא</Text>
-          </Pressable>
+          <>
+            <Pressable
+              onPress={tapNext}
+              accessibilityRole="button"
+              accessibilityLabel={mode === 'verses' ? 'פסוק חדש' : 'המילה הבאה'}
+              style={[styles.next, { backgroundColor: c.gold }]}
+            >
+              <Text style={{ color: '#FFFFFF', fontFamily: fonts.uiBold, fontSize: 24 }}>{mode === 'verses' ? 'פסוק חדש' : 'הבא'}</Text>
+            </Pressable>
+            <Pressable onPress={() => setMode('review')} accessibilityRole="button" style={{ alignItems: 'center', minHeight: 40, justifyContent: 'center' }}>
+              <Text style={{ color: '#BDB4A3', fontFamily: fonts.ui }}>ביטול</Text>
+            </Pressable>
+          </>
         ) : (
           <>
             <Button title={saving ? 'שומרים…' : 'שמירת ההקלטה'} icon="check-circle" variant="gold" onPress={save} disabled={saving} />
+            <Button title="סנכרון לפי פסוקים (לחיצה בכל פסוק)" icon="gesture-tap" variant="ghost" onPress={() => startManual('verses')} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button title="תיקון ידני" icon="gesture-tap" variant="ghost" onPress={startManual} style={{ flex: 1 }} />
+              <Button title="מילה-מילה" icon="cursor-default-click" variant="ghost" onPress={() => startManual('manual')} style={{ flex: 1 }} />
               <Button title="שינוי עלייה" icon="book-open-page-variant" variant="ghost" onPress={onChangeReading} style={{ flex: 1 }} />
             </View>
           </>

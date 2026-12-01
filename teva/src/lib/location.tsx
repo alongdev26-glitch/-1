@@ -5,7 +5,7 @@ export type LocationState =
   | { kind: 'loading' }
   | { kind: 'denied' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; lat: number; lon: number };
+  | { kind: 'ready'; lat: number; lon: number; accuracy: number | null };
 
 type Ctx = { location: LocationState; granted: boolean; retry: () => void };
 
@@ -25,6 +25,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
+    let sub: Location.LocationSubscription | undefined;
+    let stopTimer: ReturnType<typeof setTimeout> | undefined;
     (async () => {
       const perm = await withTimeout(Location.requestForegroundPermissionsAsync(), 8000).catch(() => null);
       if (!alive) return;
@@ -33,15 +35,28 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         return;
       }
       setGranted(true);
+      // Ask for the most precise fix (GPS), then keep refining for a while: the first fix is often
+      // a rough network position.
+      let best: number | null = null;
+      const accept = (pos: Location.LocationObject) => {
+        const acc = pos.coords.accuracy ?? null;
+        if (!alive || (best !== null && acc !== null && acc > best)) return;
+        best = acc;
+        setLocation({ kind: 'ready', lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: acc });
+      };
       try {
-        const pos = await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 15000);
-        if (alive) setLocation({ kind: 'ready', lat: pos.coords.latitude, lon: pos.coords.longitude });
+        accept(await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }), 20000));
       } catch {
-        if (alive) setLocation({ kind: 'error', message: 'לא הצלחנו לקבל מיקום. ודאו שה-GPS פעיל.' });
+        if (alive) setLocation({ kind: 'error', message: 'לא הצלחנו לקבל מיקום. ודאו שה-GPS פעיל ושהרשאת "מיקום מדויק" מופעלת.' });
       }
+      if (!alive) return;
+      sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5 }, accept).catch(() => undefined);
+      stopTimer = setTimeout(() => sub?.remove(), 120000);
     })();
     return () => {
       alive = false;
+      sub?.remove();
+      if (stopTimer) clearTimeout(stopTimer);
     };
   }, [attempt]);
 

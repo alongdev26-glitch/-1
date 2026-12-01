@@ -40,14 +40,14 @@ function readDuration(uri: string): Promise<number> {
   });
 }
 
-export type SyncResult = AlignResult & { approximate: boolean };
+export type SyncResult = AlignResult & { approximate: boolean; env: Float32Array | null };
 
 /** Automatic word timings for a recording of the given words. */
 export async function autoSync(uri: string, tokens: AlignToken[]): Promise<SyncResult> {
   if (Platform.OS === 'web') {
     const env = await decodeWeb(uri).catch(() => null);
-    if (env && env.length > 50) return { ...alignFromEnvelope(env, FRAME, tokens), approximate: false };
+    if (env && env.length > 50) return { ...alignFromEnvelope(env, FRAME, tokens), approximate: false, env };
   }
   const duration = await readDuration(uri);
-  return { ...alignByDuration(duration, tokens), approximate: true };
+  return { ...alignByDuration(duration, tokens), approximate: true, env: null };
 }
