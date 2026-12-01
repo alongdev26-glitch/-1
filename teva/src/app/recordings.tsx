@@ -2,7 +2,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenFrame } from '../components/ScreenFrame';
-import { UploadFlow } from '../components/UploadFlow';
+import { RecordFlow } from '../components/RecordFlow';
 import { Button, Card, Icon, Muted, SectionTitle, T } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { TRADITIONS, usePrefs } from '../lib/prefs';
@@ -46,7 +46,7 @@ export default function RecordingsScreen() {
 
   if (uploading) {
     return (
-      <UploadFlow
+      <RecordFlow
         onDone={() => {
           setUploading(false);
           refresh();
@@ -68,9 +68,9 @@ export default function RecordingsScreen() {
           <Muted>{r.portion ? portionRefHe(r.portion) : ''} · מסורת {trad}</Muted>
         </Card>
 
-        <Button title="העלאת הקלטה" icon="upload" onPress={startUpload} />
+        <Button title="הקלטת קריאה" icon="microphone" variant="gold" onPress={startUpload} style={{ minHeight: 60 }} />
         <Muted style={{ fontSize: 13 }}>
-          בוחרים קודם פרשה ועלייה, ואז את הקובץ. האפליקציה מסנכרנת את המילים לבד, ואפשר לבדוק ולתקן לפני השמירה.
+          בוחרים פרשה, מתחילים הקלטה, עוצרים, ושומרים. אפשר להתחיל מחדש בכל רגע. המילים מסתנכרנות לבד.
           {!user ? ' בלי התחברות ההקלטה נשמרת במכשיר בלבד.' : ''}
         </Muted>
 
