@@ -6,7 +6,8 @@ import { usePrefs } from '../../lib/prefs';
 const TITLES: Record<string, string> = {
   index: 'קריאה בתורה',
   siddur: 'תפילון',
-  compass: 'הדרך לכותל',
+  compass: 'מצפן תפילה',
+  route: 'הדרך לכותל',
   calendar: 'לוח שנה וזמנים',
   profile: 'הפרופיל שלי',
 };
@@ -23,6 +24,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="siddur" />
       <Tabs.Screen name="compass" />
+      <Tabs.Screen name="route" />
       <Tabs.Screen name="index" />
       <Tabs.Screen name="calendar" />
       <Tabs.Screen name="profile" />

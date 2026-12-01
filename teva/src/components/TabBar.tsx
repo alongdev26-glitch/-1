@@ -8,7 +8,8 @@ import { Icon, type IconName } from './ui';
 const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'קריאה', icon: 'book-open-page-variant' },
   siddur: { label: 'תפילון', icon: 'book-open-variant' },
-  compass: { label: 'לכותל', icon: 'map-marker-path' },
+  compass: { label: 'מצפן', icon: 'compass-outline' },
+  route: { label: 'לכותל', icon: 'map-marker-path' },
   calendar: { label: 'לוח', icon: 'calendar-month' },
   profile: { label: 'פרופיל', icon: 'account' },
 };

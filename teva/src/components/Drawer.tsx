@@ -16,7 +16,8 @@ export const useDrawer = () => useContext(DrawerContext);
 const ITEMS: { label: string; icon: IconName; href: Href }[] = [
   { label: 'לימוד וקריאה', icon: 'book-open-page-variant', href: '/' },
   { label: 'תפילון', icon: 'book-open-variant', href: '/siddur' },
-  { label: 'הדרך לכותל ומצפן', icon: 'map-marker-path', href: '/compass' },
+  { label: 'מצפן תפילה', icon: 'compass', href: '/compass' },
+  { label: 'הדרך לכותל', icon: 'map-marker-path', href: '/route' },
   { label: 'לוח שנה וזמנים', icon: 'calendar-month', href: '/calendar' },
   { label: 'הקלטות', icon: 'waveform', href: '/recordings' },
   { label: 'הקדשה ושיתוף', icon: 'share-variant', href: '/dedication' },

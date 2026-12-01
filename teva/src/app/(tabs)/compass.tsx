@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { CompassDial } from '../../components/CompassDial';
-import { RouteView } from '../../components/RouteView';
 import { Button, Chip, H1, Icon, Muted, T } from '../../components/ui';
 import { CITIES } from '../../lib/cities';
 import { useLocation } from '../../lib/location';
@@ -137,7 +136,7 @@ export default function CompassScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content}>
-      <H1 style={{ textAlign: 'center', fontSize: 27, lineHeight: 34 }}>הדרך לכותל המערבי</H1>
+      <H1 style={{ textAlign: 'center', fontSize: 27, lineHeight: 34 }}>מכוון לרחבת הכותל המערבי</H1>
       <Pressable onPress={() => setCityPicker(true)} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
         <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 15 }}>
           {place ? `לפי ${place}` : 'לפי המיקום שלכם'} · שינוי
@@ -192,9 +191,6 @@ export default function CompassScreen() {
         </Muted>
       )}
 
-      <View style={{ marginTop: 22 }}>
-        <RouteView lat={state.lat} lon={state.lon} />
-      </View>
       <T style={{ textAlign: 'center', marginTop: 28, lineHeight: 26, color: c.text }}>
         דיוק המצפן מושפע ממגנטים, מכיסויים מתכתיים ומבנים. אם הכיוון קופץ, הזיזו את הטלפון בצורת הספרה 8, והתרחקו מרמקולים
         או ממשטחי מתכת. בתוך ירושלים החישוב מכוון לנקודת הכותל עצמה, לא רק ״מזרח״.
