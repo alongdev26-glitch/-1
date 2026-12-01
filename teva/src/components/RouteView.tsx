@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { usePrefs } from '../lib/prefs';
 import { fetchRouteToKotel, formatDuration, googleMapsUrl, wazeUrl, type Route } from '../lib/route';
 import { fonts } from '../lib/theme';
 import { RouteMap } from './RouteMap';
-import { Button, Card, H1, Icon, Muted, T } from './ui';
+import { Button, Card, Icon, Muted, T } from './ui';
 
 /** The way to the Western Wall: road route on a map, distance and time, and buttons to navigate. */
-export function RouteView({ lat, lon, placeLabel, onChangePlace }: { lat: number; lon: number; placeLabel: string; onChangePlace: () => void }) {
+export function RouteView({ lat, lon }: { lat: number; lon: number }) {
   const { colors: c, isDark } = usePrefs();
   const { height } = useWindowDimensions();
   const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
@@ -26,10 +26,6 @@ export function RouteView({ lat, lon, placeLabel, onChangePlace }: { lat: number
 
   return (
     <View style={{ gap: 14 }}>
-      <H1 style={{ textAlign: 'center', fontSize: 27, lineHeight: 34 }}>הדרך לכותל המערבי</H1>
-      <Text onPress={onChangePlace} accessibilityRole="button" style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 15, textAlign: 'center' }}>
-        {placeLabel} · שינוי
-      </Text>
 
       <Card style={styles.summary}>
         <Icon name="car" size={30} color={c.gold} />
@@ -38,6 +34,7 @@ export function RouteView({ lat, lon, placeLabel, onChangePlace }: { lat: number
             <T>מחשבים מסלול…</T>
           ) : route ? (
             <>
+              <Muted style={{ fontSize: 13 }}>זמן נסיעה לכותל</Muted>
               <T style={{ fontFamily: fonts.uiBold, fontSize: 20 }}>
                 {Math.round(route.distanceKm).toLocaleString('he-IL')} ק״מ · {formatDuration(route.durationMin)}
               </T>

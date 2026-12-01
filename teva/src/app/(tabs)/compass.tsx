@@ -16,8 +16,12 @@ type Place = { lat: number; lon: number; place: string };
 /** Browser compass: iOS gives webkitCompassHeading, others an absolute alpha (counter-clockwise). */
 function headingFromOrientation(e: DeviceOrientationEvent): number | null {
   const ios = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
-  if (typeof ios === 'number') return ios;
-  if (e.absolute && typeof e.alpha === 'number') return norm360(360 - e.alpha);
+  // The sensor reports the top of the device; correct for a rotated screen.
+  const screenAngle =
+    (typeof screen !== 'undefined' && screen.orientation?.angle) ||
+    (typeof window !== 'undefined' ? Number((window as unknown as { orientation?: number }).orientation) || 0 : 0);
+  if (typeof ios === 'number') return norm360(ios + screenAngle);
+  if (e.absolute && typeof e.alpha === 'number') return norm360(360 - e.alpha + screenAngle);
   return null;
 }
 
@@ -31,7 +35,6 @@ export default function CompassScreen() {
   const [heading, setHeading] = useState<number | null>(null);
   const smooth = useRef<number | null>(null);
   const [cityPicker, setCityPicker] = useState(false);
-  const [view, setView] = useState<'route' | 'compass'>('route');
 
   const feedHeading = (raw: number) => {
     // Low-pass filter on the circle so the dial doesn't jitter or spin across 0°/360°.
@@ -134,30 +137,7 @@ export default function CompassScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content}>
-      <View style={[styles.segment, { backgroundColor: c.goldSoft, borderColor: c.line }]} accessibilityRole="tablist">
-        {([['route', 'הדרך לכותל', 'map-marker-path'], ['compass', 'כיוון תפילה', 'compass-outline']] as const).map(([id, label, icon]) => (
-          <Pressable
-            key={id}
-            onPress={() => setView(id)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: view === id }}
-            style={[styles.segBtn, view === id && { backgroundColor: c.card, borderColor: c.gold }]}
-          >
-            <Icon name={icon} size={20} color={view === id ? c.gold : c.textMuted} />
-            <Text style={{ color: view === id ? c.text : c.textMuted, fontFamily: fonts.uiBold, fontSize: 15 }}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {view === 'route' ? (
-        <RouteView
-          lat={state.lat}
-          lon={state.lon}
-          placeLabel={place ? `מ${place}` : 'מהמיקום שלכם'}
-          onChangePlace={() => setCityPicker(true)}
-        />
-      ) : (
-      <>
-      <H1 style={{ textAlign: 'center', fontSize: 27, lineHeight: 34 }}>מכוון לרחבת הכותל המערבי</H1>
+      <H1 style={{ textAlign: 'center', fontSize: 27, lineHeight: 34 }}>הדרך לכותל המערבי</H1>
       <Pressable onPress={() => setCityPicker(true)} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
         <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 15 }}>
           {place ? `לפי ${place}` : 'לפי המיקום שלכם'} · שינוי
@@ -198,17 +178,27 @@ export default function CompassScreen() {
       {heading === null && needsSensorTap && (
         <Button title="הפעלת חיישן הכיוון" icon="compass" variant="gold" onPress={enableSensor} style={{ marginTop: 12 }} />
       )}
+      <View style={[styles.sensor, { backgroundColor: heading !== null ? c.goldSoft : 'transparent' }]}>
+        <Icon name={heading !== null ? 'check-circle' : 'alert-circle-outline'} size={18} color={heading !== null ? c.gold : c.textMuted} />
+        <Text style={{ color: heading !== null ? c.text : c.textMuted, fontFamily: fonts.uiMedium, fontSize: 14 }}>
+          {heading !== null ? 'חיישן הכיוון מחובר: החוגה מסתובבת עם הטלפון' : 'חיישן הכיוון לא מחובר'}
+        </Text>
+      </View>
       {heading === null && (
-        <Muted style={{ textAlign: 'center', marginTop: 12 }}>
-          אין חיישן כיוון זמין כאן, לכן החוגה מוצגת כשהצפון למעלה: כוונו את ראש הטלפון לצפון, והנקודה מראה את הכיוון לכותל.
+        <Muted style={{ textAlign: 'center', marginTop: 6 }}>
+          {needsSensorTap
+            ? 'באייפון צריך לאשר את החיישן בלחיצה על הכפתור.'
+            : 'הדפדפן לא מקבל נתוני כיוון מהטלפון. פתחו את האתר ב-Chrome (לא בתוך אפליקציה אחרת). עד אז החוגה מוצגת כשהצפון למעלה.'}
         </Muted>
       )}
+
+      <View style={{ marginTop: 22 }}>
+        <RouteView lat={state.lat} lon={state.lon} />
+      </View>
       <T style={{ textAlign: 'center', marginTop: 28, lineHeight: 26, color: c.text }}>
         דיוק המצפן מושפע ממגנטים, מכיסויים מתכתיים ומבנים. אם הכיוון קופץ, הזיזו את הטלפון בצורת הספרה 8, והתרחקו מרמקולים
         או ממשטחי מתכת. בתוך ירושלים החישוב מכוון לנקודת הכותל עצמה, לא רק ״מזרח״.
       </T>
-      </>
-      )}
       <BottomSheet visible={cityPicker} onClose={() => setCityPicker(false)} label="בחירת מיקום">
         <View style={{ paddingHorizontal: 20, gap: 12, paddingBottom: 8 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 19 }}>חישוב הכיוון לפי</T>
@@ -224,7 +214,6 @@ const styles = StyleSheet.create({
   content: { padding: 24, paddingBottom: 40, gap: 6 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  segment: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, padding: 4, marginBottom: 14 },
-  segBtn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: 'transparent' },
+  sensor: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 12, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   badge: { alignSelf: 'center', paddingHorizontal: 36, paddingVertical: 16, borderRadius: 999, borderWidth: 1 },
 });
