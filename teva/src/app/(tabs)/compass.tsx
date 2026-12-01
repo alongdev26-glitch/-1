@@ -34,6 +34,12 @@ export default function CompassScreen() {
   const [heading, setHeading] = useState<number | null>(null);
   const smooth = useRef<number | null>(null);
   const [cityPicker, setCityPicker] = useState(false);
+  const [tips, setTips] = useState(false);
+  // A short vibration the moment the phone faces the Kotel.
+  const [facing, setFacing] = useState(false);
+  useEffect(() => {
+    if (facing && typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(120);
+  }, [facing]);
 
   const feedHeading = (raw: number) => {
     // Low-pass filter on the circle so the dial doesn't jitter or spin across 0°/360°.
@@ -131,8 +137,9 @@ export default function CompassScreen() {
         ? `הכיוון לכותל: ${Math.round(bearing)}° מהצפון`
         : 'ממתינים לחיישן המצפן…'
       : aligned
-        ? 'אתם מכוונים ✓'
-        : `סובב ${advice?.kind === 'left' ? 'שמאלה' : 'ימינה'} ${advice && 'degrees' in advice ? advice.degrees : 0}°`;
+        ? 'אתם מכוונים לכותל ✓'
+        : `סובבו ${advice?.kind === 'left' ? 'שמאלה' : 'ימינה'}`;
+  const degreesLeft = advice && 'degrees' in advice ? advice.degrees : null;
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content}>
@@ -164,6 +171,7 @@ export default function CompassScreen() {
         </View>
       )}
       <View style={{ marginTop: 2, marginBottom: 10 }}>
+        <FacingSync aligned={aligned} onChange={setFacing} />
         <CompassDial size={size} rel={rel} northRel={northRel} aligned={aligned} label={`חוגת מצפן. ${badge}`} />
       </View>
 
@@ -171,7 +179,15 @@ export default function CompassScreen() {
         style={[styles.badge, { backgroundColor: aligned ? c.active : c.goldSoft, borderColor: aligned ? c.active : c.line, boxShadow: '0px 8px 18px rgba(107, 85, 48, 0.18)' }]}
         accessibilityLiveRegion="polite"
       >
-        <Text style={{ color: aligned ? '#FFFFFF' : c.gold, fontFamily: fonts.uiBold, fontSize: 28 }}>{badge}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {heading !== null && !aligned && (
+            <Icon name={advice?.kind === 'left' ? 'arrow-left-bold' : 'arrow-right-bold'} size={30} color={c.gold} />
+          )}
+          <Text style={{ color: aligned ? '#FFFFFF' : c.gold, fontFamily: fonts.uiBold, fontSize: 28 }}>{badge}</Text>
+        </View>
+        {degreesLeft !== null && !aligned && (
+          <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 14, textAlign: 'center' }}>עוד {degreesLeft}°</Text>
+        )}
       </View>
 
       {heading === null && needsSensorTap && (
@@ -191,10 +207,16 @@ export default function CompassScreen() {
         </Muted>
       )}
 
-      <T style={{ textAlign: 'center', marginTop: 28, lineHeight: 26, color: c.text }}>
-        דיוק המצפן מושפע ממגנטים, מכיסויים מתכתיים ומבנים. אם הכיוון קופץ, הזיזו את הטלפון בצורת הספרה 8, והתרחקו מרמקולים
-        או ממשטחי מתכת. בתוך ירושלים החישוב מכוון לנקודת הכותל עצמה, לא רק ״מזרח״.
-      </T>
+      <Muted style={{ textAlign: 'center', marginTop: 14 }}>החזיקו את הטלפון שטוח, וסובבו עד שהחץ מצביע קדימה.</Muted>
+      <Pressable onPress={() => setTips((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: tips }} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
+        <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 15 }}>{tips ? 'הסתרת הטיפים' : 'טיפים לדיוק'}</Text>
+      </Pressable>
+      {tips && (
+        <T style={{ textAlign: 'center', lineHeight: 26, color: c.text }}>
+          דיוק המצפן מושפע ממגנטים, מכיסויים מתכתיים ומבנים. אם הכיוון קופץ, הזיזו את הטלפון בצורת הספרה 8, והתרחקו מרמקולים
+          או ממשטחי מתכת. בתוך ירושלים החישוב מכוון לנקודת הכותל עצמה, לא רק ״מזרח״.
+        </T>
+      )}
       <BottomSheet visible={cityPicker} onClose={() => setCityPicker(false)} label="בחירת מיקום">
         <View style={{ paddingHorizontal: 20, gap: 12, paddingBottom: 8 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 19 }}>חישוב הכיוון לפי</T>
@@ -213,3 +235,9 @@ const styles = StyleSheet.create({
   sensor: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 12, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   badge: { alignSelf: 'center', paddingHorizontal: 36, paddingVertical: 16, borderRadius: 999, borderWidth: 1 },
 });
+
+/** Reports changes of the aligned state to the parent, outside render. */
+function FacingSync({ aligned, onChange }: { aligned: boolean; onChange: (v: boolean) => void }) {
+  useEffect(() => onChange(aligned), [aligned, onChange]);
+  return null;
+}

@@ -151,8 +151,11 @@ export function CompassDial({ size, rel, northRel, aligned, label }: Props) {
           />
         </G>
       </Svg>
+      {/* Big arrow in the centre pointing straight at the Kotel; a check mark when facing it. */}
       <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-        <Icon name="cellphone" size={centerR * 0.85} color={c.gold} />
+        <View style={[styles.center, { width: centerR * 2, height: centerR * 2, borderRadius: centerR, backgroundColor: aligned ? c.gold : 'transparent', transform: [{ rotate: aligned ? '0deg' : `${rel}deg` }] }]}>
+          <Icon name={aligned ? 'check-bold' : 'arrow-up-bold'} size={centerR * 1.15} color={aligned ? '#FFFFFF' : c.gold} />
+        </View>
       </View>
     </View>
   );
