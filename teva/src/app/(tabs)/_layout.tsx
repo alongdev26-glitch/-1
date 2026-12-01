@@ -6,7 +6,7 @@ import { usePrefs } from '../../lib/prefs';
 const TITLES: Record<string, string> = {
   index: 'קריאה בתורה',
   siddur: 'תפילון',
-  compass: 'מצפן תפילה',
+  compass: 'הדרך לכותל',
   calendar: 'לוח שנה וזמנים',
   profile: 'הפרופיל שלי',
 };

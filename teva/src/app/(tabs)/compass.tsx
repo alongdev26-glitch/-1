@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { CompassDial } from '../../components/CompassDial';
+import { RouteView } from '../../components/RouteView';
 import { Button, Chip, H1, Icon, Muted, T } from '../../components/ui';
 import { CITIES } from '../../lib/cities';
 import { useLocation } from '../../lib/location';
@@ -30,6 +31,7 @@ export default function CompassScreen() {
   const [heading, setHeading] = useState<number | null>(null);
   const smooth = useRef<number | null>(null);
   const [cityPicker, setCityPicker] = useState(false);
+  const [view, setView] = useState<'route' | 'compass'>('route');
 
   const feedHeading = (raw: number) => {
     // Low-pass filter on the circle so the dial doesn't jitter or spin across 0°/360°.
@@ -132,6 +134,29 @@ export default function CompassScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content}>
+      <View style={[styles.segment, { backgroundColor: c.goldSoft, borderColor: c.line }]} accessibilityRole="tablist">
+        {([['route', 'הדרך לכותל', 'map-marker-path'], ['compass', 'כיוון תפילה', 'compass-outline']] as const).map(([id, label, icon]) => (
+          <Pressable
+            key={id}
+            onPress={() => setView(id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: view === id }}
+            style={[styles.segBtn, view === id && { backgroundColor: c.card, borderColor: c.gold }]}
+          >
+            <Icon name={icon} size={20} color={view === id ? c.gold : c.textMuted} />
+            <Text style={{ color: view === id ? c.text : c.textMuted, fontFamily: fonts.uiBold, fontSize: 15 }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {view === 'route' ? (
+        <RouteView
+          lat={state.lat}
+          lon={state.lon}
+          placeLabel={place ? `מ${place}` : 'מהמיקום שלכם'}
+          onChangePlace={() => setCityPicker(true)}
+        />
+      ) : (
+      <>
       <H1 style={{ textAlign: 'center', fontSize: 27, lineHeight: 34 }}>מכוון לרחבת הכותל המערבי</H1>
       <Pressable onPress={() => setCityPicker(true)} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
         <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 15 }}>
@@ -182,6 +207,8 @@ export default function CompassScreen() {
         דיוק המצפן מושפע ממגנטים, מכיסויים מתכתיים ומבנים. אם הכיוון קופץ, הזיזו את הטלפון בצורת הספרה 8, והתרחקו מרמקולים
         או ממשטחי מתכת. בתוך ירושלים החישוב מכוון לנקודת הכותל עצמה, לא רק ״מזרח״.
       </T>
+      </>
+      )}
       <BottomSheet visible={cityPicker} onClose={() => setCityPicker(false)} label="בחירת מיקום">
         <View style={{ paddingHorizontal: 20, gap: 12, paddingBottom: 8 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 19 }}>חישוב הכיוון לפי</T>
@@ -197,5 +224,7 @@ const styles = StyleSheet.create({
   content: { padding: 24, paddingBottom: 40, gap: 6 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  segment: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, padding: 4, marginBottom: 14 },
+  segBtn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: 'transparent' },
   badge: { alignSelf: 'center', paddingHorizontal: 36, paddingVertical: 16, borderRadius: 999, borderWidth: 1 },
 });
