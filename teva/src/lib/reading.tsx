@@ -11,6 +11,17 @@ import { getText, type Verse } from './sefaria';
 
 export type Token = { text: string; joined: boolean; index: number; verseStart?: number };
 
+/** Tappable word tokens of a passage, with the verse number on each verse's first word. */
+export function buildTokens(verses: Verse[]): Token[] {
+  const out: Token[] = [];
+  for (const v of verses) {
+    tokenize(v.text).forEach((t, i) => {
+      out.push({ ...t, index: out.length, verseStart: i === 0 ? v.verse : undefined });
+    });
+  }
+  return out;
+}
+
 type Ctx = {
   bookMode: BookMode;
   book: BookId;
@@ -111,15 +122,7 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
   const error = current?.error ?? null;
   const offline = current?.offline ?? false;
 
-  const tokens = useMemo(() => {
-    const out: Token[] = [];
-    for (const v of verses) {
-      tokenize(v.text).forEach((t, i) => {
-        out.push({ ...t, index: out.length, verseStart: i === 0 ? v.verse : undefined });
-      });
-    }
-    return out;
-  }, [verses]);
+  const tokens = useMemo(() => buildTokens(verses), [verses]);
 
   const subtitle = reading
     ? [

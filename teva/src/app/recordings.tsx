@@ -3,17 +3,16 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenFrame } from '../components/ScreenFrame';
-import { ScriptureText } from '../components/ScriptureText';
+import { UploadFlow, type Upload } from '../components/UploadFlow';
 import { Button, Card, Icon, Muted, SectionTitle, T } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { TRADITIONS, usePrefs } from '../lib/prefs';
 import { useReading } from '../lib/reading';
-import { listRecordings, saveRecording, toggleLike, type Recording } from '../lib/store';
+import { listRecordings, toggleLike, type Recording } from '../lib/store';
 import { fonts, radius } from '../lib/theme';
 import { formatTime } from '../lib/timing';
 import { portionRefHe } from '../lib/leyning';
 
-type Upload = { uri: string; name: string; mimeType?: string };
 
 export default function RecordingsScreen() {
   const { user, profile } = useAuth();
@@ -51,7 +50,7 @@ export default function RecordingsScreen() {
 
   if (upload) {
     return (
-      <SyncScreen
+      <UploadFlow
         upload={upload}
         onDone={() => {
           setUpload(null);
@@ -133,93 +132,6 @@ function RecordingRow({
         <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium }}>{rec.likes}</Text>
       </Pressable>
     </View>
-  );
-}
-
-/** Tap-along word sync: each tap on "הבא" stores the current audio time as the next word's start. */
-function SyncScreen({ upload, onDone, userName }: { upload: Upload; onDone: () => void; userName: string }) {
-  const { colors: c } = usePrefs();
-  const r = useReading();
-  const player = useAudioPlayer({ uri: upload.uri }, { updateInterval: 50 });
-  const status = useAudioPlayerStatus(player);
-  const [timings, setTimings] = useState<number[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const total = r.tokens.length;
-  const done = timings.length >= total;
-
-  const tap = () => {
-    if (done) return;
-    if (!status.playing) player.play();
-    setTimings((t) => [...t, status.currentTime]);
-  };
-
-  const save = async (withTimings: boolean) => {
-    setSaving(true);
-    setError(null);
-    try {
-      player.pause();
-      await saveRecording({
-        fileUri: upload.uri,
-        mimeType: upload.mimeType,
-        ref: r.portionRef,
-        refLabel: `${r.reading?.title ?? ''} · ${r.portion?.label ?? ''}`,
-        tradition: r.tradition,
-        wordTimings: withTimings ? timings : [],
-        userName,
-      });
-      onDone();
-    } catch {
-      setError('ההעלאה נכשלה. בדקו את החיבור ונסו שוב.');
-      setSaving(false);
-    }
-  };
-
-  return (
-    <ScreenFrame title="סנכרון מילים">
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 14, paddingBottom: 180 }}>
-        <Muted>{upload.name}</Muted>
-        <T>
-          הפעילו את ההקלטה ולחצו ״הבא״ בדיוק כשהקורא מתחיל כל מילה. {timings.length}/{total} מילים.
-        </T>
-        <ScriptureText tokens={r.tokens} activeIndex={Math.min(timings.length, total - 1)} />
-      </ScrollView>
-      <View style={[styles.syncBar, { backgroundColor: c.player }]}>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button
-            title={status.playing ? 'השהיה' : 'השמעה'}
-            icon={status.playing ? 'pause' : 'play'}
-            variant="ghost"
-            onPress={() => (status.playing ? player.pause() : player.play())}
-            style={{ flex: 1 }}
-          />
-          <Button
-            title="מההתחלה"
-            icon="restart"
-            variant="ghost"
-            onPress={() => {
-              setTimings([]);
-              player.seekTo(0);
-            }}
-            style={{ flex: 1 }}
-          />
-        </View>
-        {!done ? (
-          <Pressable onPress={tap} accessibilityRole="button" accessibilityLabel="המילה הבאה" style={[styles.next, { backgroundColor: c.gold }]}>
-            <Text style={{ color: '#FFFFFF', fontFamily: fonts.uiBold, fontSize: 24 }}>הבא</Text>
-            <Text style={{ color: '#FFFFFF', fontFamily: fonts.ui, fontSize: 13 }}>{formatTime(status.currentTime)}</Text>
-          </Pressable>
-        ) : (
-          <Button title={saving ? 'מעלים…' : 'שמירת ההקלטה'} icon="check-circle" variant="gold" onPress={() => save(true)} disabled={saving} />
-        )}
-        {!done && (
-          <Pressable onPress={() => save(false)} disabled={saving} accessibilityRole="button" style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ color: '#BDB4A3', fontFamily: fonts.ui }}>שמירה בלי סנכרון</Text>
-          </Pressable>
-        )}
-        {error && <Text style={{ color: '#F2A497', textAlign: 'center', fontFamily: fonts.ui }}>{error}</Text>}
-      </View>
-    </ScreenFrame>
   );
 }
 
