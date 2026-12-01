@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { DvarTorah } from '../components/DvarTorah';
 import { ScreenFrame } from '../components/ScreenFrame';
 import { Button, Card, Icon, Muted, SectionTitle, T } from '../components/ui';
 import { cityById } from '../lib/cities';
@@ -66,6 +67,8 @@ export default function ParashaScreen() {
         <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: -6 }}>לפי {city.label}</Muted>
 
         <Button title="לקריאת הפרשה" icon="book-open-page-variant" variant="gold" onPress={() => open()} style={{ minHeight: 58 }} />
+
+        {torah[0] && <DvarTorah first={torah[0].ranges[0]} parasha={s.parasha} />}
 
         <SectionTitle>העליות</SectionTitle>
         <Card style={{ paddingVertical: 4 }}>
