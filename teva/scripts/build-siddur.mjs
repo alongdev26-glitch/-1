@@ -18,7 +18,7 @@ const MAP = {
     prayers: {
       shacharit: ['Weekday / Shacharit'],
       mincha: ['Weekday / Minchah'],
-      arvit: ['Weekday / Maariv / Vehu Rachum', 'Weekday / Maariv / Barchu', 'Weekday / Maariv / Blessings of the Shema', 'Weekday / Maariv / Amidah', 'Weekday / Maariv / Kaddish Shalem', 'Weekday / Maariv / Alenu', "Weekday / Maariv / Mourner's Kaddish", 'Weekday / Maariv / LeDavid'],
+      arvit: ['Weekday / Maariv'],
       modeh: ['Weekday / Shacharit / Preparatory Prayers / Modeh Ani'],
       shema: ['Weekday / Shacharit / Blessings of the Shema'],
       asherYatzar: ['Weekday / Shacharit / Preparatory Prayers / Netilat Yadayim', 'Weekday / Shacharit / Preparatory Prayers / Asher Yatzar'],
@@ -31,7 +31,8 @@ const MAP = {
       chanukah: ['Festivals / Chanukah'],
     },
     exclude: {
-      shacharit: ['Torah Study', 'Tallit', 'Adon Olam', 'Yigdal', 'Akedah', 'Sovereignty of Heaven', 'Korbanot', 'Avinu Malkenu', 'Torah Reading', 'Barchi Nafshi', 'Korbanot (Israel)', 'Post Service'],
+      shacharit: ['Torah Study', 'Tzitzit', 'Tallit', 'Adon Olam', 'Yigdal', 'Akedah', 'Sovereignty of Heaven', 'Korbanot', 'Avinu Malkenu', 'Torah Reading', 'Barchi Nafshi', 'Korbanot (Israel)', 'Post Service', 'Vidui and 13 Middot', 'Vehu Rachum', 'Psalm 130', 'Song of the Day', 'LeDavid'],
+      arvit: ['Third Blessing after Shema', "Additions for Motza'ei Shabbat", 'Sefirat HaOmer', 'LeDavid', 'Birkat HaLevana', "Keri'at Shema al Hamita"],
       mincha: ['Avinu Malkenu'],
     },
   },
@@ -53,7 +54,7 @@ const MAP = {
       chanukah: ['Chanukah / Menorah Lighting'],
     },
     exclude: {
-      shacharit: ['Tallit', 'Upon Entering Synagogue', 'Korbanot', "B'raita d'Rabi Yishmael", 'Avinu Malkeinu', 'For Monday & Thursday', 'Torah Reading', 'Barchi Nafshi'],
+      shacharit: ['Tallit', 'Upon Entering Synagogue', 'Introductory Prayers', 'Morning Prayer', 'Beit Yaakov', 'Song of the Day', "L'David Hashem", 'Kaveh', 'Korbanot', "B'raita d'Rabi Yishmael", 'Avinu Malkeinu', 'For Monday & Thursday', 'Torah Reading', 'Barchi Nafshi'],
       mincha: ['Korbanot', 'Torah Reading for Fast Day', 'Avinu Malkeinu'],
     },
   },
@@ -75,7 +76,7 @@ const MAP = {
       chanukah: ['Hanukkah / Menorah Lighting'],
     },
     exclude: {
-      shacharit: ['Petichat Eliyahu', 'Order of Talit', 'Incense Offering', 'Torah Reading'],
+      shacharit: ['Petichat Eliyahu', 'Order of Talit', 'Incense Offering', 'Torah Reading', "Hanna's Prayer", 'Morning Prayer', 'Beit Yaakov', 'Song of the Day', 'Kaveh'],
       mincha: ['Offerings'],
     },
   },
