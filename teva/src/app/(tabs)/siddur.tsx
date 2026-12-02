@@ -9,7 +9,7 @@ import { PRAYERS, prayerSections, type Prayer, type Section } from '../../data/p
 import { cityById } from '../../lib/cities';
 import { displayText } from '../../lib/hebrew';
 import { hebrewDateLong } from '../../lib/leyning';
-import { TRADITIONS, usePrefs } from '../../lib/prefs';
+import { NUSACHOT, TRADITIONS, usePrefs } from '../../lib/prefs';
 import { seasonFor } from '../../lib/season';
 import { getText } from '../../lib/sefaria';
 import { fonts, radius } from '../../lib/theme';
@@ -61,7 +61,7 @@ export default function SiddurScreen() {
       </ScrollView>
 
       <BottomSheet visible={!!open} onClose={() => setOpen(null)} maxHeightRatio={0.92} label={open?.title ?? ''}>
-        {open && <PrayerText prayer={open} tradition={prefs.tradition} il={cityById(prefs.city).il} />}
+        {open && <PrayerText prayer={open} tradition={prefs.nusach} il={cityById(prefs.city).il} />}
       </BottomSheet>
     </View>
   );
@@ -88,7 +88,7 @@ function Tile({ prayer, onPress, big }: { prayer: Prayer; onPress: () => void; b
 function PrayerText({ prayer, tradition, il }: { prayer: Prayer; tradition: typeof TRADITIONS[number]['id']; il: boolean }) {
   const { colors: c } = usePrefs();
   const sections = useMemo(() => prayerSections(prayer.id, tradition, seasonFor(new Date(), il)), [prayer.id, tradition, il]);
-  const nusach = TRADITIONS.find((t) => t.id === tradition)?.nusach;
+  const nusach = NUSACHOT.find((t) => t.id === tradition)?.label;
   const pinch = usePinchZoom();
   return (
     <ScrollView style={pinch.style} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 32 }} scrollEnabled={!pinch.pinching} {...pinch.handlers}>

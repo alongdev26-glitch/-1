@@ -75,7 +75,7 @@ function DrawerPanel({ visible, onClose }: { visible: boolean; onClose: () => vo
             )}
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[styles.name, { color: c.text }]} numberOfLines={1}>{profile.displayName}</Text>
+            <Text style={[styles.name, { color: c.text }]} numberOfLines={1}>{user ? profile.displayName : prefs.name || profile.displayName}</Text>
             {!!profile.email && <Text style={[styles.email, { color: c.textMuted }]} numberOfLines={1}>{profile.email}</Text>}
           </View>
         </View>

@@ -7,7 +7,7 @@ import { Card, Chip, Icon, IconButton, Muted, SectionTitle, T } from '../../comp
 import { CITIES, cityById } from '../../lib/cities';
 import { gematria } from '../../lib/hebrew';
 import { hebrewDateLong, hebrewMonthName, upcomingShabbatot } from '../../lib/leyning';
-import { TRADITIONS, usePrefs } from '../../lib/prefs';
+import { NUSACHOT, usePrefs } from '../../lib/prefs';
 import { fonts, minTouch } from '../../lib/theme';
 
 const GREG_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
@@ -77,7 +77,7 @@ export default function CalendarScreen() {
   }, [location, selected, city.tz]);
 
   const shabbatot = useMemo(() => upcomingShabbatot(today, 6, city.il), [today, city.il]);
-  const nusach = TRADITIONS.find((t) => t.id === prefs.tradition)?.nusach;
+  const nusach = NUSACHOT.find((t) => t.id === prefs.nusach)?.label;
   const selectedEvents = events.get(selected.getDate()) ?? [];
   const selectedInMonth = selected.getMonth() === month.getMonth() && selected.getFullYear() === month.getFullYear();
 
@@ -213,8 +213,8 @@ export default function CalendarScreen() {
           </View>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 20, marginTop: 8 }}>נוסח</T>
           <View style={styles.chips}>
-            {TRADITIONS.map((t) => (
-              <Chip key={t.id} label={t.nusach} selected={t.id === prefs.tradition} onPress={() => setPref('tradition', t.id)} />
+            {NUSACHOT.map((t) => (
+              <Chip key={t.id} label={t.label} selected={t.id === prefs.nusach} onPress={() => setPref('nusach', t.id)} />
             ))}
           </View>
         </ScrollView>

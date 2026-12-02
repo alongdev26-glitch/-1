@@ -12,6 +12,14 @@ export const TRADITIONS: { id: Tradition; label: string; nusach: string; communi
   { id: 'morocco', label: 'מרוקו', nusach: 'עדות המזרח', community: 'מרוקאי' },
 ];
 
+/** Prayer rites; ids match the traditions so the siddur can use them directly. */
+export const NUSACHOT: { id: Tradition; label: string; hint: string }[] = [
+  { id: 'ashkenaz', label: 'אשכנז', hint: 'נוסח אשכנז' },
+  { id: 'sefard', label: 'ספרד', hint: 'נוסח ספרד (חסידי)' },
+  { id: 'morocco', label: 'עדות המזרח', hint: 'נוסח ספרדי ועדות המזרח' },
+  { id: 'teiman', label: 'בלדי', hint: 'נוסח תימני' },
+];
+
 export type Prefs = {
   fontSize: number;
   nikud: boolean;
@@ -19,6 +27,12 @@ export type Prefs = {
   darkMode: 'system' | 'light' | 'dark';
   city: string;
   tradition: Tradition;
+  /** Prayer rite (may differ from the community). */
+  nusach: Tradition;
+  name: string;
+  gender: 'm' | 'f' | null;
+  /** The opening questionnaire was completed. */
+  onboarded: boolean;
 };
 
 const DEFAULTS: Prefs = {
@@ -28,6 +42,10 @@ const DEFAULTS: Prefs = {
   darkMode: 'system',
   city: 'Jerusalem',
   tradition: 'ashkenaz',
+  nusach: 'ashkenaz',
+  name: '',
+  gender: null,
+  onboarded: false,
 };
 
 const KEY = 'teva.prefs.v1';

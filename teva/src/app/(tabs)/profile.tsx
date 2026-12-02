@@ -7,7 +7,7 @@ import { Button, Card, Icon, Muted, T, type IconName } from '../../components/ui
 import { WheelPicker } from '../../components/WheelPicker';
 import { useAuth } from '../../lib/auth';
 import { cityById } from '../../lib/cities';
-import { TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
+import { NUSACHOT, TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
 import { fonts, minTouch, radius } from '../../lib/theme';
 
 export default function ProfileScreen() {
@@ -24,7 +24,7 @@ export default function ProfileScreen() {
 
   const stats: [string, string | number][] = [
     ['עדה', trad.community],
-    ['נוסח', trad.nusach],
+    ['נוסח', NUSACHOT.find((n) => n.id === prefs.nusach)?.label ?? trad.nusach],
     ['קריאות', profile.readings],
     ['הקלטות', profile.recordings],
     ['לייקים שקיבלתי', profile.likesReceived],
@@ -49,7 +49,7 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
         <View style={{ flex: 1, gap: 4 }}>
-          <T style={{ fontFamily: fonts.uiBold, fontSize: 28 }} numberOfLines={2}>{profile.displayName}</T>
+          <T style={{ fontFamily: fonts.uiBold, fontSize: 28 }} numberOfLines={2}>{user ? profile.displayName : prefs.name || profile.displayName}</T>
           {!!profile.email && <Muted numberOfLines={1}>{profile.email}</Muted>}
         </View>
       </View>
@@ -108,6 +108,7 @@ export default function ProfileScreen() {
       </Card>
 
       <Card style={{ paddingVertical: 4 }}>
+        <Row icon="tune-variant" label="עריכת ההגדרות (השאלון)" onPress={() => setPref('onboarded', false)} />
         <Row icon="hand-heart" label="הקדשה ושיתוף" onPress={() => router.push('/dedication')} />
         <Row icon="waveform" label="ההקלטות שלי" onPress={() => router.push('/recordings')} />
         <Row icon="shield-check-outline" label="פרטיות, תנאים ומחיקת חשבון" onPress={() => router.push('/privacy')} />

@@ -10,6 +10,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DrawerProvider } from '../components/Drawer';
+import { Onboarding } from '../components/Onboarding';
 import { AuthProvider } from '../lib/auth';
 import { LocationProvider } from '../lib/location';
 import { PrefsProvider, usePrefs } from '../lib/prefs';
@@ -18,7 +19,7 @@ import { ReadingProvider } from '../lib/reading';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Shell() {
-  const { colors, isDark, ready } = usePrefs();
+  const { colors, isDark, ready, prefs } = usePrefs();
   const [fontsLoaded] = useFonts({
     FrankRuhlLibre_400Regular,
     FrankRuhlLibre_700Bold,
@@ -35,6 +36,14 @@ function Shell() {
   }, [loaded]);
 
   if (!loaded) return null;
+  if (!prefs.onboarded) {
+    return (
+      <>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <Onboarding />
+      </>
+    );
+  }
   return (
     <AuthProvider>
       <LocationProvider>
