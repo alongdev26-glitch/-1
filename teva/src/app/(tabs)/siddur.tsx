@@ -1,17 +1,14 @@
 import { HDate } from '@hebcal/core';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { FontSizeControl } from '../../components/FontSizeControl';
 import { usePinchZoom } from '../../lib/pinch';
 import { H1, Icon, Muted, SectionTitle, T, type IconName } from '../../components/ui';
-import { PRAYERS, prayerSections, type Prayer, type Section } from '../../data/prayers';
-import { resolveCity } from '../../lib/cities';
+import { loadPrayer, PRAYERS, SIDDUR_NAME, type LoadedPrayer, type Prayer } from '../../data/prayers';
 import { displayText } from '../../lib/hebrew';
 import { hebrewDateLong } from '../../lib/leyning';
-import { NUSACHOT, TRADITIONS, usePrefs } from '../../lib/prefs';
-import { seasonFor } from '../../lib/season';
-import { getText } from '../../lib/sefaria';
+import { NUSACHOT, usePrefs, type Tradition } from '../../lib/prefs';
 import { fonts, radius } from '../../lib/theme';
 
 export default function SiddurScreen() {
@@ -61,7 +58,7 @@ export default function SiddurScreen() {
       </ScrollView>
 
       <BottomSheet visible={!!open} onClose={() => setOpen(null)} maxHeightRatio={0.92} label={open?.title ?? ''}>
-        {open && <PrayerText prayer={open} tradition={prefs.nusach} il={resolveCity(prefs).il} />}
+        {open && <PrayerText prayer={open} nusach={prefs.nusach} />}
       </BottomSheet>
     </View>
   );
@@ -85,58 +82,81 @@ function Tile({ prayer, onPress, big }: { prayer: Prayer; onPress: () => void; b
   );
 }
 
-function PrayerText({ prayer, tradition, il }: { prayer: Prayer; tradition: typeof TRADITIONS[number]['id']; il: boolean }) {
-  const { colors: c } = usePrefs();
-  const sections = useMemo(() => prayerSections(prayer.id, tradition, seasonFor(new Date(), il)), [prayer.id, tradition, il]);
-  const nusach = NUSACHOT.find((t) => t.id === tradition)?.label;
+function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
+  const { colors: c, prefs } = usePrefs();
   const pinch = usePinchZoom();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const offsets = useRef<number[]>([]);
+  const [loaded, setLoaded] = useState<{ key: string; data: LoadedPrayer | null } | null>(null);
+  const key = `${prayer.id}|${nusach}`;
+
+  useEffect(() => {
+    let alive = true;
+    loadPrayer(prayer.id, nusach)
+      .then((data) => alive && setLoaded({ key, data }))
+      .catch(() => alive && setLoaded({ key, data: null }));
+    return () => {
+      alive = false;
+    };
+  }, [key, prayer.id, nusach]);
+
+  const current = loaded?.key === key ? loaded.data : undefined;
+  const size = Math.round(pinch.fontSize * 0.8);
+  const nusachLabel = NUSACHOT.find((t) => t.id === nusach)?.label;
+  // Table of contents: the top-level parts (before " · ") of long prayers.
+  const parts = (current?.sections ?? [])
+    .map((s, i) => ({ name: s.title.split(' · ')[0], i }))
+    .filter((x, k, arr) => x.name && (k === 0 || arr[k - 1].name !== x.name));
+
   return (
-    <ScrollView style={pinch.style} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 32 }} scrollEnabled={!pinch.pinching} {...pinch.handlers}>
+    <ScrollView ref={scroll} style={pinch.style} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 40 }} scrollEnabled={!pinch.pinching} {...pinch.handlers}>
       <T style={{ fontFamily: fonts.uiBold, fontSize: 26, textAlign: 'center' }}>{prayer.title}</T>
-      <Muted style={{ textAlign: 'center', marginBottom: 12 }}>נוסח {nusach}{prayer.daily ? ' · נוסח מקוצר ליחיד' : ''}</Muted>
+      <Muted style={{ textAlign: 'center', marginBottom: 12 }}>
+        נוסח {nusachLabel}
+        {current?.substituted ? ` · מוצג ${SIDDUR_NAME[current.source]} (נוסח בלדי מלא אינו זמין)` : ''}
+      </Muted>
       <View style={{ flexDirection: 'row', marginBottom: 6 }}>
         <FontSizeControl />
       </View>
       <Muted style={{ textAlign: 'center', fontSize: 12 }}>אפשר גם לצבוט בשתי אצבעות כדי להגדיל או להקטין</Muted>
-      {sections.map((s, i) => (
-        <SectionView key={i} section={s} fontSize={pinch.fontSize} color={c.text} gold={c.gold} />
-      ))}
-    </ScrollView>
-  );
-}
 
-function SectionView({ section, fontSize, color, gold }: { section: Section; fontSize: number; color: string; gold: string }) {
-  const { prefs, colors: c } = usePrefs();
-  const [refText, setRefText] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+      {current === undefined && <ActivityIndicator color={c.gold} style={{ marginTop: 30 }} />}
+      {current === null && <Muted style={{ textAlign: 'center', marginTop: 20 }}>לא הצלחנו לטעון את התפילה.</Muted>}
 
-  useEffect(() => {
-    if (!section.refs) return;
-    let alive = true;
-    Promise.all(section.refs.map((r) => getText(r)))
-      .then((res) => alive && setRefText(res.flatMap((r) => r.verses.map((v) => v.text)).join(' ')))
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, [section.refs]);
-
-  const body = section.text ?? refText;
-  const size = Math.round(fontSize * 0.8);
-  return (
-    <View style={{ marginTop: 14 }}>
-      {section.title && <Text style={[styles.secTitle, { color: gold }]}>{section.title}</Text>}
-      {section.note && <Text style={[styles.note, { color: c.textMuted }]}>{section.note}</Text>}
-      {body ? (
-        <Text style={{ fontFamily: fonts.text, fontSize: size, lineHeight: Math.round(size * 1.95), color, textAlign: 'justify', writingDirection: 'rtl' }}>
-          {displayText(body, prefs)}
-        </Text>
-      ) : failed ? (
-        <Muted>לא הצלחנו לטעון את הקטע. בדקו את החיבור לרשת.</Muted>
-      ) : (
-        <ActivityIndicator color={gold} />
+      {parts.length > 3 && (
+        <View style={styles.toc} accessibilityLabel="תוכן התפילה">
+          {parts.map((p) => (
+            <Pressable
+              key={p.i}
+              onPress={() => scroll.current?.scrollTo({ y: Math.max(0, (offsets.current[p.i] ?? 0) - 8), animated: true })}
+              accessibilityRole="button"
+              style={[styles.tocChip, { backgroundColor: c.goldSoft, borderColor: c.line }]}
+            >
+              <Text style={{ color: c.text, fontFamily: fonts.uiMedium, fontSize: 14 }}>{p.name}</Text>
+            </Pressable>
+          ))}
+        </View>
       )}
-    </View>
+
+      {current?.sections.map((s, i) => (
+        <View key={i} style={{ marginTop: 16 }} onLayout={(e) => (offsets.current[i] = e.nativeEvent.layout.y)}>
+          {!!s.title && <Text style={[styles.secTitle, { color: c.gold }]}>{s.title}</Text>}
+          {s.paras.map((p, k) =>
+            p.n ? (
+              <Text key={k} style={[styles.note, { color: c.textMuted }]}>{p.t}</Text>
+            ) : (
+              <Text
+                key={k}
+                style={{ fontFamily: fonts.text, fontSize: size, lineHeight: Math.round(size * 1.95), color: c.text, textAlign: 'justify', writingDirection: 'rtl', marginBottom: 6 }}
+              >
+                {displayText(p.t, prefs)}
+              </Text>
+            ),
+          )}
+        </View>
+      ))}
+      {!!current?.sections.length && <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: 24 }}>מקור הנוסח: ספריא ({SIDDUR_NAME[current.source]})</Muted>}
+    </ScrollView>
   );
 }
 
@@ -154,5 +174,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10,
   },
   secTitle: { fontFamily: fonts.uiBold, fontSize: 16, marginBottom: 4, textAlign: 'right' },
-  note: { fontFamily: fonts.ui, fontSize: 13, marginBottom: 4, textAlign: 'right' },
+  note: { fontFamily: fonts.ui, fontSize: 14, lineHeight: 21, marginBottom: 6, textAlign: 'right' },
+  toc: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  tocChip: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
 });
