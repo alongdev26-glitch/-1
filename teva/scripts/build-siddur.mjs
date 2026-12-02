@@ -31,7 +31,7 @@ const MAP = {
       chanukah: ['Festivals / Chanukah'],
     },
     exclude: {
-      shacharit: ['Torah Study', 'Tallit', 'Tefillin', 'Adon Olam', 'Yigdal', 'Akedah', 'Sovereignty of Heaven', 'Korbanot', 'Avinu Malkenu', 'Torah Reading', 'Barchi Nafshi', 'Korbanot (Israel)', 'Post Service'],
+      shacharit: ['Torah Study', 'Tallit', 'Adon Olam', 'Yigdal', 'Akedah', 'Sovereignty of Heaven', 'Korbanot', 'Avinu Malkenu', 'Torah Reading', 'Barchi Nafshi', 'Korbanot (Israel)', 'Post Service'],
       mincha: ['Avinu Malkenu'],
     },
   },
@@ -53,7 +53,7 @@ const MAP = {
       chanukah: ['Chanukah / Menorah Lighting'],
     },
     exclude: {
-      shacharit: ['Tallit', 'Tefilin', 'Upon Entering Synagogue', 'Korbanot', "B'raita d'Rabi Yishmael", 'Avinu Malkeinu', 'For Monday & Thursday', 'Torah Reading', 'Barchi Nafshi'],
+      shacharit: ['Tallit', 'Upon Entering Synagogue', 'Korbanot', "B'raita d'Rabi Yishmael", 'Avinu Malkeinu', 'For Monday & Thursday', 'Torah Reading', 'Barchi Nafshi'],
       mincha: ['Korbanot', 'Torah Reading for Fast Day', 'Avinu Malkeinu'],
     },
   },
@@ -75,7 +75,7 @@ const MAP = {
       chanukah: ['Hanukkah / Menorah Lighting'],
     },
     exclude: {
-      shacharit: ['Petichat Eliyahu', 'Order of Talit', 'Order of Tefillin', 'Incense Offering', 'Torah Reading'],
+      shacharit: ['Petichat Eliyahu', 'Order of Talit', 'Incense Offering', 'Torah Reading'],
       mincha: ['Offerings'],
     },
   },
