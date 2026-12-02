@@ -6,7 +6,7 @@ import { FontSizeControl } from '../../components/FontSizeControl';
 import { usePinchZoom } from '../../lib/pinch';
 import { H1, Icon, Muted, SectionTitle, T, type IconName } from '../../components/ui';
 import { PRAYERS, prayerSections, type Prayer, type Section } from '../../data/prayers';
-import { cityById } from '../../lib/cities';
+import { resolveCity } from '../../lib/cities';
 import { displayText } from '../../lib/hebrew';
 import { hebrewDateLong } from '../../lib/leyning';
 import { NUSACHOT, TRADITIONS, usePrefs } from '../../lib/prefs';
@@ -61,7 +61,7 @@ export default function SiddurScreen() {
       </ScrollView>
 
       <BottomSheet visible={!!open} onClose={() => setOpen(null)} maxHeightRatio={0.92} label={open?.title ?? ''}>
-        {open && <PrayerText prayer={open} tradition={prefs.nusach} il={cityById(prefs.city).il} />}
+        {open && <PrayerText prayer={open} tradition={prefs.nusach} il={resolveCity(prefs).il} />}
       </BottomSheet>
     </View>
   );

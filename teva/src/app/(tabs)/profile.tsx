@@ -6,7 +6,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Button, Card, Icon, Muted, T, type IconName } from '../../components/ui';
 import { WheelPicker } from '../../components/WheelPicker';
 import { useAuth } from '../../lib/auth';
-import { cityById } from '../../lib/cities';
+import { resolveCity } from '../../lib/cities';
 import { NUSACHOT, TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
 import { fonts, minTouch, radius } from '../../lib/theme';
 
@@ -30,7 +30,7 @@ export default function ProfileScreen() {
     ['לייקים שקיבלתי', profile.likesReceived],
     ['עוקבים', profile.followers],
     ['במעקב', profile.following],
-    ['מיקום', profile.location ?? cityById(prefs.city).label],
+    ['מיקום', profile.location ?? resolveCity(prefs).label],
   ];
 
   return (

@@ -6,7 +6,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { autoSync, type SyncResult } from '../lib/audioAnalysis';
-import { cityById } from '../lib/cities';
+import { resolveCity } from '../lib/cities';
 import { sefariaRef } from '../lib/hebrew';
 import { parashaByName, PARASHIYOT, portionRefHe, type Portion, type Reading } from '../lib/leyning';
 import { usePrefs } from '../lib/prefs';
@@ -36,7 +36,7 @@ const STEPS: { id: Step; label: string }[] = [
 export function RecordFlow({ userName, onDone }: { userName: string; onDone: () => void }) {
   const r = useReading();
   const { prefs, colors: c } = usePrefs();
-  const il = cityById(prefs.city).il;
+  const il = resolveCity(prefs).il;
 
   // Nothing is chosen in advance: the reader picks the parasha, then the aliyah.
   const [parasha, setParasha] = useState<string | null>(null);

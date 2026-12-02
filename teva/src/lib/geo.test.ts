@@ -23,3 +23,15 @@ test('turn advice', () => {
   assert.deepEqual(turnAdvice(100, 97), { kind: 'aligned' });
   assert.equal(norm180(270), -90);
 });
+
+test('tilt-compensated heading', async () => {
+  const { headingFromEuler, declination } = await import('./geo.ts');
+  // flat on a table: top edge heading = 360 - alpha
+  assert.equal(Math.round(headingFromEuler(90, 0, 0)), 270);
+  // held upright (beta 90) facing north: alpha 0
+  assert.equal(Math.round(headingFromEuler(0, 90, 0)) % 360, 0);
+  // held upright facing east: alpha 270 (alpha grows counter-clockwise)
+  assert.equal(Math.round(headingFromEuler(270, 90, 0)), 90);
+  assert.ok(declination(31.77, 35.23) > 4 && declination(31.77, 35.23) < 6);
+  assert.equal(declination(40.7, -74), 0);
+});

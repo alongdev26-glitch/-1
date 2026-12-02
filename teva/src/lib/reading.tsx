@@ -1,6 +1,6 @@
 import { HDate } from '@hebcal/core';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CITIES } from './cities';
+import { resolveCity } from './cities';
 import { formatRefHe, sefariaRef, tokenize } from './hebrew';
 import {
   currentMoed, hebrewDateLong, HEBREW_DAYS, moedReading, PARASHIYOT, parashaByName, portionRefHe, upcomingShabbatot,
@@ -53,7 +53,7 @@ const ReadingContext = createContext<Ctx | null>(null);
 
 export function ReadingProvider({ children }: { children: ReactNode }) {
   const { prefs } = usePrefs();
-  const il = CITIES.find((c) => c.id === prefs.city)?.il ?? true;
+  const il = resolveCity(prefs).il;
   const today = useMemo(() => new HDate(), []);
 
   const shabbatot = useMemo(() => upcomingShabbatot(new Date(), 12, il), [il]);

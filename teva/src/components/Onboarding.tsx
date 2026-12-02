@@ -1,9 +1,8 @@
-import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CITIES, cityById } from '../lib/cities';
-import { haversineKm } from '../lib/geo';
+import { resolveCity } from '../lib/cities';
+import { syncGps } from '../lib/gpsSync';
 import { NUSACHOT, TRADITIONS, usePrefs, type Tradition } from '../lib/prefs';
 import { fonts, minTouch, radius } from '../lib/theme';
 import { Candle } from './Candle';
@@ -46,19 +45,13 @@ export function Onboarding() {
   const next = () => go(ORDER[Math.min(idx + 1, ORDER.length - 1)]);
   const back = () => go(ORDER[Math.max(idx - 1, 0)]);
 
-  const useMyLocation = async () => {
+  const syncLocation = async () => {
     setLocating(true);
     setLocError(null);
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') throw new Error('denied');
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const nearest = [...CITIES].sort(
-        (a, b) => haversineKm(pos.coords.latitude, pos.coords.longitude, a.lat, a.lon) - haversineKm(pos.coords.latitude, pos.coords.longitude, b.lat, b.lon),
-      )[0];
-      setPref('city', nearest.id);
+      await syncGps(setPref);
     } catch {
-      setLocError('לא הצלחנו לאתר מיקום. אפשר לבחור עיר מהרשימה.');
+      setLocError('לא הצלחנו לקבל מיקום. אשרו הרשאת מיקום והפעילו GPS, ונסו שוב.');
     } finally {
       setLocating(false);
     }
@@ -151,26 +144,30 @@ export function Onboarding() {
           )}
 
           {step === 'place' && (
-            <View style={{ gap: 14 }}>
-              <Title icon="map-marker-outline">{you('איפה אתה גר?', 'איפה את גרה?')}</Title>
-              <Muted>לזמני היום, לחגים (ארץ ישראל או חו״ל) ולכיוון לכותל.</Muted>
-              <Button title={locating ? 'מאתרים…' : 'השתמשו במיקום שלי'} icon="crosshairs-gps" variant="ghost" onPress={useMyLocation} disabled={locating} />
-              {locating && <ActivityIndicator color={c.gold} />}
-              {locError && <Muted style={{ color: c.danger }}>{locError}</Muted>}
-              <View style={styles.cities}>
-                {CITIES.map((ct) => (
-                  <Pressable
-                    key={ct.id}
-                    onPress={() => setPref('city', ct.id)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: prefs.city === ct.id }}
-                    style={[styles.city, { backgroundColor: prefs.city === ct.id ? c.active : c.card, borderColor: prefs.city === ct.id ? c.active : c.line }]}
-                  >
-                    <Text style={{ color: prefs.city === ct.id ? '#FFFFFF' : c.text, fontFamily: fonts.uiBold, fontSize: 16 }}>{ct.label}</Text>
-                    <Text style={{ color: prefs.city === ct.id ? '#F2E8D2' : c.textMuted, fontFamily: fonts.ui, fontSize: 11 }}>{ct.il ? 'ארץ ישראל' : 'חו״ל'}</Text>
-                  </Pressable>
-                ))}
-              </View>
+            <View style={{ gap: 16 }}>
+              <Title icon="map-marker-outline">{you('איפה אתה נמצא?', 'איפה את נמצאת?')}</Title>
+              <Muted>המיקום המדויק משמש לזמני היום, לחגים (ארץ ישראל או חו״ל) ולכיוון לכותל.</Muted>
+              <Pressable
+                onPress={syncLocation}
+                disabled={locating}
+                accessibilityRole="button"
+                accessibilityLabel="סנכרון עם GPS"
+                style={({ pressed }) => [styles.gps, { backgroundColor: prefs.city === 'gps' ? c.goldSoft : c.card, borderColor: prefs.city === 'gps' ? c.gold : c.line, opacity: pressed ? 0.8 : 1 }]}
+              >
+                <View style={[styles.gpsIcon, { backgroundColor: c.gold }]}>
+                  {locating ? <ActivityIndicator color="#FFFFFF" /> : <Icon name={prefs.city === 'gps' ? 'check-bold' : 'crosshairs-gps'} size={34} color="#FFFFFF" />}
+                </View>
+                <Text style={{ color: c.text, fontFamily: fonts.uiBold, fontSize: 22 }}>
+                  {locating ? 'מאתרים…' : prefs.city === 'gps' ? 'המיקום סונכרן' : 'סנכרון עם GPS'}
+                </Text>
+                {prefs.city === 'gps' && prefs.gps && (
+                  <Muted style={{ textAlign: 'center' }}>
+                    {prefs.gps.label} · {prefs.gps.il ? 'ארץ ישראל' : 'חו״ל'}
+                  </Muted>
+                )}
+              </Pressable>
+              {locError && <Muted style={{ color: c.danger, textAlign: 'center' }}>{locError}</Muted>}
+              {prefs.city !== 'gps' && <Muted style={{ textAlign: 'center', fontSize: 13 }}>אפשר להמשיך גם בלי, ולסנכרן אחר כך מהלוח או מהמצפן.</Muted>}
             </View>
           )}
 
@@ -204,7 +201,7 @@ export function Onboarding() {
               <View style={[styles.summary, { backgroundColor: c.card, borderColor: c.line }]}>
                 <Row label="עדה" value={TRADITIONS.find((t) => t.id === prefs.tradition)?.community ?? ''} />
                 <Row label="נוסח" value={NUSACHOT.find((n) => n.id === prefs.nusach)?.label ?? ''} />
-                <Row label="מיקום" value={cityById(prefs.city).label} last />
+                <Row label="מיקום" value={resolveCity(prefs).label} last />
               </View>
               <Muted style={{ textAlign: 'center' }}>אפשר לשנות הכול מאוחר יותר במסך הפרופיל.</Muted>
             </View>
@@ -295,8 +292,8 @@ const styles = StyleSheet.create({
   titleIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 62, borderWidth: 1, borderRadius: radius.card, paddingHorizontal: 20, fontFamily: fonts.ui, fontSize: 20, textAlign: 'right', writingDirection: 'rtl' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 66, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 10 },
-  cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  city: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', minHeight: minTouch },
+  gps: { alignItems: 'center', gap: 10, borderWidth: 2, borderRadius: radius.card + 4, paddingVertical: 28, paddingHorizontal: 16 },
+  gpsIcon: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
   preview: { borderWidth: 1, borderRadius: radius.card, padding: 18, minHeight: 110, justifyContent: 'center' },
   summary: { alignSelf: 'stretch', borderWidth: 1, borderRadius: radius.card, paddingHorizontal: 18, paddingVertical: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 52 },

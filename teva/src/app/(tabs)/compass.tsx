@@ -6,13 +6,14 @@ import { CompassDial } from '../../components/CompassDial';
 import { Button, Chip, H1, Icon, Muted, T } from '../../components/ui';
 import { CITIES } from '../../lib/cities';
 import { useLocation } from '../../lib/location';
-import { greatCircleBearing, haversineKm, KOTEL, norm360, turnAdvice } from '../../lib/geo';
+import { declination, greatCircleBearing, haversineKm, headingFromEuler, KOTEL, norm360, turnAdvice } from '../../lib/geo';
 import { usePrefs } from '../../lib/prefs';
 import { fonts } from '../../lib/theme';
 
 type Place = { lat: number; lon: number; place: string };
 
 /** Browser compass: iOS gives webkitCompassHeading, others an absolute alpha (counter-clockwise). */
+/** Browser heading in degrees from MAGNETIC north (tilt-compensated), or null when not absolute. */
 function headingFromOrientation(e: DeviceOrientationEvent): number | null {
   const ios = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
   // The sensor reports the top of the device; correct for a rotated screen.
@@ -20,7 +21,7 @@ function headingFromOrientation(e: DeviceOrientationEvent): number | null {
     (typeof screen !== 'undefined' && screen.orientation?.angle) ||
     (typeof window !== 'undefined' ? Number((window as unknown as { orientation?: number }).orientation) || 0 : 0);
   if (typeof ios === 'number') return norm360(ios + screenAngle);
-  if (e.absolute && typeof e.alpha === 'number') return norm360(360 - e.alpha + screenAngle);
+  if (e.absolute && typeof e.alpha === 'number') return norm360(headingFromEuler(e.alpha, e.beta ?? 0, e.gamma ?? 0) + screenAngle);
   return null;
 }
 
@@ -32,6 +33,8 @@ export default function CompassScreen() {
   const state = manual ? ({ kind: 'ready', ...manual } as const) : location;
   const place = manual?.place;
   const [heading, setHeading] = useState<number | null>(null);
+  // Browser and magHeading values are from magnetic north; the Kotel bearing is from true north.
+  const [magnetic, setMagnetic] = useState(false);
   const smooth = useRef<number | null>(null);
   const [cityPicker, setCityPicker] = useState(false);
   const [tips, setTips] = useState(false);
@@ -60,7 +63,10 @@ export default function CompassScreen() {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onOrient = (e: Event) => {
       const h = headingFromOrientation(e as DeviceOrientationEvent);
-      if (h !== null) feedHeading(h);
+      if (h !== null) {
+        setMagnetic(true);
+        feedHeading(h);
+      }
     };
     window.addEventListener('deviceorientationabsolute', onOrient);
     window.addEventListener('deviceorientation', onOrient);
@@ -93,7 +99,10 @@ export default function CompassScreen() {
     if (!granted || Platform.OS === 'web') return;
     let sub: Location.LocationSubscription | undefined;
     let alive = true;
-    Location.watchHeadingAsync((h) => feedHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading))
+    Location.watchHeadingAsync((h) => {
+      setMagnetic(!(h.trueHeading >= 0));
+      feedHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading);
+    })
       .then((s) => (alive ? (sub = s) : s.remove()))
       .catch(() => {});
     return () => {
@@ -124,7 +133,7 @@ export default function CompassScreen() {
 
   const bearing = greatCircleBearing(state.lat, state.lon, KOTEL.lat, KOTEL.lon);
   const distance = haversineKm(state.lat, state.lon, KOTEL.lat, KOTEL.lon);
-  const h = heading ?? 0;
+  const h = norm360((heading ?? 0) + (heading !== null && magnetic ? declination(state.lat, state.lon) : 0));
   const advice = heading === null ? null : turnAdvice(bearing, h);
   const rel = norm360(bearing - h); // angle of the Kotel relative to the top of the phone
   const aligned = advice?.kind === 'aligned';

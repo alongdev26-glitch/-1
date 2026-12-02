@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DvarTorah } from '../components/DvarTorah';
 import { ScreenFrame } from '../components/ScreenFrame';
 import { Button, Card, Icon, Muted, SectionTitle, T } from '../components/ui';
-import { cityById } from '../lib/cities';
+import { resolveCity } from '../lib/cities';
 import { hebrewDateLong, parashaReading, portionRefHe, upcomingShabbatot } from '../lib/leyning';
 import { usePrefs } from '../lib/prefs';
 import { useReading } from '../lib/reading';
@@ -15,7 +15,7 @@ import { fonts, radius } from '../lib/theme';
 export default function ParashaScreen() {
   const { colors: c, prefs } = usePrefs();
   const r = useReading();
-  const city = cityById(prefs.city);
+  const city = resolveCity(prefs);
   const shabbatot = useMemo(() => upcomingShabbatot(new Date(), 6, city.il), [city.il]);
   const [idx, setIdx] = useState(0);
   const s = shabbatot[idx];

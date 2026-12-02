@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Card, Chip, Icon, IconButton, Muted, SectionTitle, T } from '../../components/ui';
-import { CITIES, cityById } from '../../lib/cities';
+import { CITIES, resolveCity } from '../../lib/cities';
+import { syncGps } from '../../lib/gpsSync';
 import { gematria } from '../../lib/hebrew';
 import { hebrewDateLong, hebrewMonthName, upcomingShabbatot } from '../../lib/leyning';
 import { NUSACHOT, usePrefs } from '../../lib/prefs';
@@ -26,11 +27,12 @@ function shortLabel(e: Event): string {
 
 export default function CalendarScreen() {
   const { colors: c, prefs, setPref } = usePrefs();
-  const city = cityById(prefs.city);
+  const city = resolveCity(prefs);
   const today = useMemo(() => new Date(), []);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState<Date>(today);
   const [settings, setSettings] = useState(false);
+  const [gpsBusy, setGpsBusy] = useState(false);
 
   const location = useMemo(
     () => new Location(city.lat, city.lon, city.il, city.tz, city.label, city.il ? 'IL' : undefined, undefined, city.elevation ?? 0),
@@ -207,6 +209,14 @@ export default function CalendarScreen() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 20 }}>עיר</T>
           <View style={styles.chips}>
+            <Chip
+              label={gpsBusy ? 'מאתרים…' : prefs.city === 'gps' && prefs.gps ? `GPS · ${prefs.gps.label}` : 'סנכרון עם GPS'}
+              selected={prefs.city === 'gps'}
+              onPress={() => {
+                setGpsBusy(true);
+                syncGps(setPref).catch(() => {}).finally(() => setGpsBusy(false));
+              }}
+            />
             {CITIES.map((ct) => (
               <Chip key={ct.id} label={ct.label} selected={ct.id === prefs.city} onPress={() => setPref('city', ct.id)} />
             ))}

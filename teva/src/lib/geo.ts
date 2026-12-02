@@ -46,3 +46,36 @@ export function turnAdvice(bearing: number, heading: number, tolerance = 5): Tur
   if (Math.abs(delta) <= tolerance) return { kind: 'aligned' };
   return delta < 0 ? { kind: 'left', degrees: Math.round(-delta) } : { kind: 'right', degrees: Math.round(delta) };
 }
+
+/**
+ * Compass heading (degrees from magnetic north) from a browser's absolute device orientation, with
+ * tilt compensation: lying flat, it is the direction of the top edge; held upright, the direction
+ * the back of the phone faces (where the person is looking). Formula from the W3C
+ * DeviceOrientation spec's compass example, blended to the flat case where it degenerates.
+ */
+export function headingFromEuler(alpha: number, beta: number, gamma: number): number {
+  const flat = norm360(360 - alpha);
+  if (Math.abs(beta) < 35 && Math.abs(gamma) < 35) return flat;
+  const r = Math.PI / 180;
+  const cY = Math.cos(gamma * r);
+  const cZ = Math.cos(alpha * r);
+  const sX = Math.sin(beta * r);
+  const sY = Math.sin(gamma * r);
+  const sZ = Math.sin(alpha * r);
+  const Vx = -cZ * sY - sZ * sX * cY;
+  const Vy = -sZ * sY + cZ * sX * cY;
+  if (Math.abs(Vx) < 1e-6 && Math.abs(Vy) < 1e-6) return flat;
+  let h = Math.atan(Vx / Vy);
+  if (Vy < 0) h += Math.PI;
+  else if (Vx < 0) h += 2 * Math.PI;
+  return norm360(toDeg(h));
+}
+
+/**
+ * Magnetic declination (true north minus magnetic north), approximate. Over Israel it is about
+ * 4.5°–5.5° east (2025–2027); elsewhere 0 is used, as without a world magnetic model we can't do better.
+ */
+export function declination(lat: number, lon: number): number {
+  const israelish = lat > 29 && lat < 34 && lon > 34 && lon < 36.5;
+  return israelish ? 4.5 + (lat - 29.5) * 0.25 : 0;
+}

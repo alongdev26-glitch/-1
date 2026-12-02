@@ -15,3 +15,32 @@ export const CITIES: City[] = [
 ];
 
 export const cityById = (id: string) => CITIES.find((c) => c.id === id) ?? CITIES[0];
+
+export type GpsPlace = { lat: number; lon: number; il: boolean; label: string };
+
+/** Rough test for the Land of Israel (for holidays and the reading cycle). */
+export function inIsrael(lat: number, lon: number): boolean {
+  return lat > 29.45 && lat < 33.35 && lon > 34.2 && lon < 35.95;
+}
+
+/** Name for a GPS fix: "המיקום שלי · ליד אילת" when a known city is within 30 km. */
+export function gpsLabel(lat: number, lon: number): string {
+  const R = 6371;
+  const d = (c: City) => {
+    const dLat = ((c.lat - lat) * Math.PI) / 180;
+    const dLon = ((c.lon - lon) * Math.PI) / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat * Math.PI) / 180) * Math.cos((c.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  };
+  const near = [...CITIES].sort((a, b) => d(a) - d(b))[0];
+  return near && d(near) < 30 ? `ליד ${near.label}` : 'המיקום שלי';
+}
+
+/** The place the app uses: the saved GPS fix when the user synced it, otherwise a city from the list. */
+export function resolveCity(p: { city: string; gps: GpsPlace | null }): City {
+  if (p.city === 'gps' && p.gps) {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || (p.gps.il ? 'Asia/Jerusalem' : 'UTC');
+    return { id: 'gps', label: p.gps.label, lat: p.gps.lat, lon: p.gps.lon, tz: p.gps.il ? 'Asia/Jerusalem' : tz, il: p.gps.il };
+  }
+  return cityById(p.city);
+}

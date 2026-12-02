@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
+import type { GpsPlace } from './cities';
 import { dark, light, type Palette } from './theme';
 
 export type Tradition = 'ashkenaz' | 'sefard' | 'teiman' | 'morocco';
@@ -25,7 +26,9 @@ export type Prefs = {
   nikud: boolean;
   taamim: boolean;
   darkMode: 'system' | 'light' | 'dark';
+  /** A city id from the list, or 'gps' to use the saved GPS fix. */
   city: string;
+  gps: GpsPlace | null;
   tradition: Tradition;
   /** Prayer rite (may differ from the community). */
   nusach: Tradition;
@@ -41,6 +44,7 @@ const DEFAULTS: Prefs = {
   taamim: true,
   darkMode: 'system',
   city: 'Jerusalem',
+  gps: null,
   tradition: 'ashkenaz',
   nusach: 'ashkenaz',
   name: '',

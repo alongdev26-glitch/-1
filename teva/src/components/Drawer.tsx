@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../lib/auth';
-import { cityById } from '../lib/cities';
+import { resolveCity } from '../lib/cities';
 import { upcomingShabbatot } from '../lib/leyning';
 import { usePrefs } from '../lib/prefs';
 import { IS_RTL } from '../lib/rtl';
@@ -52,7 +52,7 @@ function DrawerPanel({ visible, onClose }: { visible: boolean; onClose: () => vo
     else x.setValue(hidden);
   }, [visible, hidden, x]);
 
-  const nextShabbat = useMemo(() => upcomingShabbatot(new Date(), 1, cityById(prefs.city).il)[0], [prefs.city]);
+  const nextShabbat = useMemo(() => upcomingShabbatot(new Date(), 1, resolveCity(prefs).il)[0], [prefs]);
 
   const go = (href: Href) => {
     onClose();
