@@ -7,6 +7,7 @@ import { NUSACHOT, TRADITIONS, usePrefs, type Tradition } from '../lib/prefs';
 import { fonts, minTouch, radius } from '../lib/theme';
 import { Candle } from './Candle';
 import { FontSizeControl } from './FontSizeControl';
+import { GpsSyncOverlay } from './GpsSyncOverlay';
 import { Button, Icon, Muted, T, type IconName } from './ui';
 
 type Step = 'welcome' | 'name' | 'community' | 'nusach' | 'place' | 'display' | 'done';
@@ -209,6 +210,7 @@ export function Onboarding() {
         </ScrollView>
       </Animated.View>
 
+      <GpsSyncOverlay visible={locating} />
       <View style={styles.footer}>
         {step === 'welcome' && <Button title="בואו נתחיל" icon="arrow-left" variant="gold" onPress={next} style={styles.cta} />}
         {step === 'name' && (

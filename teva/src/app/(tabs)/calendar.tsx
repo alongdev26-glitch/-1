@@ -6,6 +6,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Card, Chip, Icon, IconButton, Muted, SectionTitle, T } from '../../components/ui';
 import { CITIES, resolveCity } from '../../lib/cities';
 import { syncGps } from '../../lib/gpsSync';
+import { GpsSyncOverlay } from '../../components/GpsSyncOverlay';
 import { gematria } from '../../lib/hebrew';
 import { hebrewDateLong, hebrewMonthName, upcomingShabbatot } from '../../lib/leyning';
 import { NUSACHOT, usePrefs } from '../../lib/prefs';
@@ -205,6 +206,7 @@ export default function CalendarScreen() {
         ))}
       </Card>
 
+      <GpsSyncOverlay visible={gpsBusy} />
       <BottomSheet visible={settings} onClose={() => setSettings(false)} label="הגדרות הלוח">
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 20 }}>עיר</T>

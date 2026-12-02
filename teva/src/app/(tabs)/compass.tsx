@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { CompassDial } from '../../components/CompassDial';
+import { DistanceCard } from '../../components/DistanceCard';
 import { Button, Chip, H1, Icon, Muted, T } from '../../components/ui';
 import { CITIES } from '../../lib/cities';
 import { useLocation } from '../../lib/location';
@@ -158,9 +159,7 @@ export default function CompassScreen() {
           {place ? `לפי ${place}` : 'לפי המיקום שלכם'} · שינוי
         </Text>
       </Pressable>
-      <Muted style={{ textAlign: 'center', fontSize: 16 }}>
-        מרחק משוער: {distance < 1 ? `${Math.round(distance * 1000)} מ׳` : `${Math.round(distance).toLocaleString('he-IL')} ק״מ`} · כיוון {Math.round(bearing)}°
-      </Muted>
+      <DistanceCard lat={state.lat} lon={state.lon} straightKm={distance} bearing={bearing} />
 
       {!place && state.kind === 'ready' && 'accuracy' in state && (
         <View style={{ alignItems: 'center', gap: 6 }}>

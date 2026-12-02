@@ -7,6 +7,7 @@ import type { Prefs } from './prefs';
  * Throws when permission is refused or no fix arrives.
  */
 export async function syncGps(setPref: <K extends keyof Prefs>(k: K, v: Prefs[K]) => void): Promise<GpsPlace> {
+  const began = Date.now();
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') throw new Error('denied');
   const pos = await Promise.race([
@@ -15,6 +16,7 @@ export async function syncGps(setPref: <K extends keyof Prefs>(k: K, v: Prefs[K]
   ]);
   const { latitude: lat, longitude: lon } = pos.coords;
   const place: GpsPlace = { lat, lon, il: inIsrael(lat, lon), label: gpsLabel(lat, lon) };
+  await new Promise((ok) => setTimeout(ok, Math.max(0, 2200 - (Date.now() - began))));
   setPref('gps', place);
   setPref('city', 'gps');
   return place;
