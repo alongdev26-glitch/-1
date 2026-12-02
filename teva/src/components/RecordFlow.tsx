@@ -38,13 +38,14 @@ export function RecordFlow({ userName, onDone }: { userName: string; onDone: () 
   const { prefs, colors: c } = usePrefs();
   const il = cityById(prefs.city).il;
 
-  const [parasha, setParasha] = useState<string>(r.bookMode === 'parasha' ? r.parasha : CURRENT);
+  // Nothing is chosen in advance: the reader picks the parasha, then the aliyah.
+  const [parasha, setParasha] = useState<string | null>(null);
   const reading: Reading | null = useMemo(
-    () => (parasha === CURRENT ? r.reading : parashaByName(parasha, new Date(), il)),
+    () => (parasha === null ? null : parasha === CURRENT ? r.reading : parashaByName(parasha, new Date(), il)),
     [parasha, r.reading, il],
   );
-  const [aliyah, setAliyah] = useState<string>(r.portion?.key ?? '1');
-  const portion: Portion | null = reading?.portions.find((p) => p.key === aliyah) ?? reading?.portions[0] ?? null;
+  const [aliyah, setAliyah] = useState<string | null>(null);
+  const portion: Portion | null = reading?.portions.find((p) => p.key === aliyah) ?? null;
   const title = reading ? `${reading.title} · ${portion?.label ?? ''}` : '';
 
   const [step, setStep] = useState<Step>('parasha');
@@ -99,9 +100,20 @@ export function RecordFlow({ userName, onDone }: { userName: string; onDone: () 
         <ScrollView contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 40 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 26 }}>איזו קריאה תקליטו?</T>
           <Card style={{ flexDirection: 'row', paddingVertical: 14 }}>
-            <Choice caption="פרשה" value={parashaItems.find((i) => i.id === parasha)?.label ?? ''} onPress={() => (setDraft(parasha), setSheet('parasha'))} />
+            <Choice
+              caption="פרשה"
+              value={parashaItems.find((i) => i.id === parasha)?.label ?? 'בחרו פרשה'}
+              empty={parasha === null}
+              onPress={() => (setDraft(parasha ?? parashaItems[0].id), setSheet('parasha'))}
+            />
             <View style={{ width: 1, backgroundColor: c.line }} />
-            <Choice caption="עלייה" value={portion?.label ?? ''} onPress={() => (setDraft(portion?.key ?? ''), setSheet('aliyah'))} />
+            <Choice
+              caption="עלייה"
+              value={portion?.label ?? 'בחרו עלייה'}
+              empty={!portion}
+              disabled={!reading}
+              onPress={() => (setDraft(portion?.key ?? aliyahItems[0]?.id ?? ''), setSheet('aliyah'))}
+            />
           </Card>
           {portion && <Muted style={{ textAlign: 'center' }}>{portionRefHe(portion)}</Muted>}
           {error && <T style={{ color: c.danger, textAlign: 'center' }}>{error}</T>}
@@ -146,7 +158,7 @@ export function RecordFlow({ userName, onDone }: { userName: string; onDone: () 
             onPress={() => {
               if (sheet === 'parasha') {
                 setParasha(draft);
-                setAliyah('1');
+                setAliyah(null);
               } else setAliyah(draft);
               setSheet(null);
             }}
@@ -158,12 +170,23 @@ export function RecordFlow({ userName, onDone }: { userName: string; onDone: () 
   );
 }
 
-function Choice({ caption, value, onPress }: { caption: string; value: string; onPress: () => void }) {
+function Choice({
+  caption, value, onPress, empty, disabled,
+}: { caption: string; value: string; onPress: () => void; empty?: boolean; disabled?: boolean }) {
   const c = usePrefs().colors;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${caption}: ${value}`} style={styles.choice}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={`${caption}: ${value}`}
+      accessibilityState={{ disabled }}
+      style={[styles.choice, { opacity: disabled ? 0.4 : 1 }]}
+    >
       <Text style={{ color: c.textMuted, fontFamily: fonts.ui, fontSize: 13 }}>{caption}</Text>
-      <Text style={{ color: c.text, fontFamily: fonts.uiBold, fontSize: 20 }} numberOfLines={1}>{value}</Text>
+      <Text style={{ color: empty ? c.gold : c.text, fontFamily: empty ? fonts.uiMedium : fonts.uiBold, fontSize: empty ? 17 : 20 }} numberOfLines={1}>
+        {value}
+      </Text>
     </Pressable>
   );
 }
