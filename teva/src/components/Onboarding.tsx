@@ -118,7 +118,7 @@ export function Onboarding() {
           {step === 'community' && (
             <View style={{ gap: 12 }}>
               <Title icon="account-group-outline">{you('לאיזו עדה אתה שייך?', 'לאיזו עדה את שייכת?')}</Title>
-              <Muted>לפי העדה נבחרות ההקלטות ומסורת הקריאה.</Muted>
+              <Muted>לפי העדה נקבעת מסורת הקריאה בתורה.</Muted>
               {TRADITIONS.map((t) => (
                 <Option
                   key={t.id}

@@ -38,7 +38,6 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-audio",
       "expo-web-browser",
       "expo-splash-screen",
       [

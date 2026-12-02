@@ -1,20 +1,17 @@
 import { useFocusEffect } from 'expo-router';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
 import { FontSizeControl } from '../../components/FontSizeControl';
 import { usePinchZoom } from '../../lib/pinch';
-import { Player } from '../../components/Player';
 import { ScriptureText } from '../../components/ScriptureText';
 import { Button, Card, Icon, Muted, T } from '../../components/ui';
 import { WheelPicker } from '../../components/WheelPicker';
 import { BOOK_OPTIONS, MOADIM, PARASHIYOT, parashiyotOf, type BookId, type TorahBook } from '../../lib/leyning';
 import { TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
 import { useReading } from '../../lib/reading';
-import { DEFAULT_DEDICATION, listRecordings, loadDedication, type Dedication, type Recording } from '../../lib/store';
-import { wordAt } from '../../lib/timing';
+import { DEFAULT_DEDICATION, loadDedication, type Dedication } from '../../lib/store';
 import { fonts } from '../../lib/theme';
 
 type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
@@ -36,37 +33,10 @@ export default function ReadingScreen() {
   const [dedication, setDedication] = useState<Dedication>(DEFAULT_DEDICATION);
 
 
-  // Recordings of this aliyah (shown only when there is one), refreshed when the screen is focused.
-  const [focusTick, setFocusTick] = useState(0);
   useFocusEffect(
     useCallback(() => {
       loadDedication().then(setDedication);
-      setFocusTick((t) => t + 1);
     }, []),
-  );
-  const recKey = `${r.portionRef}|${r.tradition}|${focusTick}`;
-  const [recs, setRecs] = useState<{ key: string; list: Recording[] } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    if (!r.portionRef) return;
-    listRecordings({ ref: r.portionRef, tradition: r.tradition }).then((list) => {
-      if (alive) setRecs({ key: recKey, list });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [recKey, r.portionRef, r.tradition]);
-  const recording = recs?.key === recKey ? recs.list[0] ?? null : null;
-
-  const player = useAudioPlayer(null, { updateInterval: 100 });
-  const status = useAudioPlayerStatus(player);
-  useEffect(() => {
-    player.pause();
-    if (recording) player.replace({ uri: recording.audioUrl });
-  }, [recording, player]);
-  const activeIndex = useMemo(
-    () => (recording && (status.playing || status.currentTime > 0) ? wordAt(recording.wordTimings, status.currentTime) : -1),
-    [recording, status.playing, status.currentTime],
   );
 
 
@@ -115,7 +85,7 @@ export default function ReadingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView style={pinch.style} contentContainerStyle={styles.content} stickyHeaderIndices={[recording ? 2 : 1]} scrollEnabled={!pinch.pinching} {...pinch.handlers}>
+      <ScrollView style={pinch.style} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} scrollEnabled={!pinch.pinching} {...pinch.handlers}>
         {/* 0: selection card */}
         <Card style={{ paddingHorizontal: 8, paddingVertical: 14 }}>
           <View style={styles.columns}>
@@ -132,20 +102,6 @@ export default function ReadingScreen() {
             לחיצה על הטקסט {prefs.taamim ? 'מסתירה' : 'מציגה'} את הטעמים
           </Muted>
         </Card>
-
-        {/* only when this aliyah has a recording */}
-        {recording && (
-          <Player
-            title="השמעת הקלטה"
-            subtitle={`קורא/ת: ${recording.userName}`}
-            enabled
-            playing={status.playing}
-            currentTime={status.currentTime}
-            duration={status.duration}
-            onToggle={() => (status.playing ? player.pause() : player.play())}
-            onSeek={(s) => player.seekTo(s)}
-          />
-        )}
 
         {/* sticky toolbar */}
         <View style={[styles.toolbar, { backgroundColor: c.bg }]}>
@@ -173,15 +129,7 @@ export default function ReadingScreen() {
               <ScriptureText
                 fontSize={pinch.fontSize}
                 tokens={r.tokens}
-                activeIndex={activeIndex}
-                onWordPress={
-                  recording && recording.wordTimings.length
-                    ? (i) => {
-                        const t = recording.wordTimings[i];
-                        if (t !== undefined) player.seekTo(t).then(() => player.play());
-                      }
-                    : undefined
-                }
+                activeIndex={-1}
               />
             </Pressable>
           )}

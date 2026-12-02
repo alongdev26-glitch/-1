@@ -13,14 +13,14 @@ npm test                # בדיקות לחישובי המצפן, טקסט עב�
 npm run typecheck
 ```
 
-המצפן וההקלטות עובדים במכשיר אמיתי. RTL מלא בטלפון נכנס לתוקף ב-development build (`npx expo run:android` / `run:ios` או `eas build --profile development`): הוא מוגדר בתוסף `expo-localization` (`forcesRTL`). ב-Expo Go ייתכן שיידרש רענון אחד אחרי ההפעלה הראשונה.
+המצפן והמיקום עובדים במכשיר אמיתי. RTL מלא בטלפון נכנס לתוקף ב-development build (`npx expo run:android` / `run:ios` או `eas build --profile development`): הוא מוגדר בתוסף `expo-localization` (`forcesRTL`). ב-Expo Go ייתכן שיידרש רענון אחד אחרי ההפעלה הראשונה.
 
 ## מבנה
 
 | תיקייה | מה יש בה |
 | --- | --- |
 | `src/app/(tabs)` | חמש הלשוניות: קריאה, תפילון, מצפן, לוח, פרופיל |
-| `src/app` | מסכים נוספים: הקלטות (כולל סנכרון מילים), הקדשה, פרטיות ומחיקת חשבון |
+| `src/app` | מסכים נוספים: פרשת השבוע ודבר תורה, הקדשה, פרטיות ומחיקת חשבון |
 | `src/components` | סרגל עליון, מגירה מימין, סרגל תחתון, גיליון תחתון, גלגלת בחירה, נגן, נרות |
 | `src/lib` | ערכת צבעים, העדפות מקומיות, Hebcal (פרשות, מועדים, זמנים), Sefaria עם מטמון, גיאומטריית המצפן, Firebase |
 | `src/data/prayers.ts` | נוסחי התפילות והברכות |
@@ -35,25 +35,22 @@ npm run typecheck
 
 ## Backend (Firebase)
 
-בלי הגדרה האפליקציה עובדת במצב מקומי: העדפות, הקדשה והקלטות נשמרות במכשיר וההתחברות מוסתרת.
+בלי הגדרה האפליקציה עובדת במצב מקומי: העדפות והקדשה נשמרות במכשיר וההתחברות מוסתרת.
 
-1. יוצרים פרויקט Firebase, מפעילים Authentication (ספק Google), Firestore ו-Storage.
+1. יוצרים פרויקט Firebase, מפעילים Authentication (ספק Google) ו-Firestore.
 2. מעתיקים את `.env.example` ל-`.env` וממלאים את הערכים ואת מזהי ה-OAuth של Google (web, iOS, Android).
-3. מעלים את הכללים: `firebase deploy --only firestore:rules,storage` (הקבצים `firestore.rules`, `storage.rules`).
+3. מעלים את הכללים: `firebase deploy --only firestore:rules` (הקובץ `firestore.rules`).
 
 אוספים ב-Firestore:
 
 | אוסף | שדות |
 | --- | --- |
-| `users/{uid}` | displayName, email, photoURL, tradition, location, readings, recordings, likesReceived, followers, following |
-| `recordings/{id}` | uid, userName, ref (מזהה Sefaria של העלייה), refLabel, tradition, audioUrl, storagePath, wordTimings[] (שניות לכל מילה), likes |
-| `recordings/{id}/likes/{uid}` | createdAt |
+| `users/{uid}` | displayName, email, photoURL, tradition, location |
 | `dedications/{id}` | uid, type, name, relation, parent |
-| `follows/{follower_followed}` | follower, followed |
 
 ## מה עוד צריך לפני פרסום
 
 - **הגהה של נוסחי התפילה** (`src/data/prayers.ts`) מול סידור מודפס של כל נוסח. שחרית, מנחה וערבית מקוצרות (בלי פסוקי דזמרה, ברכות קריאת שמע ותחנון), וההבדלים בין הנוסחים מכוסים רק בחלקם.
-- **מסורות הקריאה**: חלוקת העליות היא זו של Hebcal (ברובה אשכנזית). הבחירה במסורת משפיעה כרגע על ההקלטות שמוצגות ועל נוסח התפילון.
+- **מסורות הקריאה**: חלוקת העליות היא זו של Hebcal (ברובה אשכנזית). נוסח התפילון נבחר בנפרד (שאלון הפתיחה או הפרופיל).
 - **כפתור טעמים**: ההעדפה `taamim` כבר קיימת ומשמשת להצגה; נשאר להוסיף את הכפתור לסרגל הכלים.
 - כתובת פנייה למדיניות הפרטיות (`EXPO_PUBLIC_CONTACT_EMAIL`) ואייקון/מסך פתיחה של האפליקציה.

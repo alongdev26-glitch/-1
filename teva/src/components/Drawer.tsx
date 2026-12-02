@@ -20,7 +20,6 @@ const ITEMS: { label: string; icon: IconName; href: Href }[] = [
   { label: 'מצפן תפילה', icon: 'compass', href: '/compass' },
   { label: 'הדרך לכותל', icon: 'map-marker-path', href: '/route' },
   { label: 'לוח שנה וזמנים', icon: 'calendar-month', href: '/calendar' },
-  { label: 'הקלטות', icon: 'waveform', href: '/recordings' },
   { label: 'הקדשה ושיתוף', icon: 'share-variant', href: '/dedication' },
   { label: 'פרופיל', icon: 'account', href: '/profile' },
   { label: 'פרטיות, תנאים ומחיקה', icon: 'shield-check-outline', href: '/privacy' },

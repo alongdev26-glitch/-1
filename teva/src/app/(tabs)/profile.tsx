@@ -26,8 +26,6 @@ export default function ProfileScreen() {
     ['עדה', trad.community],
     ['נוסח', NUSACHOT.find((n) => n.id === prefs.nusach)?.label ?? trad.nusach],
     ['קריאות', profile.readings],
-    ['הקלטות', profile.recordings],
-    ['לייקים שקיבלתי', profile.likesReceived],
     ['עוקבים', profile.followers],
     ['במעקב', profile.following],
     ['מיקום', profile.location ?? resolveCity(prefs).label],
@@ -57,7 +55,7 @@ export default function ProfileScreen() {
       {!user && (
         <Card style={{ gap: 10 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 18 }}>התחברות</T>
-          <Muted>התחברות עם Google שומרת את ההעדפות בענן ומאפשרת להעלות הקלטות, לתת לייקים ולעקוב.</Muted>
+          <Muted>התחברות עם Google שומרת את ההעדפות וההקדשות בענן, כך שיהיו זמינות בכל מכשיר.</Muted>
           <Button title="התחברות עם Google" icon="google" onPress={signIn} disabled={!canSignIn} />
           {!canSignIn && <Muted style={{ fontSize: 12 }}>ההתחברות תופעל אחרי הגדרת Firebase (ראו README).</Muted>}
         </Card>
@@ -84,7 +82,7 @@ export default function ProfileScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <T style={{ fontFamily: fonts.uiBold, fontSize: 20 }}>ברירת מחדל לעדה באפליקציה</T>
-            <Muted>הקריאה, התפילון והעלאת ההקלטות ייפתחו לפי הבחירה הזו.</Muted>
+            <Muted>הקריאה והתפילון ייפתחו לפי הבחירה הזו.</Muted>
           </View>
         </View>
         <Pressable
@@ -110,7 +108,6 @@ export default function ProfileScreen() {
       <Card style={{ paddingVertical: 4 }}>
         <Row icon="tune-variant" label="עריכת ההגדרות (השאלון)" onPress={() => setPref('onboarded', false)} />
         <Row icon="hand-heart" label="הקדשה ושיתוף" onPress={() => router.push('/dedication')} />
-        <Row icon="waveform" label="ההקלטות שלי" onPress={() => router.push('/recordings')} />
         <Row icon="shield-check-outline" label="פרטיות, תנאים ומחיקת חשבון" onPress={() => router.push('/privacy')} />
         {user && (
           <Row

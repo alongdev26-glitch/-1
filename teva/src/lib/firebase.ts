@@ -2,11 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, initializeAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
-import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { Platform } from 'react-native';
 
 // Values come from .env (see .env.example). Without them the app runs in local mode:
-// preferences, dedications and recordings stay on the device and sign-in is hidden.
+// preferences and dedications stay on the device and sign-in is hidden.
 const config = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -21,7 +20,6 @@ export const firebaseEnabled = Boolean(config.apiKey && config.projectId && conf
 let app: FirebaseApp | undefined;
 let auth: Auth | undefined;
 let db: Firestore | undefined;
-let storage: FirebaseStorage | undefined;
 
 if (firebaseEnabled) {
   app = getApps()[0] ?? initializeApp(config);
@@ -36,7 +34,6 @@ if (firebaseEnabled) {
     auth = initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
   }
   db = getFirestore(app);
-  storage = getStorage(app);
 }
 
-export { app, auth, db, storage };
+export { app, auth, db };

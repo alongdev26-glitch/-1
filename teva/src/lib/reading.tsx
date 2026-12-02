@@ -38,7 +38,7 @@ type Ctx = {
   setPortionKey: (k: string) => void;
   /** Open a parasha (and optionally an aliyah) on the reading screen. */
   openParasha: (name: string, aliyahKey?: string) => void;
-  /** Stable id of the selected portion, used to match recordings. */
+  /** Stable id of the selected portion. */
   portionRef: string;
   subtitle: string;
   verses: Verse[];
