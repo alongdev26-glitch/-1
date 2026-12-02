@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Rubik; src: url(rubik-hebrew.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; src: url(rubik-latin.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0000-00FF, U+2000-206F, U+2605; }
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: #000; }
+body { font-family: Rubik, sans-serif; }
+#stage { position: relative; overflow: hidden; }
+.abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.box { transform-origin: 0 0; width: 1000px; height: 1000px; z-index: 3; }
+.bg { z-index: 1; }
+.headline { color: #fff; font-weight: 900; text-align: center; line-height: 1.05; text-shadow: 0 .06em .2em rgba(0,0,0,.6); white-space: nowrap; z-index: 8; }
+.headline .w { display: inline-block; }
+.sub { color: #FFD54A; font-weight: 800; text-align: center; text-shadow: 0 .06em .16em rgba(0,0,0,.55); white-space: nowrap; z-index: 8; }
+.coin { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c4, #ffd23f 35%, #e0a526 70%, #a8740b); box-shadow: inset 0 0 0 .09em #c98a10, 0 .05em .12em rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; color: #9a6400; font-weight: 900; }
+.star { border-radius: 50%; background: #fff; box-shadow: 0 0 .4em .1em rgba(255,255,255,.7); }
+.bubble { background: #fff; color: #222; font-weight: 800; border-radius: 1.2em; padding: .45em .9em; white-space: nowrap; box-shadow: 0 .15em .4em rgba(0,0,0,.35); z-index: 4; }
+.bubble::after { content: ''; position: absolute; bottom: -.55em; right: 1.4em; border: .6em solid transparent; border-top-color: #fff; border-bottom: 0; }
+.stamp { color: #fff; background: #E3001B; border: .1em solid #fff; border-radius: .3em; font-weight: 900; padding: .1em .4em; box-shadow: 0 .1em .3em rgba(0,0,0,.45); white-space: nowrap; }
+.gbox { border-radius: 8px; box-shadow: inset 0 -10px 0 rgba(0,0,0,.18), 0 4px 8px rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 26px; text-shadow: 0 2px 3px rgba(0,0,0,.35); }
+.gbox i { display: block; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.85); margin-bottom: 6px; }
+.phone { border-radius: 7%/3.6%; background: #111; padding: 3%; box-shadow: 0 .4em 1.2em rgba(0,0,0,.55), inset 0 0 0 .12em #333; }
+.phone .scr { width: 100%; height: 100%; border-radius: 5%/2.6%; overflow: hidden; position: relative; background: #fff; }
+.app { width: 290px; height: 600px; transform-origin: 0 0; position: absolute; left: 0; top: 0; background: #f6f7fb; color: #1d1d1f; direction: rtl; }
+.app .search { position: absolute; left: 12px; right: 12px; top: 40px; height: 46px; border-radius: 23px; background: #e8eaf0; display: flex; align-items: center; padding: 0 16px; font-size: 19px; font-weight: 600; gap: 10px; }
+.app .search .mg { width: 16px; height: 16px; border: 3px solid #666; border-radius: 50%; position: relative; flex: none; }
+.app .search .mg::after { content: ''; position: absolute; width: 3px; height: 8px; background: #666; left: 11px; top: 10px; transform: rotate(-45deg); }
+.app .ph { color: #888; }
+.app .caret { display: inline-block; width: 2px; height: 22px; background: #1a73e8; vertical-align: middle; margin-right: 2px; }
+.app .res { position: absolute; left: 10px; right: 10px; top: 100px; background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.app .row { display: flex; gap: 14px; align-items: center; }
+.app .ic { width: 76px; height: 76px; border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.app .nm { font-size: 24px; font-weight: 900; }
+.app .ds { font-size: 15px; color: #555; font-weight: 600; margin-top: 2px; }
+.app .rt { font-size: 14px; color: #333; font-weight: 700; margin-top: 4px; }
+.app .rt b { color: #f5a400; }
+.app .shots { display: flex; gap: 8px; margin-top: 14px; }
+.app .shots img { width: calc((100% - 16px) / 3); border-radius: 10px; aspect-ratio: 9/16; object-fit: cover; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.app .btn { margin-top: 16px; height: 50px; border-radius: 25px; background: #1b9e4b; color: #fff; font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.app .btn .bar { position: absolute; right: 0; top: 0; bottom: 0; background: rgba(255,255,255,.28); }
+.app .btn span { position: relative; }
+.app .splash { position: absolute; inset: 0; background: #000 center/cover no-repeat; }
+.tap { border-radius: 50%; border: 6px solid rgba(255,255,255,.95); background: rgba(255,255,255,.35); z-index: 6; box-shadow: 0 0 12px rgba(0,0,0,.35); }
+.glow { border-radius: 50%; background: radial-gradient(circle, rgba(255,220,110,.7), rgba(255,200,80,.2) 40%, rgba(255,200,80,0) 70%); }
+.badge { background: linear-gradient(#ffe48a, #f5c542 50%, #c98a10); color: #5a3a00; border-radius: 1em; font-weight: 900; padding: .1em .6em; box-shadow: 0 .08em .25em rgba(0,0,0,.4); white-space: nowrap; z-index: 8; }
+.cta { background: linear-gradient(#ff3b4f, #E3001B 55%, #a10013); color: #fff; border-radius: 1em; font-weight: 900; padding: .18em .9em; box-shadow: 0 .1em 0 #7a000e, 0 .2em .4em rgba(0,0,0,.4); white-space: nowrap; z-index: 8; }
+.url { color: #fff; font-weight: 600; white-space: nowrap; direction: ltr; z-index: 8; }
+.donut { border-radius: 50%; background: radial-gradient(circle at 50% 42%, #d83a3a 0 9%, #b82222 11%, transparent 13%), radial-gradient(circle at 40% 32%, #f7c98a, #d9893d 55%, #9c5419); box-shadow: 0 .1em .25em rgba(0,0,0,.45); z-index: 7; }
+.band { position: absolute; left: 0; right: 0; display: flex; z-index: 50; }
+.band i { flex: 1; }
+.flash { background: #fff; z-index: 60; }
+.conf { border-radius: 2px; z-index: 6; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const q = Object.fromEntries(new URLSearchParams(location.search));
+const W = +(q.w || 1080), H = +(q.h || 1920), SQ = H / W < 1.4;
+const U = Math.min(W, H) / 100;
+const stage = document.getElementById('stage');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const CX = W / 2, CY = H / 2;
+
+// scene times, mirrored in story_audio.py
+const T = { street: [0, 4], shelf: [4, 8], idea: [8, 10.6], search: [10.6, 16.2], family: [16.2, 19.6], end: [19.6, 24] };
+const DURATION = T.end[1];
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = (k) => 1 - Math.pow(1 - k, 3);
+const eIn = (k) => k * k * k;
+const eInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const eBack = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const eElastic = (k) => (k === 0 || k === 1 ? k : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * (2 * Math.PI) / 3) + 1);
+const eBounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984375; };
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function el(cls, parent = stage, html = '') { const e = document.createElement('div'); e.className = 'abs ' + cls; if (html) e.innerHTML = html; parent.appendChild(e); return e; }
+function put(e, { x = 0, y = 0, w, h, s = 1, r = 0, o = 1, sx = 1, fs } = {}) {
+  if (w != null) e.style.width = w + 'px';
+  if (h != null) e.style.height = h + 'px';
+  if (fs != null) e.style.fontSize = fs + 'px';
+  e.style.display = o <= 0.001 ? 'none' : '';
+  const ww = w != null ? w : e.offsetWidth, hh = h != null ? h : e.offsetHeight;
+  e.style.transform = `translate(${x - ww / 2}px, ${y - hh / 2}px) rotate(${r}deg) scale(${s * sx}, ${s})`;
+  e.style.opacity = o;
+}
+const hide = (e) => { e.style.opacity = 0; e.style.display = 'none'; };
+function vis(t, [a, b], last) { const o = last ? 1 : 1 - eIn(prog(t, b - 0.25, b)); return { o, v: t >= a && t < (last ? 1e9 : b) }; }
+function headline(text) { const e = el('headline'); e.innerHTML = text.split(' ').map((w) => `<span class="w">${w}</span>`).join(' '); return e; }
+function animHeadline(e, t, a, y, fs, out = 1) {
+  e.style.fontSize = fs + 'px'; e.style.display = '';
+  const maxW = W * 0.9; if (e.scrollWidth > maxW) e.style.fontSize = (fs * maxW) / e.scrollWidth + 'px';
+  [...e.querySelectorAll('.w')].forEach((w, i) => { const k = eBack(prog(t, a + i * 0.08, a + i * 0.08 + 0.42)); w.style.transform = `translateY(${(1 - k) * 0.6}em) scale(${0.4 + 0.6 * k})`; w.style.opacity = clamp(k * 1.5); });
+  put(e, { x: CX, y, o: a > t ? 0 : out });
+}
+
+// ---------- layout: a 1000×1000 "box" holds each scene's drawing; headlines sit above it ----------
+const BS = SQ ? H * 0.8 : W * 1.12, BK = BS / 1000;
+const BX = CX - BS / 2, BY = SQ ? H * 0.18 : H * 0.265;
+const TX = SQ ? { y: H * 0.085, fs: 8.4 * U, subY: H * 0.16, subFs: 4.8 * U } : { y: H * 0.12, fs: 10.5 * U, subY: H * 0.185, subFs: 5.6 * U };
+const fy = (by) => BY + by * BK;               // box y → stage y
+function makeBox() { const b = el('box'); b.style.transform = `translate(${BX}px, ${BY}px) scale(${BK})`; return b; }
+function makeBg(css) { const b = el('bg'); b.style.width = W + 'px'; b.style.height = H + 'px'; b.style.background = css; return b; }
+
+// ---------- a person (SVG, posable) ----------
+function personSVG({ shirt = '#e23b3b', pants = '#2d3e6b', hair = '#3b2412', skin = '#f2c6a0', long = false, kippah = false }) {
+  const leg = (cls, x, px) => `<g class="${cls}" data-px="${px}"><rect x="${x}" y="255" width="25" height="132" rx="12" fill="${pants}"/><ellipse cx="${x + 10}" cy="392" rx="21" ry="10" fill="#222"/></g>`;
+  const arm = (cls, x, px) => `<g class="${cls}" data-px="${px}"><rect x="${x}" y="150" width="23" height="104" rx="11.5" fill="${shirt}"/><circle cx="${x + 11.5}" cy="258" r="13" fill="${skin}"/>${cls === 'armR' ? `<g class="pho" style="display:none"><rect x="${x - 4}" y="236" width="30" height="50" rx="6" fill="#111"/><rect x="${x - 1}" y="240" width="24" height="42" rx="3" fill="#59b7ff"/></g>` : ''}</g>`;
+  return `<svg viewBox="0 0 200 420" width="100%" height="100%" style="overflow:visible">
+  ${long ? `<path d="M46 92 Q44 200 64 210 L136 210 Q156 200 154 92 Z" fill="${hair}"/>` : ''}
+  ${leg('legL', 73, 86)}${leg('legR', 102, 114)}
+  ${arm('armL', 54, 66)}
+  <rect x="58" y="140" width="84" height="132" rx="32" fill="${shirt}"/>
+  <path d="M60 205 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l2 2 v12 h-84 z" fill="rgba(255,255,255,.9)"/>
+  <rect x="58" y="215" width="84" height="8" fill="rgba(255,255,255,.9)"/>
+  ${arm('armR', 123, 134)}
+  <rect x="90" y="128" width="20" height="18" fill="${skin}"/>
+  <circle cx="48" cy="92" r="11" fill="${skin}"/><circle cx="152" cy="92" r="11" fill="${skin}"/>
+  <circle cx="100" cy="88" r="52" fill="${skin}"/>
+  <path d="M48 84 Q50 30 100 32 Q150 30 152 84 Q140 60 100 58 Q62 58 48 84 Z" fill="${hair}"/>
+  ${kippah ? `<path d="M74 40 Q100 22 126 40 Z" fill="#1e5bd6"/>` : ''}
+  <g class="brows"><rect x="70" y="66" width="20" height="5" rx="2.5" fill="${hair}"/><rect x="110" y="66" width="20" height="5" rx="2.5" fill="${hair}"/></g>
+  <g class="eyes"><circle class="eye" cx="80" cy="86" r="6.5" fill="#222"/><circle class="eye" cx="120" cy="86" r="6.5" fill="#222"/><circle cx="82" cy="84" r="2" fill="#fff"/><circle cx="122" cy="84" r="2" fill="#fff"/></g>
+  <circle cx="68" cy="104" r="8" fill="#ff8a8a" opacity=".45"/><circle cx="132" cy="104" r="8" fill="#ff8a8a" opacity=".45"/>
+  <path class="m-smile" d="M84 108 Q100 122 116 108" stroke="#7a2d1a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse class="m-shock" cx="100" cy="115" rx="9" ry="12" fill="#7a2d1a" style="display:none"/>
+  <path class="m-sad" d="M86 118 Q100 106 114 118" stroke="#7a2d1a" stroke-width="5" fill="none" stroke-linecap="round" style="display:none"/>
+  <path class="m-grin" d="M80 106 Q100 108 120 106 Q118 132 100 132 Q82 132 80 106 Z" fill="#7a2d1a" style="display:none"/>
+  <g class="sweat" style="display:none"><path d="M158 50 q8 14 0 20 q-8 -6 0 -20 z" fill="#7fd0ff"/><path d="M40 60 q7 12 0 17 q-7 -5 0 -17 z" fill="#7fd0ff"/></g>
+</svg>`;
+}
+function makePerson(parent, opts = {}) { const e = el('', parent, personSVG(opts)); e.style.zIndex = 3; return e; }
+// pose: angles in degrees (arm hanging = 0; + swings the left arm outward, − the right arm), face: smile|shock|sad|grin
+function pose(p, { legL = 0, legR = 0, armL = 0, armR = 0, face = 'smile', brow = 0, phone = false, sweat = false }) {
+  const s = p.querySelector('svg');
+  const rot = (cls, a, py) => { const g = s.querySelector('.' + cls); g.setAttribute('transform', `rotate(${a} ${g.dataset.px} ${py})`); };
+  rot('legL', legL, 262); rot('legR', legR, 262); rot('armL', armL, 160); rot('armR', armR, 160);
+  for (const m of ['smile', 'shock', 'sad', 'grin']) s.querySelector('.m-' + m).style.display = m === face ? '' : 'none';
+  s.querySelector('.brows').setAttribute('transform', `translate(0 ${-brow})`);
+  s.querySelectorAll('.eye').forEach((e) => e.setAttribute('r', face === 'shock' ? 9 : 6.5));
+  s.querySelector('.pho').style.display = phone ? '' : 'none';
+  s.querySelector('.sweat').style.display = sweat ? '' : 'none';
+}
+// place a person by their feet; h = height in box units
+function placeP(p, x, feet, h, { r = 0, o = 1, s = 1, flip = false } = {}) { put(p, { x, y: feet - h / 2, w: h * 200 / 420, h, r, o, s, sx: flip ? -1 : 1 }); }
+const walkPose = (t, sp = 9) => { const a = Math.sin(t * sp) * 26; return { legL: a, legR: -a, armL: -a * 0.7 + 4, armR: a * 0.7 - 4 }; };
+
+// ---------- the menorah (small, always lit) ----------
+const CANDLE_X = [20, 40, 60, 80, 120, 140, 160, 180];
+function menorahSVG(id) {
+  const arms = [20, 40, 60, 80].map((r) => `<path d="M${100 - r} 52 A${r} ${r} 0 0 0 ${100 + r} 52" fill="none" stroke="url(#g${id})" stroke-width="6.5" stroke-linecap="round"/>`).join('');
+  const pts = [...CANDLE_X.map((x) => [x, 52]), [100, 30]];
+  const cand = pts.map(([x, y], i) => `<rect x="${x - 3.6}" y="${y - 23}" width="7.2" height="22" rx="1.6" fill="${i === 8 ? '#fff4d6' : i % 2 ? '#fff' : '#7fb6ff'}"/>`).join('');
+  const fl = pts.map(([x, y], i) => `<g class="fl" data-i="${i}" transform="translate(${x} ${y - 27})"><circle r="11" fill="url(#h${id})"/><path d="M0 -14 C5 -7 6 -2 0 3 C-6 -2 -5 -7 0 -14 Z" fill="url(#f${id})"/><path d="M0 -6 C2 -3 2 0 0 2 C-2 0 -2 -3 0 -6 Z" fill="#fff8d0"/></g>`).join('');
+  return `<svg viewBox="0 0 200 150" width="100%" height="100%" style="overflow:visible"><defs>
+  <linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#f2c230"/><stop offset="1" stop-color="#a8740b"/></linearGradient>
+  <radialGradient id="f${id}" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffb52e"/><stop offset="1" stop-color="#ff5a1f"/></radialGradient>
+  <radialGradient id="h${id}"><stop offset="0" stop-color="rgba(255,200,90,.75)"/><stop offset="1" stop-color="rgba(255,160,40,0)"/></radialGradient></defs>
+  ${arms}<rect x="96.5" y="34" width="7" height="100" rx="2" fill="url(#g${id})"/><path d="M70 142 Q100 122 130 142 Z" fill="url(#g${id})"/><rect x="62" y="140" width="76" height="7" rx="3.5" fill="url(#g${id})"/>
+  ${pts.map(([x, y]) => `<path d="M${x - 8} ${y - 1} h16 l-3 6 h-10 z" fill="url(#g${id})"/>`).join('')}${cand}${fl}</svg>`;
+}
+function flicker(m, t) { m.querySelectorAll('.fl').forEach((g) => { const i = +g.dataset.i, x = i === 8 ? 100 : CANDLE_X[i], y = (i === 8 ? 30 : 52) - 27; g.setAttribute('transform', `translate(${x} ${y + 3}) scale(.95, ${0.95 + 0.07 * Math.sin(t * 23 + i * 1.7)}) translate(0 -3)`); }); }
+
+// ---------- shared ----------
+const COLORS = ['#0fa3a3', '#e2337f', '#f5c400', '#f08a00', '#8e44ad', '#6fae12', '#c0392b', '#1e5bd6'];
+const bandTop = el('band'), bandBot = el('band');
+for (const b of [bandTop, bandBot]) { b.innerHTML = COLORS.map((c) => `<i style="background:${c}"></i>`).join(''); b.style.height = 1.6 * U + 'px'; b.style.width = W + 'px'; }
+const wipe = el('band'); wipe.style.flexDirection = 'column'; wipe.innerHTML = COLORS.map((c) => `<i style="background:${c}"></i>`).join('');
+const flash = el('flash');
+
+// ================= scene 1: the street, the game store =================
+const S1 = { bg: makeBg(''), box: makeBox() };
+S1.stars = []; { const R = rng(4); for (let i = 0; i < 40; i++) { const s = el('star bg'); S1.stars.push({ e: s, x: R() * W, y: R() * fy(200), d: (0.25 + R() * 0.5) * U, ph: R() * 7 }); } }
+S1.box.innerHTML = `
+  <div class="abs" style="left:110px;top:170px;width:780px;height:650px;background:linear-gradient(#c45a40,#a3432e);border-radius:10px 10px 0 0;box-shadow:0 0 40px rgba(0,0,0,.4)"></div>
+  <div class="abs" style="left:150px;top:195px;width:700px;height:105px;background:#155e3b;border:6px solid #f5c542;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:64px">חנות המשחקים</div>
+  <div class="abs lights" style="left:130px;top:325px;width:740px;height:24px;display:flex;justify-content:space-between">${Array.from({ length: 16 }, (_, i) => `<b style="width:18px;height:22px;border-radius:50%;background:${COLORS[i % 8]};box-shadow:0 0 14px ${COLORS[i % 8]}"></b>`).join('')}</div>
+  <div class="abs" style="left:430px;top:385px;width:420px;height:400px;background:linear-gradient(160deg,#ffe9b0,#ffcf73);border:12px solid #5a3a22;border-radius:6px"></div>
+  <div class="abs" style="left:460px;top:420px;width:200px;height:250px;background:#fff;border-radius:10px;box-shadow:0 6px 14px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;padding-top:14px;transform:rotate(-4deg)">
+     <div style="color:#E3001B;font-weight:900;font-size:34px">הגיע!</div><img src="icon.png" style="width:120px;height:120px;border-radius:24px;margin-top:6px"><div style="font-weight:900;font-size:26px;margin-top:6px;color:#222">לחנוכה</div></div>
+  <div class="abs men" style="left:680px;top:560px;width:150px;height:112px"></div>
+  <div class="abs" style="left:430px;top:700px;width:420px;height:85px;display:flex;gap:10px;align-items:flex-end;justify-content:center"><div class="gbox" style="width:110px;height:70px;background:#8e44ad;font-size:18px">פאזל</div><div class="gbox" style="width:110px;height:58px;background:#0fa3a3;font-size:18px">קלפים</div><div class="gbox" style="width:110px;height:76px;background:#f08a00;font-size:18px">דומינו</div></div>
+  <div class="abs" style="left:170px;top:430px;width:200px;height:390px;background:linear-gradient(#6b3f22,#4e2c16);border:10px solid #3a2010;border-radius:8px 8px 0 0">
+     <div style="margin:22px auto 0;width:130px;height:150px;background:linear-gradient(160deg,#ffe9b0,#ffcf73);border-radius:6px"></div><div style="position:absolute;left:22px;top:200px;width:18px;height:18px;border-radius:50%;background:#f5c542"></div></div>`;
+S1.box.querySelector('.men').innerHTML = menorahSVG('s1');
+S1.p = makePerson(S1.box, { kippah: true });
+S1.bub = el('bubble', S1.box, 'שמעתי שדיל סיטי הגיע לחנות!');
+S1.h = headline('ערב חנוכה...');
+function scene1(t) {
+  const V = vis(t, T.street); const all = [S1.bg, S1.box, S1.h, ...S1.stars.map((s) => s.e)];
+  if (!V.v) return all.forEach(hide);
+  S1.bg.style.background = `linear-gradient(#0a1238, #1b2a6b ${fy(500)}px, #39406a ${fy(820)}px, #555a70 ${fy(820)}px, #3d4152)`;
+  put(S1.bg, { x: CX, y: CY, w: W, h: H, o: V.o }); put(S1.box, { o: V.o }); S1.box.style.transform = `translate(${BX}px, ${BY}px) scale(${BK})`;
+  S1.stars.forEach((s) => put(s.e, { x: s.x, y: s.y, w: s.d, h: s.d, o: (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.4 + s.ph))) * V.o }));
+  S1.box.querySelectorAll('.lights b').forEach((b, i) => (b.style.opacity = 0.45 + 0.55 * ((Math.floor(t * 4) + i) % 2)));
+  flicker(S1.box.querySelector('.men'), t);
+  // walks in from the right to the door (on the left)
+  const wk = prog(t, 0.2, 3.1), x = lerp(1120, 270, wk), walking = wk > 0 && wk < 1;
+  pose(S1.p, walking ? walkPose(t) : { face: 'grin' });
+  const ph = 400, bob = walking ? Math.abs(Math.sin(t * 9)) * 8 : 0;
+  placeP(S1.p, x, 975 - bob, ph, { o: 1 - prog(t, 3.25, 3.6), s: 1 - 0.15 * prog(t, 3.2, 3.6) });
+  const bk = eBack(prog(t, 0.7, 1.05));
+  put(S1.bub, { x: clamp(x + 20, 300, 700), y: 975 - ph - 60, fs: 34, s: bk, o: bk > 0 ? 1 - prog(t, 2.9, 3.1) : 0 });
+  animHeadline(S1.h, t, 0.15, TX.y, TX.fs, V.o);
+}
+
+// ================= scene 2: the empty shelf =================
+const S2 = { bg: makeBg(''), box: makeBox() };
+const BOXES = [['פאזל', '#8e44ad'], ['קלפים', '#0fa3a3'], ['שחמט', '#34495e'], ['דומינו', '#f08a00'], ['שש-בש', '#c0392b'], ['בובות', '#e2337f'], ['טריוויה', '#6fae12'], ['קוביות', '#1e5bd6']];
+const gb = (i, x, y, w, h) => `<div class="gbox abs" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${BOXES[i % 8][1]}"><i></i>${BOXES[i % 8][0]}</div>`;
+S2.box.innerHTML = `
+  <div class="abs" style="left:70px;top:90px;width:860px;height:720px;background:#c98f55;border:16px solid #8a5a2b;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)"></div>
+  <div class="abs" style="left:250px;top:30px;width:500px;height:80px;background:#E3001B;color:#fff;font-weight:900;font-size:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(0,0,0,.3);transform:rotate(-2deg)">מבצע חנוכה!</div>
+  ${[290, 520, 750].map((y) => `<div class="abs" style="left:86px;top:${y}px;width:828px;height:22px;background:#8a5a2b"></div>`).join('')}
+  ${gb(0, 110, 130, 180, 160)}${gb(1, 310, 160, 150, 130)}${gb(2, 480, 140, 190, 150)}${gb(3, 690, 150, 200, 140)}
+  ${gb(4, 110, 360, 210, 160)}${gb(5, 690, 350, 200, 170)}
+  <div class="abs tag" style="left:400px;top:470px;width:200px;height:48px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:30px;color:#222;box-shadow:0 3px 8px rgba(0,0,0,.3)">דיל סיטי</div>
+  ${gb(6, 110, 590, 190, 160)}${gb(7, 320, 610, 160, 140)}${gb(1, 500, 600, 180, 150)}${gb(0, 700, 590, 190, 160)}`;
+S2.stamp = el('stamp', S2.box, 'אזל מהמלאי!');
+S2.dust = [0, 1, 2].map(() => el('', S2.box, '<div style="width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.5)"></div>'));
+S2.p = makePerson(S2.box, { kippah: true });
+S2.q = el('', S2.box, '<div style="color:#E3001B;font-weight:900;font-size:110px;text-shadow:0 4px 0 #fff">?!</div>');
+S2.h = headline('מה?! לקחו את כל המשחקים!');
+function scene2(t) {
+  const V = vis(t, T.shelf); const all = [S2.bg, S2.box, S2.h];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.shelf[0];
+  S2.bg.style.background = `linear-gradient(#f3d9a8, #e9c58a ${fy(800)}px, #b9773f ${fy(800)}px, #94592a)`;
+  put(S2.bg, { x: CX, y: CY, w: W, h: H, o: V.o }); put(S2.box, { o: V.o }); S2.box.style.transform = `translate(${BX}px, ${BY}px) scale(${BK})`;
+  // walks in from the left, stops in front of the empty spot
+  const wk = prog(lt, 0, 1.0), x = lerp(-150, 330, eOut(wk)), walking = wk < 0.95;
+  const shock = prog(lt, 1.7, 1.85);
+  let P = walking ? walkPose(lt) : { face: 'smile' };
+  if (lt > 1.05 && lt < 1.7) P = { face: 'smile', armR: -20, brow: 2 };
+  if (shock > 0) P = { face: lt > 2.9 ? 'sad' : 'shock', armL: 155 + Math.sin(lt * 20) * 6, armR: -155 - Math.sin(lt * 20) * 6, brow: 8, sweat: true };
+  pose(S2.p, P);
+  const jump = Math.sin(prog(lt, 1.7, 2.05) * Math.PI) * 60;
+  placeP(S2.p, x, 990 - (walking ? Math.abs(Math.sin(lt * 9)) * 8 : 0) - jump, 430, { flip: true });
+  const sk = prog(lt, 1.25, 1.45);
+  put(S2.stamp, { x: 500, y: 405, fs: 52, s: sk > 0 ? lerp(2.4, 1, eIn(sk)) : 0, r: -10, o: sk > 0 ? 1 : 0 });
+  S2.dust.forEach((d, i) => { const k = prog(lt, 1.45, 2.1); put(d, { x: 500 + (i - 1) * 110 * k, y: 420 + Math.sin(i) * 20 - 30 * k, w: 70 * k + 20, h: 70 * k + 20, o: k > 0 && k < 1 ? 0.8 * (1 - k) : 0 }); });
+  const qk = eElastic(prog(lt, 1.75, 2.3));
+  put(S2.q, { x: x - 150, y: 990 - 440, s: qk, r: 12, o: qk > 0.01 ? 1 : 0 });
+  animHeadline(S2.h, t, T.shelf[0] + 1.75, TX.y, TX.fs, V.o);
+}
+
+// ================= scene 3: an idea =================
+const S3 = { bg: makeBg(''), box: makeBox() };
+S3.glow = el('glow', S3.box);
+S3.bulb = el('', S3.box, `<svg viewBox="0 0 100 140" width="100%" height="100%"><path d="M50 6 C22 6 8 28 8 48 C8 68 24 78 30 94 H70 C76 78 92 68 92 48 C92 28 78 6 50 6 Z" fill="#ffe55c" stroke="#e0a526" stroke-width="5"/><path d="M38 70 Q50 40 62 70" stroke="#e08a00" stroke-width="4" fill="none"/><rect x="30" y="98" width="40" height="12" rx="4" fill="#9aa3ad"/><rect x="33" y="112" width="34" height="10" rx="4" fill="#7c8590"/><rect x="40" y="124" width="20" height="8" rx="4" fill="#5c646d"/></svg>`);
+S3.rays = el('', S3.box, `<svg viewBox="-100 -100 200 200" width="100%" height="100%">${Array.from({ length: 10 }, (_, i) => `<rect x="-5" y="-96" width="10" height="26" rx="5" fill="#ffd23f" transform="rotate(${i * 36})"/>`).join('')}</svg>`);
+S3.p = makePerson(S3.box, { kippah: true });
+S3.h = headline('רגע... יש לי רעיון!');
+function scene3(t) {
+  const V = vis(t, T.idea); const all = [S3.bg, S3.box, S3.h];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.idea[0];
+  S3.bg.style.background = `radial-gradient(circle at 50% ${fy(330)}px, #ffe7a3, #f3c06a ${0.35 * H}px, #c98f55 ${0.8 * H}px)`;
+  put(S3.bg, { x: CX, y: CY, w: W, h: H, o: V.o }); put(S3.box, { o: V.o }); S3.box.style.transform = `translate(${BX}px, ${BY}px) scale(${BK})`;
+  const idea = prog(lt, 0.35, 0.5), phone = prog(lt, 1.3, 1.6);
+  let P = { face: 'sad', brow: -2 };
+  if (idea > 0) P = { face: 'grin', brow: 8, armR: -165 };
+  if (phone > 0) P = { face: 'grin', brow: 4, armR: lerp(-165, -128, eOut(phone)), armL: 18, phone: true };
+  pose(S3.p, P);
+  const ph = 640, hop = Math.sin(prog(lt, 0.35, 0.65) * Math.PI) * 30;
+  placeP(S3.p, 500, 1080 - hop, ph, { s: 1 + 0.06 * eInOut(prog(lt, 0, 2.6)) });
+  const bk = eBack(prog(lt, 0.35, 0.65));
+  const by = 1080 - ph - 110 + Math.sin(lt * 4) * 8;
+  put(S3.bulb, { x: 500, y: by, w: 130, h: 182, s: bk, o: bk > 0 ? 1 : 0 });
+  put(S3.rays, { x: 500, y: by - 20, w: 300, h: 300, s: bk * (1 + 0.08 * Math.sin(lt * 10)), r: lt * 30, o: bk > 0 ? 1 : 0 });
+  put(S3.glow, { x: 500, y: by, w: 520, h: 520, o: bk > 0 ? 0.9 : 0 });
+  animHeadline(S3.h, t, T.idea[0] + 0.4, TX.y, TX.fs, V.o);
+}
+
+// ================= scene 4: searching the app store =================
+const S4 = { bg: makeBg('') };
+S4.phone = el('phone', stage, `<div class="scr"><div class="app">
+  <div style="position:absolute;top:10px;left:20px;right:20px;display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#333;direction:ltr"><span>19:30</span><span>●●● ▮</span></div>
+  <div class="search"><span class="mg"></span><span class="txt"></span></div>
+  <div style="position:absolute;top:104px;right:22px;font-size:14px;color:#777;font-weight:700" class="lbl">חנות האפליקציות</div>
+  <div class="res"><div class="row"><img class="ic" src="icon.png"><div><div class="nm">דיל סיטי</div><div class="ds">משחק לכל המשפחה 🎲</div><div class="rt"><b>★★★★★</b> · בחינם</div></div></div>
+    <div class="shots"><img src="he-1-menu.png"><img src="he-2-board.png"><img src="he-3-game.png"></div>
+    <div class="btn"><div class="bar"></div><span class="bt">התקנה</span></div></div>
+  <div class="splash" style="background-image:url(he-1-menu.png)"></div>
+</div></div>`);
+S4.phone.style.zIndex = 3; S4.app = S4.phone.querySelector('.app'); S4.txt = S4.app.querySelector('.txt'); S4.res = S4.app.querySelector('.res'); S4.btn = S4.app.querySelector('.btn'); S4.bar = S4.app.querySelector('.bar'); S4.bt = S4.app.querySelector('.bt'); S4.splash = S4.app.querySelector('.splash');
+S4.tap = el('tap');
+S4.hs = [headline('מחפשים: דיל סיטי'), headline('משחק לכל המשפחה!'), headline('מתקינים...'), headline('והכל זורם!')];
+const QUERY = 'דיל סיטי';
+function scene4(t) {
+  const V = vis(t, T.search); const all = [S4.bg, S4.phone, S4.tap, ...S4.hs];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.search[0];
+  S4.bg.style.background = `radial-gradient(circle at 50% 55%, #4fb0ff, #1460c4 65%, #0a2f6e)`;
+  put(S4.bg, { x: CX, y: CY, w: W, h: H, o: V.o });
+  const ph = SQ ? H * 0.8 : H * 0.74, pw = ph * 0.5, py = SQ ? H * 0.585 : H * 0.6;
+  const ik = eBack(prog(lt, 0, 0.5));
+  put(S4.phone, { x: CX, y: py + (1 - ik) * H * 0.7, w: pw, h: ph, r: (1 - ik) * 10, o: V.o });
+  const sw = S4.phone.querySelector('.scr').offsetWidth; const scr = S4.phone.querySelector('.scr'); S4.app.style.transform = `scale(${sw / 290})`; S4.app.style.height = (scr.offsetHeight * 290 / sw) + 'px';
+  // typing
+  const n = Math.floor(clamp((lt - 0.5) / 1.1) * QUERY.length + 0.001);
+  const caret = (Math.floor(lt * 3) % 2 === 0 || lt < 1.7) && lt < 1.9 ? '<span class="caret"></span>' : '';
+  S4.txt.innerHTML = n === 0 ? `${caret}<span class="ph">חיפוש משחקים</span>` : QUERY.slice(0, n) + caret;
+  const rk = eBack(prog(lt, 1.7, 2.1));
+  S4.res.style.opacity = clamp(rk * 2); S4.res.style.transform = `translateY(${(1 - rk) * 40}px) scale(${0.9 + 0.1 * rk})`;
+  S4.app.querySelector('.lbl').style.opacity = 1 - clamp(rk * 2);
+  // install → progress → open
+  const inst = prog(lt, 2.7, 4.0);
+  S4.bar.style.width = (inst * 100) + '%';
+  S4.bt.textContent = lt < 2.65 ? 'התקנה' : inst < 1 ? `מתקין... ${Math.round(inst * 100)}%` : 'פתיחה ✓';
+  S4.btn.style.background = inst < 1 ? '#1b9e4b' : '#1a73e8';
+  S4.btn.style.transform = `scale(${1 - 0.05 * Math.sin(prog(lt, 2.55, 2.75) * Math.PI) - 0.05 * Math.sin(prog(lt, 4.55, 4.75) * Math.PI)})`;
+  const sk = eInOut(prog(lt, 4.75, 5.15));
+  S4.splash.style.display = sk > 0 ? '' : 'none';
+  S4.splash.style.clipPath = `circle(${sk * 120}% at 50% 72%)`;
+  // a finger tap on the button
+  const b = S4.btn.getBoundingClientRect();
+  const tapAt = (a) => prog(lt, a, a + 0.35);
+  const tk = lt < 3.5 ? tapAt(2.5) : tapAt(4.5);
+  const ts = 10 * U;
+  put(S4.tap, { x: b.left + b.width / 2 + 3 * U, y: b.top + b.height / 2, w: ts, h: ts, s: 0.6 + 0.6 * tk, o: tk > 0 && tk < 1 ? (1 - tk) * V.o : 0 });
+  const segs = [0.4, 1.8, 2.6, 4.1, 99];
+  S4.hs.forEach((h, i) => animHeadline(h, t, T.search[0] + segs[i], TX.y, TX.fs, lt >= segs[i] && lt < segs[i + 1] - 0.05 ? V.o : 0));
+}
+
+// ================= scene 5: the whole family plays =================
+const S5 = { bg: makeBg(''), box: makeBox() };
+S5.box.innerHTML = `
+  <div class="abs" style="left:620px;top:120px;width:300px;height:330px;background:linear-gradient(#0a1238,#1b2a6b);border:14px solid #fff;border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.3)"></div>
+  <div class="abs" style="left:610px;top:440px;width:320px;height:22px;background:#fff;border-radius:6px"></div>
+  <div class="abs men" style="left:680px;top:300px;width:190px;height:142px"></div>
+  <div class="abs" style="left:80px;top:610px;width:840px;height:230px;background:linear-gradient(#e2533f,#b83a2a);border-radius:60px 60px 20px 20px;box-shadow:0 10px 24px rgba(0,0,0,.3)"></div>`;
+S5.box.querySelector('.men').innerHTML = menorahSVG('s5');
+S5.people = [makePerson(S5.box, { shirt: '#1e5bd6', hair: '#6b3b16', long: true }), makePerson(S5.box, { kippah: true }), makePerson(S5.box, { shirt: '#6fae12', hair: '#2a1a0c' })];
+S5.tab = el('phone', S5.box, `<div class="scr"><img src="he-3-game.png" style="width:100%;height:100%;display:block"></div>`); S5.tab.style.zIndex = 5;
+S5.conf = []; { const R = rng(17); for (let i = 0; i < 40; i++) S5.conf.push({ e: el('conf', S5.box), x: R() * 1000, sp: 220 + R() * 260, ph: R() * 1400, c: COLORS[i % 8], w: 12 + R() * 10, rs: (R() - 0.5) * 900 }); }
+S5.conf.forEach((c) => (c.e.style.background = c.c));
+S5.h = headline('דיל סיטי – תמיד במלאי!'); S5.s = el('sub', stage, 'כל המשפחה משחקת ביחד');
+function scene5(t) {
+  const V = vis(t, T.family); const all = [S5.bg, S5.box, S5.h, S5.s];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.family[0];
+  S5.bg.style.background = `linear-gradient(#22346e, #34508f ${fy(840)}px, #9b6a3f ${fy(840)}px, #7a5030)`;
+  put(S5.bg, { x: CX, y: CY, w: W, h: H, o: V.o }); put(S5.box, { o: V.o }); S5.box.style.transform = `translate(${BX}px, ${BY}px) scale(${BK})`;
+  flicker(S5.box.querySelector('.men'), t);
+  const spots = [[250, 400], [500, 430], [760, 300]];
+  S5.people.forEach((p, i) => {
+    const k = eBack(prog(lt, 0.1 + i * 0.12, 0.5 + i * 0.12));
+    const cheer = Math.sin(lt * 7 + i * 2);
+    pose(p, { face: 'grin', brow: 4, armL: 140 + cheer * 20, armR: -140 + cheer * 20, legL: 0, legR: 0 });
+    placeP(p, spots[i][0], 860 - Math.max(0, cheer) * 22, spots[i][1], { s: k, o: k > 0 ? 1 : 0 });
+  });
+  const tk = eBack(prog(lt, 0.5, 0.95)), th = 420;
+  put(S5.tab, { x: 500, y: 760 + (1 - tk) * 500, w: th * 0.56, h: th, r: -6 + Math.sin(lt * 2) * 2, o: tk > 0 ? 1 : 0 });
+  S5.conf.forEach((c) => { const y = -60 + ((lt * c.sp + c.ph) % 1150); put(c.e, { x: c.x + Math.sin(lt * 3 + c.ph) * 30, y, w: c.w, h: c.w * 0.6, r: c.rs * lt, sx: Math.cos(lt * 6 + c.ph), o: prog(lt, 0.2, 0.5) }); });
+  animHeadline(S5.h, t, T.family[0] + 0.3, TX.y, TX.fs, V.o);
+  put(S5.s, { x: CX, y: TX.subY, fs: TX.subFs, o: eOut(prog(lt, 0.9, 1.2)) * V.o });
+}
+
+// ================= scene 6: logo, greeting, call to action =================
+const S6 = { bg: makeBg('') };
+S6.m = el('', stage, menorahSVG('s6')); S6.m.style.zIndex = 7;
+S6.glow = el('glow'); S6.glow.style.zIndex = 2;
+S6.logo = el('', stage, `<img src="icon.png" style="width:100%;height:100%;border-radius:22%;box-shadow:0 1.2em 2.4em rgba(0,0,0,.5)">`); S6.logo.style.zIndex = 7;
+S6.h = headline('חנוכה שמח!'); S6.s = el('sub', stage, 'משחק לכל המשפחה · בחינם');
+S6.cta = el('cta', stage, 'שחקו עכשיו');
+S6.url = el('url', stage, '<span style="background:rgba(0,0,0,.35);border-radius:1em;padding:.2em .8em">alongdev26-glitch.github.io/-1</span>');
+S6.donuts = [0, 1].map(() => el('donut'));
+S6.gelt = []; { const R = rng(9); for (let i = 0; i < 20; i++) { const c = el('coin', stage, '₪'); c.style.zIndex = 4; S6.gelt.push({ e: c, x: R() * W, sp: 0.15 + R() * 0.2, d: (4 + R() * 4) * U, ph: R(), sw: R() * 6 }); } }
+function scene6(t) {
+  const V = vis(t, T.end, true); const all = [S6.bg, S6.m, S6.glow, S6.logo, S6.h, S6.s, S6.cta, S6.url, ...S6.donuts, ...S6.gelt.map((g) => g.e)];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.end[0];
+  S6.bg.style.background = `radial-gradient(ellipse at 50% 45%, #4b4a8f, #16205c 60%, #050a1f)`;
+  put(S6.bg, { x: CX, y: CY, w: W, h: H });
+  S6.gelt.forEach((c) => { const y = -c.d + ((lt * c.sp * H + c.ph * H) % (H + 2 * c.d)); put(c.e, { x: c.x + Math.sin(t * 1.5 + c.sw) * 3 * U, y, w: c.d, h: c.d, fs: c.d * 0.55, r: t * 120, sx: Math.cos(t * 4 + c.sw), o: 0.8 }); });
+  const mw = (SQ ? 30 : 56) * U, my = SQ ? H * 0.13 : H * 0.12, mk = eOut(prog(lt, 0, 0.5));
+  put(S6.m, { x: CX, y: my - (1 - mk) * 20 * U, w: mw, h: mw * 0.75, o: mk }); flicker(S6.m, t);
+  const LS = (SQ ? 24 : 44) * U, LY = SQ ? H * 0.34 : H * 0.38;
+  put(S6.glow, { x: CX, y: LY, w: LS * 3, h: LS * 3, o: 0.8 });
+  const lk = prog(lt, 0.3, 0.65), s = lk <= 0 ? 0 : lerp(3, 1, eIn(lk));
+  const squash = lk >= 1 ? 1 + 0.08 * Math.sin(prog(lt, 0.65, 1.05) * Math.PI) * (1 - prog(lt, 0.65, 1.05)) : 1;
+  put(S6.logo, { x: CX, y: LY, w: LS, h: LS, s: s * squash * (1 + 0.015 * Math.sin(t * 4)), r: (1 - eOut(lk)) * -8, o: lk <= 0 ? 0 : Math.min(1, lk * 3) });
+  const ds = (SQ ? 13 : 17) * U;
+  S6.donuts.forEach((d, i) => { const k = eBack(prog(lt, 0.9 + i * 0.15, 1.35 + i * 0.15)); put(d, { x: CX + (i ? 1 : -1) * (LS * 0.62 + ds * 0.35), y: LY + LS * 0.32 + Math.sin(t * 3 + i * 2) * U, w: ds, h: ds, s: k, r: (i ? 1 : -1) * 12, o: k > 0 ? 1 : 0 }); });
+  const hy = LY + LS * 0.5 + (SQ ? 8 : 11) * U;
+  animHeadline(S6.h, t, T.end[0] + 0.85, hy, (SQ ? 9 : 12.5) * U);
+  put(S6.s, { x: CX, y: hy + (SQ ? 7.5 : 10.5) * U, fs: (SQ ? 4.6 : 6) * U, o: eOut(prog(lt, 1.3, 1.6)) });
+  const cy = hy + (SQ ? 18 : 25) * U, pulse = 1 + 0.05 * Math.sin(Math.max(0, lt - 2.2) * 6);
+  put(S6.cta, { x: CX, y: cy, fs: (SQ ? 6.2 : 8.5) * U, s: eElastic(prog(lt, 1.7, 2.4)) * pulse, o: prog(lt, 1.7, 1.8) });
+  put(S6.url, { x: CX, y: cy + (SQ ? 9 : 13) * U, fs: (SQ ? 3.4 : 4.2) * U, o: eOut(prog(lt, 2.2, 2.6)) });
+}
+
+// ---------- frame ----------
+function overlay(t) {
+  put(bandTop, { x: W / 2, y: 0.8 * U, w: W }); put(bandBot, { x: W / 2, y: H - 0.8 * U, w: W });
+  const cuts = Object.values(T).slice(1).map(([a]) => a); const cut = cuts.find((c) => t > c - 0.4 && t < c + 0.4);
+  if (cut != null) { const wk = prog(t, cut - 0.4, cut + 0.4), ww = Math.max(W, H) * 0.5; put(wipe, { x: lerp(W + ww * 1.5, -ww * 1.5, eInOut(wk)), y: CY, w: ww, h: Math.hypot(W, H) * 1.2, r: 18, o: 1 }); }
+  else hide(wipe);
+  const slam = T.end[0] + 0.62, fk = prog(t, slam, slam + 0.28);
+  put(flash, { x: CX, y: CY, w: W, h: H, o: fk > 0 && fk < 1 ? 0.5 * (1 - fk) : 0 });
+  const sh = prog(t, slam, slam + 0.4), amp = sh > 0 && sh < 1 ? (1 - sh) * 1.3 * U : 0;
+  return amp ? `translate(${Math.sin(t * 90) * amp}px, ${Math.cos(t * 77) * amp}px)` : '';
+}
+window.render = (t) => { scene1(t); scene2(t); scene3(t); scene4(t); scene5(t); scene6(t); stage.style.transform = overlay(t); };
+window.DURATION = DURATION;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+render(+(q.t || 0));
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Renders hanukkah.html frame by frame into an mp4 with ffmpeg, plus a still of the last frame.
 // Serve this folder first: python3 -m http.server 8766
-// Usage: node render.mjs <width> <height> <out.mp4> <soundtrack.wav> [still.jpg]
+// Usage: [PAGE=story] node render.mjs <width> <height> <out.mp4> <soundtrack.wav> [still.jpg]
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { spawn } from 'child_process';
@@ -8,7 +8,7 @@ const [w, h, out, wav, still] = process.argv.slice(2);
 const FPS = 30;
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: +w, height: +h } });
-await p.goto(`http://localhost:8766/hanukkah.html?w=${w}&h=${h}`);
+await p.goto(`http://localhost:8766/${process.env.PAGE || 'hanukkah'}.html?w=${w}&h=${h}`);
 await p.evaluate(() => window.ready); await p.waitForTimeout(300);
 const dur = await p.evaluate(() => window.DURATION);
 const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-i', wav,
