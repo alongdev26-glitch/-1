@@ -8,6 +8,7 @@ import { H1, Icon, Muted, SectionTitle, T, type IconName } from '../../component
 import { loadPrayer, PRAYERS, SIDDUR_NAME, type LoadedPrayer, type Prayer } from '../../data/prayers';
 import { displayText } from '../../lib/hebrew';
 import { hebrewDateLong } from '../../lib/leyning';
+import { activeOccasions, OCCASION_LABEL, type Occasion } from '../../lib/occasions';
 import { NUSACHOT, usePrefs, type Tradition } from '../../lib/prefs';
 import { fonts, radius } from '../../lib/theme';
 
@@ -96,6 +97,26 @@ function groupSections(sections: LoadedPrayer['sections']): Group[] {
   return groups;
 }
 
+type Para = LoadedPrayer['sections'][number]['paras'][number];
+type FoldItem = Para | { fold: Occasion; paras: Para[] };
+
+/** Paragraphs for days other than today fold into one row per occasion; today's stay in place. */
+function foldParas(paras: Para[], today: Set<Occasion>): FoldItem[] {
+  const out: FoldItem[] = [];
+  for (const p of paras) {
+    const o = p.o as Occasion | undefined;
+    if (o === 'law') continue; // "if you forgot…" rulings: left out of the prayer view
+    if (!o || today.has(o)) {
+      out.push(p);
+      continue;
+    }
+    const last = out[out.length - 1];
+    if (last && 'fold' in last && last.fold === o) last.paras.push(p);
+    else out.push({ fold: o, paras: [p] });
+  }
+  return out;
+}
+
 function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
   const { colors: c, prefs } = usePrefs();
   const pinch = usePinchZoom();
@@ -104,6 +125,16 @@ function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
   // Where the text starts and how tall the pinned contents bar is, so a jump lands just below the bar.
   const layout = useRef({ top: 0, bar: 0 });
   const [showSize, setShowSize] = useState(false);
+  // Additions for other days start folded; a tap opens them.
+  const today = useMemo(() => activeOccasions(), []);
+  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  const toggle = (id: string) =>
+    setOpened((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [loaded, setLoaded] = useState<{ key: string; data: LoadedPrayer | null } | null>(null);
   const key = `${prayer.id}|${nusach}`;
 
@@ -199,17 +230,39 @@ function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
             {g.sections.map((s, si) => (
               <View key={si} style={{ marginTop: si === 0 && toc.length > 1 ? 4 : 14 }}>
                 {!!s.sub && <Text style={[styles.sub, { color: c.textMuted }]}>{s.sub}</Text>}
-                {s.paras.map((p, k) =>
-                  p.n ? (
-                    <View key={k} style={[styles.note, { backgroundColor: c.goldSoft, borderColor: c.gold }]}>
-                      <Text style={[styles.noteText, { color: c.textMuted }]}>{p.t}</Text>
+                {foldParas(s.paras, today).map((item, k) => {
+                  const para = (p: Para, key: number | string) =>
+                    p.n ? (
+                      <View key={key} style={[styles.note, { backgroundColor: c.goldSoft, borderColor: c.gold }]}>
+                        <Text style={[styles.noteText, { color: c.textMuted }]}>{p.t}</Text>
+                      </View>
+                    ) : (
+                      <Text key={key} style={[textStyle, styles.para]}>
+                        {displayText(p.t, prefs)}
+                      </Text>
+                    );
+                  if (!('fold' in item)) return para(item, k);
+                  const id = `${gi}.${si}.${k}`;
+                  const isOpen = opened.has(id);
+                  return (
+                    <View key={k} style={isOpen ? [styles.extra, { borderColor: c.line }] : undefined}>
+                      <Pressable
+                        onPress={() => toggle(id)}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: isOpen }}
+                        accessibilityLabel={`${OCCASION_LABEL[item.fold]}${isOpen ? ', הסתרה' : ', הצגה'}`}
+                        style={[styles.foldPill, { borderColor: c.line, backgroundColor: c.card }]}
+                      >
+                        <Icon name={isOpen ? 'chevron-up' : 'plus'} size={16} color={c.textMuted} />
+                        <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 13 }}>
+                          {OCCASION_LABEL[item.fold]}
+                          {' · לא היום'}
+                        </Text>
+                      </Pressable>
+                      {isOpen && item.paras.map((p, j) => para(p, j))}
                     </View>
-                  ) : (
-                    <Text key={k} style={[textStyle, styles.para]}>
-                      {displayText(p.t, prefs)}
-                    </Text>
-                  ),
-                )}
+                  );
+                })}
               </View>
             ))}
           </View>
@@ -242,6 +295,11 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: 1, opacity: 0.45 },
   groupTitle: { fontFamily: fonts.scriptureBold, fontSize: 22 },
   sub: { fontFamily: fonts.uiMedium, fontSize: 13, marginBottom: 4, textAlign: 'right' },
+  foldPill: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1,
+    borderRadius: radius.chip, paddingHorizontal: 12, minHeight: 34, marginVertical: 6,
+  },
+  extra: { borderRightWidth: 2, paddingRight: 10, marginVertical: 4 },
   para: { textAlign: 'justify', writingDirection: 'rtl', marginBottom: 8 },
   note: { borderRightWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, marginVertical: 6 },
   noteText: { fontFamily: fonts.ui, fontSize: 13, lineHeight: 20, textAlign: 'right' },
