@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Rubik; src: url(rubik-hebrew.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; src: url(rubik-latin.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0000-00FF, U+2000-206F, U+2605; }
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: #000; }
+body { font-family: Rubik, sans-serif; }
+#stage { position: relative; overflow: hidden; }
+.abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.box { transform-origin: 0 0; width: 1000px; height: 1000px; z-index: 3; }
+.bg { z-index: 1; }
+.headline { color: #fff; font-weight: 900; text-align: center; line-height: 1.05; text-shadow: 0 .06em .2em rgba(0,0,0,.6); white-space: nowrap; z-index: 8; }
+.headline .w { display: inline-block; }
+.sub { color: #FFD54A; font-weight: 800; text-align: center; text-shadow: 0 .06em .16em rgba(0,0,0,.55); white-space: nowrap; z-index: 8; }
+.coin { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c4, #ffd23f 35%, #e0a526 70%, #a8740b); box-shadow: inset 0 0 0 .09em #c98a10, 0 .05em .12em rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; color: #9a6400; font-weight: 900; }
+.star { border-radius: 50%; background: #fff; box-shadow: 0 0 .4em .1em rgba(255,255,255,.7); }
+.bubble { background: #fff; color: #222; font-weight: 800; border-radius: 1.2em; padding: .45em .9em; white-space: nowrap; box-shadow: 0 .15em .4em rgba(0,0,0,.35); z-index: 4; }
+.bubble::after { content: ''; position: absolute; bottom: -.55em; right: 1.4em; border: .6em solid transparent; border-top-color: #fff; border-bottom: 0; }
+.stamp { color: #fff; background: #E3001B; border: .1em solid #fff; border-radius: .3em; font-weight: 900; padding: .1em .4em; box-shadow: 0 .1em .3em rgba(0,0,0,.45); white-space: nowrap; }
+.gbox { border-radius: 8px; box-shadow: inset 0 -10px 0 rgba(0,0,0,.18), 0 4px 8px rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 26px; text-shadow: 0 2px 3px rgba(0,0,0,.35); }
+.gbox i { display: block; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.85); margin-bottom: 6px; }
+.phone { border-radius: 7%/3.6%; background: #111; padding: 3%; box-shadow: 0 .4em 1.2em rgba(0,0,0,.55), inset 0 0 0 .12em #333; }
+.phone .scr { width: 100%; height: 100%; border-radius: 5%/2.6%; overflow: hidden; position: relative; background: #fff; }
+.app { width: 290px; height: 600px; transform-origin: 0 0; position: absolute; left: 0; top: 0; background: #f6f7fb; color: #1d1d1f; direction: rtl; }
+.app .search { position: absolute; left: 12px; right: 12px; top: 40px; height: 46px; border-radius: 23px; background: #e8eaf0; display: flex; align-items: center; padding: 0 16px; font-size: 19px; font-weight: 600; gap: 10px; }
+.app .search .mg { width: 16px; height: 16px; border: 3px solid #666; border-radius: 50%; position: relative; flex: none; }
+.app .search .mg::after { content: ''; position: absolute; width: 3px; height: 8px; background: #666; left: 11px; top: 10px; transform: rotate(-45deg); }
+.app .ph { color: #888; }
+.app .caret { display: inline-block; width: 2px; height: 22px; background: #1a73e8; vertical-align: middle; margin-right: 2px; }
+.app .res { position: absolute; left: 10px; right: 10px; top: 100px; background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.app .row { display: flex; gap: 14px; align-items: center; }
+.app .ic { width: 76px; height: 76px; border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.app .nm { font-size: 24px; font-weight: 900; }
+.app .ds { font-size: 15px; color: #555; font-weight: 600; margin-top: 2px; }
+.app .rt { font-size: 14px; color: #333; font-weight: 700; margin-top: 4px; }
+.app .rt b { color: #f5a400; }
+.app .shots { display: flex; gap: 8px; margin-top: 14px; }
+.app .shots img { width: calc((100% - 16px) / 3); border-radius: 10px; aspect-ratio: 9/16; object-fit: cover; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.app .btn { margin-top: 16px; height: 50px; border-radius: 25px; background: #1b9e4b; color: #fff; font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.app .btn .bar { position: absolute; right: 0; top: 0; bottom: 0; background: rgba(255,255,255,.28); }
+.app .btn span { position: relative; }
+.app .splash { position: absolute; inset: 0; background: #000 center/cover no-repeat; }
+.tap { border-radius: 50%; border: 6px solid rgba(255,255,255,.95); background: rgba(255,255,255,.35); z-index: 6; box-shadow: 0 0 12px rgba(0,0,0,.35); }
+.glow { border-radius: 50%; background: radial-gradient(circle, rgba(255,220,110,.7), rgba(255,200,80,.2) 40%, rgba(255,200,80,0) 70%); }
+.badge { background: linear-gradient(#ffe48a, #f5c542 50%, #c98a10); color: #5a3a00; border-radius: 1em; font-weight: 900; padding: .1em .6em; box-shadow: 0 .08em .25em rgba(0,0,0,.4); white-space: nowrap; z-index: 8; }
+.cta { background: linear-gradient(#ff3b4f, #E3001B 55%, #a10013); color: #fff; border-radius: 1em; font-weight: 900; padding: .18em .9em; box-shadow: 0 .1em 0 #7a000e, 0 .2em .4em rgba(0,0,0,.4); white-space: nowrap; z-index: 8; }
+.url { color: #fff; font-weight: 600; white-space: nowrap; direction: ltr; z-index: 8; }
+.donut { border-radius: 50%; background: radial-gradient(circle at 50% 42%, #d83a3a 0 9%, #b82222 11%, transparent 13%), radial-gradient(circle at 40% 32%, #f7c98a, #d9893d 55%, #9c5419); box-shadow: 0 .1em .25em rgba(0,0,0,.45); z-index: 7; }
+.band { position: absolute; left: 0; right: 0; display: flex; z-index: 50; }
+.band i { flex: 1; }
+.flash { background: #fff; z-index: 60; }
+.conf { border-radius: 2px; z-index: 6; }
+
+.shot { transform-origin: 0 0; z-index: 1; }
+.shot > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.shade { z-index: 4; pointer-events: none; }
+.scrn { transform-origin: 0 0; position: absolute; left: 0; top: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+// Draft cut of the Hanukkah story ad built from AI-generated stills (ai/s1..s6.jpg):
+// slow camera moves, the real game on the green screens, Hebrew captions, the logo and call to action.
+const q = Object.fromEntries(new URLSearchParams(location.search));
+const W = +(q.w || 1080), H = +(q.h || 1920);
+const U = Math.min(W, H) / 100;
+const stage = document.getElementById('stage');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const CX = W / 2, CY = H / 2;
+const T = { street: [0, 4], shelf: [4, 8], idea: [8, 10.6], search: [10.6, 16.2], family: [16.2, 19.6], end: [19.6, 24] };
+const DURATION = T.end[1];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = (k) => 1 - Math.pow(1 - k, 3);
+const eIn = (k) => k * k * k;
+const eInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const eBack = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const eElastic = (k) => (k === 0 || k === 1 ? k : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * (2 * Math.PI) / 3) + 1);
+const eBounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984375; };
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function el(cls, parent = stage, html = '') { const e = document.createElement('div'); e.className = 'abs ' + cls; if (html) e.innerHTML = html; parent.appendChild(e); return e; }
+function put(e, { x = 0, y = 0, w, h, s = 1, r = 0, o = 1, sx = 1, fs } = {}) {
+  if (w != null) e.style.width = w + 'px';
+  if (h != null) e.style.height = h + 'px';
+  if (fs != null) e.style.fontSize = fs + 'px';
+  e.style.display = o <= 0.001 ? 'none' : '';
+  const ww = w != null ? w : e.offsetWidth, hh = h != null ? h : e.offsetHeight;
+  e.style.transform = `translate(${x - ww / 2}px, ${y - hh / 2}px) rotate(${r}deg) scale(${s * sx}, ${s})`;
+  e.style.opacity = o;
+}
+const hide = (e) => { e.style.opacity = 0; e.style.display = 'none'; };
+function vis(t, [a, b], last) { const o = last ? 1 : 1 - eIn(prog(t, b - 0.25, b)); return { o, v: t >= a && t < (last ? 1e9 : b) }; }
+function headline(text) { const e = el('headline'); e.innerHTML = text.split(' ').map((w) => `<span class="w">${w}</span>`).join(' '); return e; }
+function animHeadline(e, t, a, y, fs, out = 1) {
+  e.style.fontSize = fs + 'px'; e.style.display = '';
+  const maxW = W * 0.9; if (e.scrollWidth > maxW) e.style.fontSize = (fs * maxW) / e.scrollWidth + 'px';
+  [...e.querySelectorAll('.w')].forEach((w, i) => { const k = eBack(prog(t, a + i * 0.08, a + i * 0.08 + 0.42)); w.style.transform = `translateY(${(1 - k) * 0.6}em) scale(${0.4 + 0.6 * k})`; w.style.opacity = clamp(k * 1.5); });
+  put(e, { x: CX, y, o: a > t ? 0 : out });
+}
+
+
+const TX = { y: H * 0.1, fs: 9.6 * U, subY: H * 0.165, subFs: 5.4 * U };
+// green-screen corners in each still (TL, TR, BR, BL), from key.py
+const IMG = { w: 286, h: 512 };
+const QUADS = { s4: [[115, 287], [175, 288], [176, 415], [115, 418]], s5: [[124, 243], [190, 256], [159, 308], [110, 295]] };
+
+// CSS matrix3d that maps a w×h box onto a quad
+function homography(w, h, P) {
+  const src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = P[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {           // Gaussian elimination
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  const [a, bb, c, d, e, f, g, hh] = b.map((v, i) => v / A[i][i]);
+  return `matrix3d(${a},${d},0,${g},${bb},${e},0,${hh},0,0,1,0,${c},${f},0,1)`;
+}
+// grow a quad a little around its center (the screen's rounded corners pull the found corners inward)
+const grow = (P, k) => { const cx = P.reduce((s, p) => s + p[0], 0) / 4, cy = P.reduce((s, p) => s + p[1], 0) / 4; return P.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); };
+
+// a still with a slow camera move; z0/z1 = zoom, (fx, fy) = focus point in the image (0–1)
+function makeShot(src, keyed) {
+  const e = el('shot'); e.style.width = IMG.w + 'px'; e.style.height = IMG.h + 'px';
+  e.innerHTML = `<img src="${keyed ? src.replace('.jpg', '-key.png') : src}">`;
+  return e;
+}
+function moveShot(e, k, { z0 = 1, z1 = 1.12, fx = 0.5, fy = 0.5, fx1 = fx, fy1 = fy, shake = 0, t = 0 }, o = 1) {
+  const cover = Math.max(W / IMG.w, H / IMG.h), z = cover * lerp(z0, z1, k);
+  const px = lerp(fx, fx1, k) * IMG.w, py = lerp(fy, fy1, k) * IMG.h;
+  let x = CX - px * z, y = CY - py * z;
+  x = Math.min(0, Math.max(W - IMG.w * z, x)); y = Math.min(0, Math.max(H - IMG.h * z, y));
+  if (shake) { x += Math.sin(t * 80) * shake; y += Math.cos(t * 67) * shake; }
+  e.style.transform = `translate(${x}px, ${y}px) scale(${z})`; e.style.opacity = o; e.style.display = o > 0 ? '' : 'none';
+}
+// dark gradient at the top so the captions read on any picture
+const shade = el('shade'); shade.style.width = W + 'px'; shade.style.height = H * 0.32 + 'px';
+shade.style.background = 'linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.25) 60%, rgba(0,0,0,0))';
+
+const COLORS = ['#0fa3a3', '#e2337f', '#f5c400', '#f08a00', '#8e44ad', '#6fae12', '#c0392b', '#1e5bd6'];
+const bandTop = el('band'), bandBot = el('band');
+for (const b of [bandTop, bandBot]) { b.innerHTML = COLORS.map((c) => `<i style="background:${c}"></i>`).join(''); b.style.height = 1.4 * U + 'px'; b.style.width = W + 'px'; }
+const flash = el('flash');
+
+// ---------- scenes 1–3 and 5: stills with captions ----------
+const shots = {
+  street: { e: makeShot('ai/s1.jpg'), cam: { z0: 1.0, z1: 1.18, fx: 0.4, fy: 0.6, fx1: 0.55, fy1: 0.55 }, h: [['ערב חנוכה...', 0.2], ['דיל סיטי הגיע לחנות!', 1.9]] },
+  shelf: { e: makeShot('ai/s2.jpg'), cam: { z0: 1.0, z1: 1.3, fx: 0.5, fy: 0.5, fx1: 0.72, fy1: 0.3 }, h: [['מה?! לקחו את כל המשחקים!', 0.9]], sub: ['אזל מהמלאי 😱', 1.5], shakeAt: 0.9 },
+  idea: { e: makeShot('ai/s3.jpg'), cam: { z0: 1.12, z1: 1.0, fx: 0.5, fy: 0.42 }, h: [['רגע... יש לי רעיון!', 0.3]] },
+  family: { e: makeShot('ai/s5-key.png'.replace('-key.png', '.jpg'), true), cam: { z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.55 }, h: [['דיל סיטי – תמיד במלאי!', 0.3]], sub: ['כל המשפחה משחקת ביחד', 0.9] },
+};
+for (const s of Object.values(shots)) { s.hs = s.h.map(([txt]) => headline(txt)); if (s.sub) s.subE = el('sub', stage, s.sub[0]); }
+
+// the game on the family's tablet (behind the keyed still)
+const tab = el('scrn', shots.family.e, `<img src="he-3-game.png" style="width:100%;height:auto;display:block;margin-top:-18%">`);
+tab.style.width = '400px'; tab.style.height = '330px'; tab.style.zIndex = -1; tab.style.background = '#1b7a2f';
+shots.family.e.querySelector('img').style.zIndex = 1; shots.family.e.querySelector('img').style.position = 'absolute';
+tab.style.transform = homography(400, 330, grow(QUADS.s5, 1.12));
+
+function stillScene(name, t) {
+  const s = shots[name], [a, b] = T[name], V = vis(t, T[name], false);
+  if (!V.v) { hide(s.e); s.hs.forEach(hide); if (s.subE) hide(s.subE); return; }
+  const lt = t - a, k = eInOut(prog(t, a, b));
+  const sh = s.shakeAt != null ? (1 - prog(lt, s.shakeAt, s.shakeAt + 0.5)) * (lt > s.shakeAt ? 1.2 * U : 0) : 0;
+  moveShot(s.e, k, { ...s.cam, shake: sh, t }, 1 - eIn(prog(t, b - 0.25, b)) * 0);
+  s.hs.forEach((h, i) => { const st = s.h[i][1], en = s.h[i + 1] ? s.h[i + 1][1] : 99; animHeadline(h, t, a + st, TX.y, TX.fs, lt >= st && lt < en - 0.05 ? V.o : 0); });
+  if (s.subE) put(s.subE, { x: CX, y: TX.subY, fs: TX.subFs, o: eOut(prog(lt, s.sub[1], s.sub[1] + 0.3)) * V.o });
+}
+
+// ---------- scene 4: searching the app store on his phone (keyed still + real UI) ----------
+const S4 = { shot: makeShot('ai/s4.jpg', true) };
+S4.shot.querySelector('img').style.zIndex = 1;
+S4.phone = el('scrn', S4.shot, `<div class="scr" style="width:100%;height:100%;position:relative;overflow:hidden;background:#fff"><div class="app">
+  <div style="position:absolute;top:10px;left:20px;right:20px;display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#333;direction:ltr"><span>19:30</span><span>●●● ▮</span></div>
+  <div class="search"><span class="mg"></span><span class="txt"></span></div>
+  <div style="position:absolute;top:104px;right:22px;font-size:14px;color:#777;font-weight:700" class="lbl">חנות האפליקציות</div>
+  <div class="res"><div class="row"><img class="ic" src="icon.png"><div><div class="nm">דיל סיטי</div><div class="ds">משחק לכל המשפחה 🎲</div><div class="rt"><b>★★★★★</b> · בחינם</div></div></div>
+    <div class="shots"><img src="he-1-menu.png"><img src="he-2-board.png"><img src="he-3-game.png"></div>
+    <div class="btn"><div class="bar"></div><span class="bt">התקנה</span></div></div>
+  <div class="splash" style="background-image:url(he-1-menu.png)"></div>
+</div></div>`);
+S4.phone.style.zIndex = 3; 
+S4.phone.style.width = '290px'; S4.phone.style.height = '620px'; S4.phone.style.zIndex = 0;
+S4.phone.style.transform = homography(290, 620, grow(QUADS.s4, 1.06));
+S4.app = S4.phone.querySelector('.app'); S4.app.style.height = '620px'; S4.txt = S4.app.querySelector('.txt'); S4.res = S4.app.querySelector('.res'); S4.btn = S4.app.querySelector('.btn'); S4.bar = S4.app.querySelector('.bar'); S4.bt = S4.app.querySelector('.bt'); S4.splash = S4.app.querySelector('.splash');
+S4.app.querySelector('div').style.direction = 'ltr';
+S4.tap = el('tap'); S4.tap.style.zIndex = 5;
+S4.hs = [headline('מחפשים: דיל סיטי'), headline('משחק לכל המשפחה!'), headline('מתקינים...'), headline('והכל זורם!')];
+const QUERY = 'דיל סיטי';
+function scene4(t) {
+  const V = vis(t, T.search, false); if (!V.v) return [S4.shot, S4.tap, ...S4.hs].forEach(hide);
+  const lt = t - T.search[0];
+  // zoom in on the phone so the screen is readable
+  const zk = eInOut(prog(lt, 0, 1.0));
+  moveShot(S4.shot, zk, { z0: 1.0, z1: 1.55, fx: 0.5, fy: 0.55, fx1: 0.5, fy1: 0.58 });
+  const n = Math.floor(clamp((lt - 0.8) / 1.0) * QUERY.length + 0.001);
+  const caret = lt < 1.9 && (Math.floor(lt * 3) % 2 === 0 || lt < 1.8) ? '<span class="caret"></span>' : '';
+  S4.txt.innerHTML = n === 0 ? `${caret}<span class="ph">חיפוש משחקים</span>` : QUERY.slice(0, n) + caret;
+  const rk = eBack(prog(lt, 1.7, 2.1));
+  S4.res.style.opacity = clamp(rk * 2); S4.res.style.transform = `translateY(${(1 - rk) * 40}px) scale(${0.9 + 0.1 * rk})`;
+  S4.app.querySelector('.lbl').style.opacity = 1 - clamp(rk * 2);
+  const inst = prog(lt, 2.7, 4.0);
+  S4.bar.style.width = inst * 100 + '%';
+  S4.bt.textContent = lt < 2.65 ? 'התקנה' : inst < 1 ? `מתקין... ${Math.round(inst * 100)}%` : 'פתיחה ✓';
+  S4.btn.style.background = inst < 1 ? '#1b9e4b' : '#1a73e8';
+  const sk = eInOut(prog(lt, 4.75, 5.15));
+  S4.splash.style.display = sk > 0 ? '' : 'none'; S4.splash.style.clipPath = `circle(${sk * 120}% at 50% 72%)`;
+  const b = S4.btn.getBoundingClientRect(), tk = lt < 3.5 ? prog(lt, 2.5, 2.85) : prog(lt, 4.5, 4.85), ts = 9 * U;
+  put(S4.tap, { x: b.left + b.width / 2, y: b.top + b.height / 2, w: ts, h: ts, s: 0.6 + 0.6 * tk, o: tk > 0 && tk < 1 ? 1 - tk : 0 });
+  const segs = [0.4, 1.8, 2.6, 4.1, 99];
+  S4.hs.forEach((h, i) => animHeadline(h, t, T.search[0] + segs[i], TX.y, TX.fs, lt >= segs[i] && lt < segs[i + 1] - 0.05 ? V.o : 0));
+}
+
+// ---------- scene 6: logo and call to action on the closing still ----------
+const S6 = { shot: makeShot('ai/s6.jpg') };
+S6.shot.style.width = '572px'; S6.shot.style.height = '1024px';
+S6.logo = el('', stage, `<img src="icon.png" style="width:100%;height:100%;border-radius:22%;box-shadow:0 1.2em 2.4em rgba(0,0,0,.5)">`); S6.logo.style.zIndex = 7;
+S6.h = headline('חנוכה שמח!'); S6.s = el('sub', stage, '<span style="background:rgba(10,20,60,.75);border-radius:1em;padding:.15em .7em">משחק לכל המשפחה · בחינם</span>');
+S6.cta = el('cta', stage, 'שחקו עכשיו');
+S6.url = el('url', stage, '<span style="background:rgba(0,0,0,.45);border-radius:1em;padding:.2em .8em">alongdev26-glitch.github.io/-1</span>');
+function scene6(t) {
+  const V = vis(t, T.end, true); const all = [S6.shot, S6.logo, S6.h, S6.s, S6.cta, S6.url];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.end[0];
+  const z = Math.max(W / 572, H / 1024) * (1.0 + 0.04 * eInOut(prog(lt, 0, 4.4)));
+  S6.shot.style.transform = `translate(${CX - 286 * z}px, ${CY - 512 * z}px) scale(${z})`; S6.shot.style.display = ''; S6.shot.style.opacity = 1;
+  const LS = 32 * U, LY = H * 0.395;
+  const lk = prog(lt, 0.3, 0.65), s = lk <= 0 ? 0 : lerp(3, 1, eIn(lk));
+  const squash = lk >= 1 ? 1 + 0.08 * Math.sin(prog(lt, 0.65, 1.05) * Math.PI) * (1 - prog(lt, 0.65, 1.05)) : 1;
+  put(S6.logo, { x: CX, y: LY, w: LS, h: LS, s: s * squash * (1 + 0.015 * Math.sin(t * 4)), r: (1 - eOut(lk)) * -8, o: lk <= 0 ? 0 : Math.min(1, lk * 3) });
+  const hy = LY + LS * 0.5 + 10 * U;
+  animHeadline(S6.h, t, T.end[0] + 0.85, hy, 12.5 * U);
+  put(S6.s, { x: CX, y: hy + 10.5 * U, fs: 6 * U, o: eOut(prog(lt, 1.3, 1.6)) });
+  const cy = hy + 23 * U, pulse = 1 + 0.05 * Math.sin(Math.max(0, lt - 2.2) * 6);
+  put(S6.cta, { x: CX, y: cy, fs: 8.5 * U, s: eElastic(prog(lt, 1.7, 2.4)) * pulse, o: prog(lt, 1.7, 1.8) });
+  put(S6.url, { x: CX, y: cy + 13 * U, fs: 4.2 * U, o: eOut(prog(lt, 2.2, 2.6)) });
+}
+
+window.render = (t) => {
+  stillScene('street', t); stillScene('shelf', t); stillScene('idea', t); scene4(t); stillScene('family', t); scene6(t);
+  put(shade, { x: CX, y: H * 0.16, o: t < T.end[0] ? 1 : 0 });
+  put(bandTop, { x: W / 2, y: 0.7 * U, w: W }); put(bandBot, { x: W / 2, y: H - 0.7 * U, w: W });
+  // a quick white flash at each cut, and on the logo slam
+  const cuts = [...Object.values(T).slice(1).map(([a]) => a), T.end[0] + 0.62];
+  const c = cuts.find((c) => t >= c && t < c + 0.25); put(flash, { x: CX, y: CY, w: W, h: H, o: c != null ? 0.5 * (1 - (t - c) / 0.25) : 0 });
+};
+window.DURATION = DURATION;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+render(+(q.t || 0));
+</script>
+</body>
+</html>
