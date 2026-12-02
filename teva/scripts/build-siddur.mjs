@@ -11,7 +11,7 @@ const outDir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 
 fs.mkdirSync(outDir, { recursive: true });
 
 // Which parts of each siddur make up each prayer. A string is a path prefix ("A / B"); an object
-// { find } takes the paragraphs of a section that contain the given (unpointed) words.
+// { section, from, title } takes a section from the paragraph containing `from` onwards; { find } takes the paragraphs of a section that contain the given (unpointed) words.
 const MAP = {
   ashkenaz: {
     file: 'Siddur_Ashkenaz.json',
@@ -30,12 +30,16 @@ const MAP = {
       birkatHalevana: ['Weekday / Maariv / Birkat HaLevana'],
       chanukah: ['Festivals / Chanukah'],
     },
+    exclude: {
+      shacharit: ['Torah Study', 'Tallit', 'Tefillin', 'Adon Olam', 'Yigdal', 'Akedah', 'Sovereignty of Heaven', 'Korbanot', 'Avinu Malkenu', 'Torah Reading', 'Barchi Nafshi', 'Korbanot (Israel)', 'Post Service'],
+      mincha: ['Avinu Malkenu'],
+    },
   },
   sefard: {
     file: 'Siddur_Sefard.json',
     prayers: {
       shacharit: ['Upon Arising', 'Weekday Shacharit'],
-      mincha: ['Weekday Mincha'],
+      mincha: [{ section: 'Weekday Mincha / Korbanot', from: 'אשרי יושבי ביתך', title: 'אשרי' }, 'Weekday Mincha'],
       arvit: ['Weekday Maariv / The Shema', 'Weekday Maariv / Amidah'],
       modeh: ['Upon Arising / Modeh Ani'],
       shema: ['Weekday Shacharit / The Shema'],
@@ -48,12 +52,16 @@ const MAP = {
       birkatHalevana: ['Kiddush Levanah'],
       chanukah: ['Chanukah / Menorah Lighting'],
     },
+    exclude: {
+      shacharit: ['Tallit', 'Tefilin', 'Upon Entering Synagogue', 'Korbanot', "B'raita d'Rabi Yishmael", 'Avinu Malkeinu', 'For Monday & Thursday', 'Torah Reading', 'Barchi Nafshi'],
+      mincha: ['Korbanot', 'Torah Reading for Fast Day', 'Avinu Malkeinu'],
+    },
   },
   edot: {
     file: 'Siddur_Edot_HaMizrach.json',
     prayers: {
       shacharit: ['Preparatory Prayers', 'Weekday Shacharit'],
-      mincha: ['Weekday Mincha'],
+      mincha: [{ section: 'Weekday Mincha / Offerings', from: 'אשרי יושבי ביתך', title: 'אשרי' }, 'Weekday Mincha'],
       arvit: ['Weekday Arvit'],
       modeh: ['Preparatory Prayers / Modeh Ani'],
       shema: ['Weekday Shacharit / The Shema'],
@@ -65,6 +73,10 @@ const MAP = {
       shemaAlHamita: ['Bedtime Shema'],
       birkatHalevana: ['Blessing of the Moon'],
       chanukah: ['Hanukkah / Menorah Lighting'],
+    },
+    exclude: {
+      shacharit: ['Petichat Eliyahu', 'Order of Talit', 'Order of Tefillin', 'Incense Offering', 'Torah Reading'],
+      mincha: ['Offerings'],
     },
   },
 };
@@ -117,7 +129,12 @@ function build(name, conf) {
     const sections = [];
     for (const spec of specs) {
       if (typeof spec === 'string') {
-        const hits = leaves.filter((l) => l.path === spec || l.path.startsWith(spec + ' / '));
+        // Parts left out of the daily prayer to keep it readable (korbanot, Torah reading, fast-day additions…):
+        // an excluded name matches any level of the path below the prayer.
+        const skip = conf.exclude?.[id] ?? [];
+        const hits = leaves.filter(
+          (l) => (l.path === spec || l.path.startsWith(spec + ' / ')) && !l.path.split(' / ').slice(1).some((part) => skip.includes(part)),
+        );
         if (!hits.length) console.warn(`[${name}] ${id}: no section ${spec}`);
         const depth = spec.split(' / ').length;
         for (const l of hits) {
@@ -127,6 +144,12 @@ function build(name, conf) {
           const title = l.he.slice(depth).filter(Boolean).join(' · ') || l.he[l.he.length - 1];
           sections.push({ title, paras });
         }
+      } else if (spec.from) {
+        // A section's paragraphs from the first one that contains the given words (e.g. Ashrei after the korbanot).
+        const leaf = leaves.find((l) => l.path === spec.section);
+        const start = leaf ? leaf.paras.findIndex((p) => plain(p).includes(spec.from)) : -1;
+        if (start < 0) console.warn(`[${name}] ${id}: "${spec.from}" not found`);
+        else sections.push({ title: spec.title, paras: leaf.paras.slice(start).map(clean).filter(Boolean) });
       } else {
         const hits = leaves.filter((l) => l.path === spec.section || l.path.startsWith(spec.section + ' / '));
         for (const l of hits) {

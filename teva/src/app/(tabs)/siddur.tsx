@@ -82,11 +82,28 @@ function Tile({ prayer, onPress, big }: { prayer: Prayer; onPress: () => void; b
   );
 }
 
+type Group = { name: string; sections: { sub: string; paras: LoadedPrayer['sections'][number]['paras'] }[] };
+
+/** Sections grouped by their top-level part ("עמידה · רפאנו" → part "עמידה", sub-heading "רפאנו"). */
+function groupSections(sections: LoadedPrayer['sections']): Group[] {
+  const groups: Group[] = [];
+  for (const s of sections) {
+    const [name, ...rest] = s.title.split(' · ');
+    const last = groups[groups.length - 1];
+    if (!last || (name && name !== last.name)) groups.push({ name: name ?? '', sections: [] });
+    groups[groups.length - 1].sections.push({ sub: rest.join(' · '), paras: s.paras });
+  }
+  return groups;
+}
+
 function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
   const { colors: c, prefs } = usePrefs();
   const pinch = usePinchZoom();
   const scroll = useRef<ScrollViewInstance>(null);
   const offsets = useRef<number[]>([]);
+  // Where the text starts and how tall the pinned contents bar is, so a jump lands just below the bar.
+  const layout = useRef({ top: 0, bar: 0 });
+  const [showSize, setShowSize] = useState(false);
   const [loaded, setLoaded] = useState<{ key: string; data: LoadedPrayer | null } | null>(null);
   const key = `${prayer.id}|${nusach}`;
 
@@ -103,59 +120,102 @@ function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
   const current = loaded?.key === key ? loaded.data : undefined;
   const size = Math.round(pinch.fontSize * 0.8);
   const nusachLabel = NUSACHOT.find((t) => t.id === nusach)?.label;
-  // Table of contents: the top-level parts (before " · ") of long prayers.
-  const parts = (current?.sections ?? [])
-    .map((s, i) => ({ name: s.title.split(' · ')[0], i }))
-    .filter((x, k, arr) => x.name && (k === 0 || arr[k - 1].name !== x.name));
+  const groups = useMemo(() => groupSections(current?.sections ?? []), [current]);
+  const toc = groups.map((g, i) => ({ name: g.name, i })).filter((g) => g.name);
+  const textStyle = { fontFamily: fonts.text, fontSize: size, lineHeight: Math.round(size * 1.9), color: c.text };
 
   return (
-    <ScrollView ref={scroll} style={pinch.style} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 40 }} scrollEnabled={!pinch.pinching} {...pinch.handlers}>
-      <T style={{ fontFamily: fonts.uiBold, fontSize: 26, textAlign: 'center' }}>{prayer.title}</T>
-      <Muted style={{ textAlign: 'center', marginBottom: 12 }}>
-        נוסח {nusachLabel}
-        {current?.substituted ? ` · מוצג ${SIDDUR_NAME[current.source]} (נוסח בלדי מלא אינו זמין)` : ''}
-      </Muted>
-      <View style={{ flexDirection: 'row', marginBottom: 6 }}>
-        <FontSizeControl />
-      </View>
-      <Muted style={{ textAlign: 'center', fontSize: 12 }}>אפשר גם לצבוט בשתי אצבעות כדי להגדיל או להקטין</Muted>
-
-      {current === undefined && <ActivityIndicator color={c.gold} style={{ marginTop: 30 }} />}
-      {current === null && <Muted style={{ textAlign: 'center', marginTop: 20 }}>לא הצלחנו לטעון את התפילה.</Muted>}
-
-      {parts.length > 3 && (
-        <View style={styles.toc} accessibilityLabel="תוכן התפילה">
-          {parts.map((p) => (
-            <Pressable
-              key={p.i}
-              onPress={() => scroll.current?.scrollTo({ y: Math.max(0, (offsets.current[p.i] ?? 0) - 8), animated: true })}
-              accessibilityRole="button"
-              style={[styles.tocChip, { backgroundColor: c.goldSoft, borderColor: c.line }]}
-            >
-              <Text style={{ color: c.text, fontFamily: fonts.uiMedium, fontSize: 14 }}>{p.name}</Text>
-            </Pressable>
-          ))}
+    <ScrollView
+      ref={scroll}
+      style={pinch.style}
+      contentContainerStyle={{ paddingBottom: 48 }}
+      scrollEnabled={!pinch.pinching}
+      stickyHeaderIndices={toc.length > 1 ? [1] : undefined}
+      {...pinch.handlers}
+    >
+      <View style={styles.head}>
+        <View style={{ flex: 1 }}>
+          <T style={{ fontFamily: fonts.uiBold, fontSize: 24, textAlign: 'right' }}>{prayer.title}</T>
+          <Muted style={{ fontSize: 13, textAlign: 'right' }}>
+            נוסח {nusachLabel}
+            {current?.substituted ? ` · ${SIDDUR_NAME[current.source]}` : ''}
+          </Muted>
         </View>
+        <Pressable
+          onPress={() => setShowSize((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel="גודל הטקסט"
+          accessibilityState={{ expanded: showSize }}
+          style={[styles.sizeBtn, { borderColor: c.line, backgroundColor: showSize ? c.goldSoft : c.card }]}
+        >
+          <Icon name="format-size" size={20} color={c.text} />
+          <Text style={{ color: c.text, fontFamily: fonts.uiMedium, fontSize: 14 }}>גודל</Text>
+        </Pressable>
+      </View>
+
+      {toc.length > 1 ? (
+        <View style={[styles.tocBar, { backgroundColor: c.bg, borderColor: c.line }]} onLayout={(e) => (layout.current.bar = e.nativeEvent.layout.height)}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tocRow}>
+            {toc.map((g) => (
+              <Pressable
+                key={g.i}
+                onPress={() =>
+                  scroll.current?.scrollTo({
+                    y: Math.max(0, layout.current.top + (offsets.current[g.i] ?? 0) + 30 - layout.current.bar - 12),
+                    animated: true,
+                  })
+                }
+                accessibilityRole="button"
+                style={[styles.tocChip, { borderColor: c.line, backgroundColor: c.card }]}
+              >
+                <Text style={{ color: c.text, fontFamily: fonts.uiMedium, fontSize: 14 }}>{g.name}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : (
+        <View />
       )}
 
-      {current?.sections.map((s, i) => (
-        <View key={i} style={{ marginTop: 16 }} onLayout={(e) => (offsets.current[i] = e.nativeEvent.layout.y)}>
-          {!!s.title && <Text style={[styles.secTitle, { color: c.gold }]}>{s.title}</Text>}
-          {s.paras.map((p, k) =>
-            p.n ? (
-              <Text key={k} style={[styles.note, { color: c.textMuted }]}>{p.t}</Text>
-            ) : (
-              <Text
-                key={k}
-                style={{ fontFamily: fonts.text, fontSize: size, lineHeight: Math.round(size * 1.95), color: c.text, textAlign: 'justify', writingDirection: 'rtl', marginBottom: 6 }}
-              >
-                {displayText(p.t, prefs)}
-              </Text>
-            ),
-          )}
-        </View>
-      ))}
-      {!!current?.sections.length && <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: 24 }}>מקור הנוסח: ספריא ({SIDDUR_NAME[current.source]})</Muted>}
+      <View style={{ paddingHorizontal: 22 }} onLayout={(e) => (layout.current.top = e.nativeEvent.layout.y)}>
+        {showSize && (
+          <View style={{ flexDirection: 'row', marginTop: 10 }}>
+            <FontSizeControl />
+          </View>
+        )}
+
+        {current === undefined && <ActivityIndicator color={c.gold} style={{ marginTop: 30 }} />}
+        {current === null && <Muted style={{ textAlign: 'center', marginTop: 20 }}>לא הצלחנו לטעון את התפילה.</Muted>}
+
+        {groups.map((g, gi) => (
+          <View key={gi} onLayout={(e) => (offsets.current[gi] = e.nativeEvent.layout.y)}>
+            {!!g.name && toc.length > 1 && (
+              <View style={styles.divider} accessibilityRole="header">
+                <View style={[styles.rule, { backgroundColor: c.gold }]} />
+                <Text style={[styles.groupTitle, { color: c.gold }]}>{g.name}</Text>
+                <View style={[styles.rule, { backgroundColor: c.gold }]} />
+              </View>
+            )}
+            {g.sections.map((s, si) => (
+              <View key={si} style={{ marginTop: si === 0 && toc.length > 1 ? 4 : 14 }}>
+                {!!s.sub && <Text style={[styles.sub, { color: c.textMuted }]}>{s.sub}</Text>}
+                {s.paras.map((p, k) =>
+                  p.n ? (
+                    <View key={k} style={[styles.note, { backgroundColor: c.goldSoft, borderColor: c.gold }]}>
+                      <Text style={[styles.noteText, { color: c.textMuted }]}>{p.t}</Text>
+                    </View>
+                  ) : (
+                    <Text key={k} style={[textStyle, styles.para]}>
+                      {displayText(p.t, prefs)}
+                    </Text>
+                  ),
+                )}
+              </View>
+            ))}
+          </View>
+        ))}
+        {!!current?.sections.length && <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: 28 }}>מקור הנוסח: ספריא · {SIDDUR_NAME[current.source]}</Muted>}
+      </View>
     </ScrollView>
   );
 }
@@ -173,8 +233,16 @@ const styles = StyleSheet.create({
     width: '48%', flexGrow: 1, minHeight: 104, borderRadius: radius.card + 2, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10,
   },
-  secTitle: { fontFamily: fonts.uiBold, fontSize: 16, marginBottom: 4, textAlign: 'right' },
-  note: { fontFamily: fonts.ui, fontSize: 14, lineHeight: 21, marginBottom: 6, textAlign: 'right' },
-  toc: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  tocChip: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingBottom: 10 },
+  sizeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 12, minHeight: 40 },
+  tocBar: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  tocRow: { gap: 8, paddingHorizontal: 22 },
+  tocChip: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 30, marginBottom: 10 },
+  rule: { flex: 1, height: 1, opacity: 0.45 },
+  groupTitle: { fontFamily: fonts.scriptureBold, fontSize: 22 },
+  sub: { fontFamily: fonts.uiMedium, fontSize: 13, marginBottom: 4, textAlign: 'right' },
+  para: { textAlign: 'justify', writingDirection: 'rtl', marginBottom: 8 },
+  note: { borderRightWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, marginVertical: 6 },
+  noteText: { fontFamily: fonts.ui, fontSize: 13, lineHeight: 20, textAlign: 'right' },
 });
