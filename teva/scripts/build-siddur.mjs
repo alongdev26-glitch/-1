@@ -18,7 +18,6 @@ const MAP = {
     prayers: {
       shacharit: [
         { path: 'Weekday / Shacharit / Preparatory Prayers / Tefillin', as: 'תפילין' },
-        ...['Netilat Yadayim', 'Asher Yatzar', 'Elokai Neshama', 'Torah Blessings', 'Morning Blessings'].map((k) => ({ path: `Weekday / Shacharit / Preparatory Prayers / ${k}`, as: 'ברכות השחר' })),
         { path: 'Weekday / Shacharit / Pesukei Dezimra', as: 'הודו ופסוקי דזמרה' },
         { path: 'Weekday / Shacharit / Pesukei Dezimra / Yishtabach', as: 'ישתבח' },
         { path: 'Weekday / Shacharit / Blessings of the Shema', as: 'קריאת שמע וברכותיה' },
@@ -49,8 +48,6 @@ const MAP = {
     prayers: {
       shacharit: [
         { path: 'Upon Arising / Tefilin', as: 'תפילין' },
-        { path: 'Weekday Shacharit / Morning Blessings', as: 'ברכות השחר' },
-        { path: 'Weekday Shacharit / Blessings on Torah', as: 'ברכות השחר' },
         { path: 'Weekday Shacharit / Hodu', as: 'הודו ופסוקי דזמרה' },
         { section: 'Weekday Shacharit / Yishtabach', from: '', until: 'שיר המעלות ממעמקים', title: 'ישתבח' },
         { path: 'Weekday Shacharit / The Shema', as: 'קריאת שמע וברכותיה' },
@@ -80,8 +77,6 @@ const MAP = {
     prayers: {
       shacharit: [
         { path: 'Weekday Shacharit / Order of Tefillin', as: 'תפילין' },
-        { path: 'Preparatory Prayers / Morning Blessings', as: 'ברכות השחר' },
-        { path: 'Preparatory Prayers / Torah Blessings', as: 'ברכות השחר' },
         { path: 'Weekday Shacharit / Hodu', as: 'הודו ופסוקי דזמרה' },
         { section: "Weekday Shacharit / Pesukei D'Zimra", from: '', until: 'ישתבח שמך לעד', title: 'הודו ופסוקי דזמרה' },
         { section: "Weekday Shacharit / Pesukei D'Zimra", from: 'ישתבח שמך לעד', until: 'בעשרת ימי תשובה', title: 'ישתבח' },
