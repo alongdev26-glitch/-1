@@ -16,7 +16,13 @@ const MAP = {
   ashkenaz: {
     file: 'Siddur_Ashkenaz.json',
     prayers: {
-      shacharit: ['Weekday / Shacharit'],
+      shacharit: [
+        { path: 'Weekday / Shacharit / Preparatory Prayers / Tefillin', as: 'תפילין' },
+        ...['Netilat Yadayim', 'Asher Yatzar', 'Elokai Neshama', 'Torah Blessings', 'Morning Blessings'].map((k) => ({ path: `Weekday / Shacharit / Preparatory Prayers / ${k}`, as: 'ברכות השחר' })),
+        { path: 'Weekday / Shacharit / Pesukei Dezimra', as: 'הודו ופסוקי דזמרה' },
+        { path: 'Weekday / Shacharit / Pesukei Dezimra / Yishtabach', as: 'ישתבח' },
+        { path: 'Weekday / Shacharit / Concluding Prayers / Alenu', as: 'עלינו לשבח' },
+      ],
       mincha: ['Weekday / Minchah'],
       arvit: ['Weekday / Maariv'],
       modeh: ['Weekday / Shacharit / Preparatory Prayers / Modeh Ani'],
@@ -31,7 +37,7 @@ const MAP = {
       chanukah: ['Festivals / Chanukah'],
     },
     exclude: {
-      shacharit: ['Torah Study', 'Tzitzit', 'Tallit', 'Adon Olam', 'Yigdal', 'Akedah', 'Sovereignty of Heaven', 'Korbanot', 'Avinu Malkenu', 'Torah Reading', 'Barchi Nafshi', 'Korbanot (Israel)', 'Post Service', 'Vidui and 13 Middot', 'Vehu Rachum', 'Psalm 130', 'Song of the Day', 'LeDavid'],
+      shacharit: ['Torah Study', 'Tzitzit', 'Tallit', 'Adon Olam', 'Yigdal', 'Akedah', 'Sovereignty of Heaven', 'Korbanot', 'Avinu Malkenu', 'Torah Reading', 'Barchi Nafshi', 'Korbanot (Israel)', 'Post Service', 'Vidui and 13 Middot', 'Vehu Rachum', 'Psalm 130', 'Yishtabach', 'Half Kaddish', 'Song of the Day', 'LeDavid'],
       arvit: ['Third Blessing after Shema', "Additions for Motza'ei Shabbat", 'Sefirat HaOmer', 'LeDavid', 'Birkat HaLevana', "Keri'at Shema al Hamita"],
       mincha: ['Avinu Malkenu'],
     },
@@ -39,7 +45,14 @@ const MAP = {
   sefard: {
     file: 'Siddur_Sefard.json',
     prayers: {
-      shacharit: ['Upon Arising', 'Weekday Shacharit'],
+      shacharit: [
+        { path: 'Upon Arising / Tefilin', as: 'תפילין' },
+        { path: 'Weekday Shacharit / Morning Blessings', as: 'ברכות השחר' },
+        { path: 'Weekday Shacharit / Blessings on Torah', as: 'ברכות השחר' },
+        { path: 'Weekday Shacharit / Hodu', as: 'הודו ופסוקי דזמרה' },
+        { section: 'Weekday Shacharit / Yishtabach', from: '', until: 'שיר המעלות ממעמקים', title: 'ישתבח' },
+        { path: 'Weekday Shacharit / Aleinu', as: 'עלינו לשבח' },
+      ],
       mincha: [{ section: 'Weekday Mincha / Korbanot', from: 'אשרי יושבי ביתך', title: 'אשרי' }, 'Weekday Mincha'],
       arvit: ['Weekday Maariv / The Shema', 'Weekday Maariv / Amidah'],
       modeh: ['Upon Arising / Modeh Ani'],
@@ -61,7 +74,15 @@ const MAP = {
   edot: {
     file: 'Siddur_Edot_HaMizrach.json',
     prayers: {
-      shacharit: ['Preparatory Prayers', 'Weekday Shacharit'],
+      shacharit: [
+        { path: 'Weekday Shacharit / Order of Tefillin', as: 'תפילין' },
+        { path: 'Preparatory Prayers / Morning Blessings', as: 'ברכות השחר' },
+        { path: 'Preparatory Prayers / Torah Blessings', as: 'ברכות השחר' },
+        { path: 'Weekday Shacharit / Hodu', as: 'הודו ופסוקי דזמרה' },
+        { section: "Weekday Shacharit / Pesukei D'Zimra", from: '', until: 'ישתבח שמך לעד', title: 'הודו ופסוקי דזמרה' },
+        { section: "Weekday Shacharit / Pesukei D'Zimra", from: 'ישתבח שמך לעד', until: 'בעשרת ימי תשובה', title: 'ישתבח' },
+        { path: 'Weekday Shacharit / Alenu', as: 'עלינו לשבח' },
+      ],
       mincha: [{ section: 'Weekday Mincha / Offerings', from: 'אשרי יושבי ביתך', title: 'אשרי' }, 'Weekday Mincha'],
       arvit: ['Weekday Arvit'],
       modeh: ['Preparatory Prayers / Modeh Ani'],
@@ -129,28 +150,33 @@ function build(name, conf) {
   for (const [id, specs] of Object.entries(conf.prayers)) {
     const sections = [];
     for (const spec of specs) {
-      if (typeof spec === 'string') {
-        // Parts left out of the daily prayer to keep it readable (korbanot, Torah reading, fast-day additions…):
-        // an excluded name matches any level of the path below the prayer.
+      if (typeof spec === 'string' || spec.path) {
+        // { path, as } puts everything under the path into one part named `as`.
+        const as = typeof spec === 'string' ? null : spec.as;
+        const at = typeof spec === 'string' ? spec : spec.path;
+        const depth = at.split(' / ').length;
+        // Parts left out to keep the prayer short (korbanot, Torah reading, fast-day additions…):
+        // an excluded name matches any level of the path below the spec.
         const skip = conf.exclude?.[id] ?? [];
         const hits = leaves.filter(
-          (l) => (l.path === spec || l.path.startsWith(spec + ' / ')) && !l.path.split(' / ').slice(1).some((part) => skip.includes(part)),
+          (l) => (l.path === at || l.path.startsWith(at + ' / ')) && !l.path.split(' / ').slice(depth).some((part) => skip.includes(part)),
         );
-        if (!hits.length) console.warn(`[${name}] ${id}: no section ${spec}`);
-        const depth = spec.split(' / ').length;
+        if (!hits.length) console.warn(`[${name}] ${id}: no section ${at}`);
         for (const l of hits) {
           const paras = l.paras.map(clean).filter(Boolean);
           if (!paras.length) continue;
           // Drop the prayer's own heading levels ("תפילת שחרית"); keep what is below it.
-          const title = l.he.slice(depth).filter(Boolean).join(' · ') || l.he[l.he.length - 1];
+          const below = l.he.slice(depth).filter(Boolean).join(' · ');
+          const title = as ? [as, below].filter(Boolean).join(' · ') : below || l.he[l.he.length - 1];
           sections.push({ title, paras });
         }
-      } else if (spec.from) {
+      } else if (spec.from !== undefined) {
         // A section's paragraphs from the first one that contains the given words (e.g. Ashrei after the korbanot).
         const leaf = leaves.find((l) => l.path === spec.section);
         const start = leaf ? leaf.paras.findIndex((p) => plain(p).includes(spec.from)) : -1;
+        const stop = spec.until ? leaf?.paras.findIndex((p, i) => i > start && plain(p).includes(spec.until)) ?? -1 : -1;
         if (start < 0) console.warn(`[${name}] ${id}: "${spec.from}" not found`);
-        else sections.push({ title: spec.title, paras: leaf.paras.slice(start).map(clean).filter(Boolean) });
+        else sections.push({ title: spec.title, paras: leaf.paras.slice(start, stop < 0 ? undefined : stop).map(clean).filter(Boolean) });
       } else {
         const hits = leaves.filter((l) => l.path === spec.section || l.path.startsWith(spec.section + ' / '));
         for (const l of hits) {
@@ -161,7 +187,11 @@ function build(name, conf) {
       }
     }
     // Drop a title that just repeats the previous one.
-    for (let i = 1; i < sections.length; i++) if (sections[i].title === sections[i - 1].title) sections[i].title = '';
+    let last = null;
+    for (const sec of sections) {
+      if (sec.title && sec.title === last) sec.title = '';
+      else if (sec.title) last = sec.title;
+    }
     result[id] = sections;
   }
   fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(result));
