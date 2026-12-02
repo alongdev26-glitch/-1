@@ -14,5 +14,6 @@ libraries listed in `LICENSE`.
 | Characters and decorations | `src/data/tokens.ts`, shop items | Emoji, drawn by the player's device font (not bundled) |
 | Game sounds | `src/ui/sound.ts` | Synthesized in code with Web Audio; no recordings |
 | Promo videos and music | `store/promo/` | Scenes in `store/promo/src/promo.html`; music synthesized by `store/promo/src/audio.py` |
+| Hanukkah promo (videos, stills, music) | `store/promo/hanukkah/` | Scenes in `store/promo/hanukkah/src/hanukkah.html` (menorah, dreidel, gelt and sufganiyot drawn in SVG/CSS); music synthesized by `store/promo/hanukkah/src/audio.py` |
 | Fonts | `@fontsource/rubik`, `@fontsource/frank-ruhl-libre`, `store/brand-src/*.woff2` | Rubik and Frank Ruhl Libre, SIL Open Font License 1.1 |
 | Board, prices, rents, card texts | `src/data/` | Written for this game; street and city names are real places |

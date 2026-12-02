@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Rubik; src: url(rubik-hebrew.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; src: url(rubik-latin.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0000-00FF, U+2000-206F; }
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: #000; }
+body { font-family: Rubik, sans-serif; }
+#stage { position: relative; overflow: hidden; }
+.abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.headline { color: #fff; font-weight: 900; text-align: center; line-height: 1.05; text-shadow: 0 .06em .2em rgba(0,0,0,.55); white-space: nowrap; z-index: 5; }
+.headline .w { display: inline-block; }
+.sub { color: #FFD54A; font-weight: 800; text-align: center; text-shadow: 0 .06em .16em rgba(0,0,0,.5); white-space: nowrap; z-index: 5; }
+.coin { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c4, #ffd23f 35%, #e0a526 70%, #a8740b); box-shadow: inset 0 0 0 .09em #c98a10, 0 .05em .12em rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; color: #9a6400; font-weight: 900; }
+.star { border-radius: 50%; background: #fff; box-shadow: 0 0 .4em .1em rgba(255,255,255,.7); }
+.glow { border-radius: 50%; background: radial-gradient(circle, rgba(255,190,80,.55), rgba(255,150,40,.18) 40%, rgba(255,140,40,0) 70%); }
+.phone { border-radius: 7%/3.9%; background: #111; padding: 3.2%; box-shadow: 0 .4em 1.2em rgba(0,0,0,.6), inset 0 0 0 .12em #333; }
+.phone .scr { width: 100%; height: 100%; border-radius: 5%/2.8%; overflow: hidden; position: relative; background: #000; }
+.phone img { width: 100%; height: 100%; display: block; }
+.donut { border-radius: 50%; background: radial-gradient(circle at 50% 42%, #d83a3a 0 9%, #b82222 11%, transparent 13%), radial-gradient(circle at 40% 32%, #f7c98a, #d9893d 55%, #9c5419); box-shadow: 0 .1em .25em rgba(0,0,0,.45); }
+.donut::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; background-image: radial-gradient(#fff 22%, transparent 26%), radial-gradient(#fff 22%, transparent 26%); background-size: 16% 16%, 21% 21%; background-position: 0 0, 7% 9%; opacity: .55; -webkit-mask: radial-gradient(circle at 50% 42%, transparent 14%, #000 16%); }
+.badge { background: linear-gradient(#ffe48a, #f5c542 50%, #c98a10); color: #5a3a00; border-radius: 1em; font-weight: 900; padding: .1em .6em; box-shadow: 0 .08em .25em rgba(0,0,0,.4); white-space: nowrap; z-index: 6; }
+.cta { background: linear-gradient(#ff3b4f, #E3001B 55%, #a10013); color: #fff; border-radius: 1em; font-weight: 900; padding: .18em .9em; box-shadow: 0 .1em 0 #7a000e, 0 .2em .4em rgba(0,0,0,.4); white-space: nowrap; z-index: 6; }
+.url { color: #fff; font-weight: 600; white-space: nowrap; direction: ltr; z-index: 6; }
+.band { position: absolute; left: 0; right: 0; display: flex; z-index: 50; }
+.band i { flex: 1; }
+.flash { background: #fff; z-index: 60; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const q = Object.fromEntries(new URLSearchParams(location.search));
+const W = +(q.w || 1080), H = +(q.h || 1920), SQ = H / W < 1.4;
+const U = Math.min(W, H) / 100;
+const stage = document.getElementById('stage');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const CX = W / 2, CY = H / 2;
+
+// scene times, shared with audio.py (timeline.json is written from this by render.mjs)
+const T = { menorah: [0, 5], dreidel: [5, 8.6], board: [8.6, 12.2], end: [12.2, 17] };
+const DURATION = T.end[1];
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = (k) => 1 - Math.pow(1 - k, 3);
+const eIn = (k) => k * k * k;
+const eInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const eBack = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const eElastic = (k) => (k === 0 || k === 1 ? k : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * (2 * Math.PI) / 3) + 1);
+const eBounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984375; };
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function el(cls, parent = stage, html = '') { const e = document.createElement('div'); e.className = 'abs ' + cls; if (html) e.innerHTML = html; parent.appendChild(e); return e; }
+function put(e, { x = 0, y = 0, w, h, s = 1, r = 0, o = 1, sx = 1, fs } = {}) {
+  if (w != null) e.style.width = w + 'px';
+  if (h != null) e.style.height = h + 'px';
+  if (fs != null) e.style.fontSize = fs + 'px';
+  e.style.display = o <= 0.001 ? 'none' : '';
+  const ww = w != null ? w : e.offsetWidth, hh = h != null ? h : e.offsetHeight;
+  e.style.transform = `translate(${x - ww / 2}px, ${y - hh / 2}px) rotate(${r}deg) scale(${s * sx}, ${s})`;
+  e.style.opacity = o;
+}
+const hide = (e) => { e.style.opacity = 0; e.style.display = 'none'; };
+function vis(t, [a, b], last) {
+  const i = eOut(prog(t, a, a + 0.35)); const o = last ? 1 : 1 - eIn(prog(t, b - 0.3, b));
+  return { i, o, v: t >= a && t < (last ? 1e9 : b) };
+}
+function headline(text) { const e = el('headline'); e.innerHTML = text.split(' ').map((w) => `<span class="w">${w}</span>`).join(' '); return e; }
+function animHeadline(e, t, a, y, fs, out = 1, x = CX) {
+  e.style.fontSize = fs + 'px'; e.style.display = '';
+  const maxW = W * 0.9; if (e.scrollWidth > maxW) e.style.fontSize = (fs * maxW) / e.scrollWidth + 'px';
+  [...e.querySelectorAll('.w')].forEach((w, i) => { const k = eBack(prog(t, a + i * 0.09, a + i * 0.09 + 0.45)); w.style.transform = `translateY(${(1 - k) * 0.6}em) scale(${0.4 + 0.6 * k})`; w.style.opacity = clamp(k * 1.5); });
+  put(e, { x, y, o: out });
+}
+
+// layout: headline on top, the picture in the middle
+const TX = SQ ? { y: H * 0.12, fs: 10 * U, subY: H * 0.215, subFs: 5.4 * U } : { y: H * 0.13, fs: 12 * U, subY: H * 0.195, subFs: 6 * U };
+const VY = SQ ? H * 0.6 : H * 0.55;
+
+// ---------- background: night sky, stars, bands ----------
+const sky = el(''); sky.style.width = W + 'px'; sky.style.height = H + 'px';
+const stars = []; { const R = rng(3); for (let i = 0; i < 46; i++) stars.push({ e: el('star'), x: R() * W, y: R() * H * 0.75, d: (0.25 + R() * 0.55) * U, ph: R() * 7 }); }
+const glow = el('glow');
+const COLORS = ['#0fa3a3', '#e2337f', '#f5c400', '#f08a00', '#8e44ad', '#6fae12', '#c0392b', '#1e5bd6'];
+const bandTop = el('band'), bandBot = el('band');
+for (const b of [bandTop, bandBot]) { b.innerHTML = COLORS.map((c) => `<i style="background:${c}"></i>`).join(''); b.style.height = 1.6 * U + 'px'; b.style.width = W + 'px'; }
+const flash = el('flash');
+const gelt = []; { const R = rng(9); for (let i = 0; i < 22; i++) gelt.push({ e: el('coin', stage, '₪'), x: R() * W, sp: 0.18 + R() * 0.2, d: (4 + R() * 4) * U, ph: R(), rot: R() * 360, sw: R() * 6 }); }
+
+// ---------- the menorah (SVG: 8 candles and the shamash in the middle) ----------
+const CANDLE_X = [20, 40, 60, 80, 120, 140, 160, 180];
+const CUP_Y = 52, SH_Y = 30;
+function menorahSVG(id) {
+  const arms = [20, 40, 60, 80].map((r) => `<path d="M${100 - r} ${CUP_Y} A${r} ${r} 0 0 0 ${100 + r} ${CUP_Y}" fill="none" stroke="url(#g${id})" stroke-width="6.5" stroke-linecap="round"/>`).join('');
+  const cups = [...CANDLE_X.map((x) => [x, CUP_Y]), [100, SH_Y]].map(([x, y]) => `<path d="M${x - 8} ${y - 1} h16 l-3 6 h-10 z" fill="url(#g${id})"/>`).join('');
+  const candles = [...CANDLE_X.map((x, i) => [x, CUP_Y, i]), [100, SH_Y, 8]].map(([x, y, i]) => `<rect x="${x - 3.6}" y="${y - 23}" width="7.2" height="22" rx="1.6" fill="${i === 8 ? '#fff4d6' : i % 2 ? '#ffffff' : '#7fb6ff'}"/><rect x="${x - 3.6}" y="${y - 23}" width="2.2" height="22" fill="rgba(255,255,255,.45)"/><line x1="${x}" y1="${y - 23}" x2="${x}" y2="${y - 26}" stroke="#333" stroke-width="1"/>`).join('');
+  const flames = [...CANDLE_X.map((x) => [x, CUP_Y]), [100, SH_Y]].map(([x, y], i) => `<g class="fl" data-i="${i}" transform="translate(${x} ${y - 27})"><circle r="11" fill="url(#h${id})"/><path d="M0 -14 C5 -7 6 -2 0 3 C-6 -2 -5 -7 0 -14 Z" fill="url(#f${id})"/><path d="M0 -6 C2 -3 2 0 0 2 C-2 0 -2 -3 0 -6 Z" fill="#fff8d0"/></g>`).join('');
+  return `<svg viewBox="0 0 200 150" width="100%" height="100%" style="overflow:visible">
+  <defs>
+    <linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#f2c230"/><stop offset="1" stop-color="#a8740b"/></linearGradient>
+    <radialGradient id="f${id}" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffb52e"/><stop offset="1" stop-color="#ff5a1f"/></radialGradient>
+    <radialGradient id="h${id}"><stop offset="0" stop-color="rgba(255,200,90,.75)"/><stop offset="1" stop-color="rgba(255,160,40,0)"/></radialGradient>
+  </defs>
+  ${arms}
+  <rect x="96.5" y="${SH_Y + 4}" width="7" height="${130 - SH_Y}" rx="2" fill="url(#g${id})"/>
+  <path d="M70 142 Q100 122 130 142 Z" fill="url(#g${id})"/><rect x="62" y="140" width="76" height="7" rx="3.5" fill="url(#g${id})"/>
+  ${cups}${candles}${flames}
+</svg>`;
+}
+// the flame for candle i lights at time lit[i]
+function lightFlames(svg, t, litAt) {
+  svg.querySelectorAll('.fl').forEach((g) => {
+    const i = +g.dataset.i, k = prog(t, litAt[i], litAt[i] + 0.3);
+    if (k <= 0) { g.style.display = 'none'; return; }
+    g.style.display = '';
+    const fl = 1 + 0.07 * Math.sin(t * 23 + i * 1.7) + 0.05 * Math.sin(t * 37 + i);
+    const base = i === 8 ? 27 - (CUP_Y - SH_Y) : 27;
+    const x = i === 8 ? 100 : CANDLE_X[i], y = (i === 8 ? SH_Y : CUP_Y) - 27;
+    g.setAttribute('transform', `translate(${x} ${y + 3}) scale(${eBack(k) * 0.95}, ${eBack(k) * fl}) translate(0 -3) rotate(${Math.sin(t * 9 + i) * 3})`);
+  });
+}
+
+// ---------- scene 1: lighting the menorah ----------
+const S1 = { m: el('', stage, menorahSVG('a')) };
+S1.h = headline('חנוכה שמח!'); S1.s = el('sub', stage, 'מכל הצוות של דיל סיטי');
+S1.lit = [...CANDLE_X.map((_, i) => 1.35 + i * 0.3), 0.75];
+function scene1(t) {
+  const V = vis(t, T.menorah); if (!V.v) return [S1.m, S1.h, S1.s].forEach(hide);
+  const mw = (SQ ? 74 : 92) * U, mh = mw * 0.75;
+  const k = eOut(prog(t, 0, 0.7));
+  put(S1.m, { x: CX, y: VY + (1 - k) * H * 0.3 + Math.sin(t * 1.8) * 0.6 * U, w: mw, h: mh, o: k * V.o });
+  lightFlames(S1.m.querySelector('svg'), t, S1.lit);
+  animHeadline(S1.h, t, 3.9, TX.y, TX.fs, V.o);
+  put(S1.s, { x: CX, y: TX.subY, fs: TX.subFs, o: eOut(prog(t, 4.3, 4.6)) * V.o });
+}
+
+// ---------- scene 2: the dreidel lands on gimel ----------
+const LETTERS = ['נ', 'ג', 'ה', 'ש'];
+const S2 = {};
+S2.d = el('', stage, `<svg viewBox="0 0 100 150" width="100%" height="100%" style="overflow:visible">
+  <defs><linearGradient id="dr" x1="0" x2="1"><stop offset="0" stop-color="#0d4fa3"/><stop offset=".5" stop-color="#2e9bff"/><stop offset="1" stop-color="#0b3a7a"/></linearGradient>
+  <linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="#a8740b"/><stop offset=".5" stop-color="#fff1a8"/><stop offset="1" stop-color="#a8740b"/></linearGradient></defs>
+  <rect x="44" y="0" width="12" height="30" rx="5" fill="url(#dg)"/>
+  <path d="M14 28 H86 Q90 28 90 32 V92 L50 148 L10 92 V32 Q10 28 14 28 Z" fill="url(#dr)" stroke="#fff" stroke-width="3"/>
+  <path d="M10 92 L50 148 L90 92 Z" fill="rgba(0,0,0,.18)"/>
+  <text class="lt" x="50" y="80" font-family="Rubik" font-weight="900" font-size="52" fill="#FFD54A" text-anchor="middle" stroke="#7a4b00" stroke-width="1.5">ג</text>
+</svg>`);
+S2.d.style.zIndex = 2;
+S2.shadow = el(''); S2.shadow.style.borderRadius = '50%'; S2.shadow.style.background = 'radial-gradient(rgba(0,0,0,.45), rgba(0,0,0,0) 70%)';
+S2.h = headline('יצא ג׳?'); S2.h2 = headline('לוקחים את כל הקופה!'); S2.s = el('sub', stage, 'כמו בחניה החינם של דיל סיטי');
+S2.burst = []; { const R = rng(21); for (let i = 0; i < 28; i++) S2.burst.push({ e: el('coin', stage, '₪'), a: -Math.PI * (0.1 + R() * 0.8), v: (45 + R() * 60) * U, d: (4 + R() * 3.5) * U, spin: (R() - 0.5) * 900 }); }
+function scene2(t) {
+  const V = vis(t, T.dreidel); const all = [S2.d, S2.shadow, S2.h, S2.h2, S2.s, ...S2.burst.map((b) => b.e)];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.dreidel[0], o = V.o;
+  const dw = (SQ ? 30 : 40) * U, dh = dw * 1.5, floorY = VY + dh * 0.35;
+  // drops in spinning fast, slows, wobbles, settles on gimel at 2.0s
+  const drop = eBounce(prog(lt, 0, 0.55));
+  const spin = 1 - eOut(prog(lt, 0.3, 2.0));                // spin speed 1 → 0
+  const ang = lt < 2.0 ? (lt * 26 - Math.pow(prog(lt, 0.3, 2.0), 2) * 22) : 0;
+  const face = Math.cos(ang * Math.PI);                      // the face turning
+  const letter = lt < 2.0 ? LETTERS[Math.floor(ang + 0.5) % 4] : 'ג';
+  const lt_ = S2.d.querySelector('.lt'); if (lt_.textContent !== letter) lt_.textContent = letter;
+  lt_.setAttribute('transform', `translate(50 0) scale(${lt < 2.0 ? Math.max(0.15, Math.abs(face)) : 1} 1) translate(-50 0)`);
+  const wob = lt < 2.0 ? Math.sin(lt * 30) * (3 + 10 * (1 - spin) * (lt > 1.2 ? 1 : 0)) : Math.sin((lt - 2) * 14) * 6 * (1 - prog(lt, 2, 2.6));
+  const pop = lt > 2.0 ? 1 + 0.12 * Math.sin(prog(lt, 2.0, 2.3) * Math.PI) : 1;
+  put(S2.d, { x: CX, y: lerp(-dh, VY, drop), w: dw, h: dh, r: wob, s: pop, o });
+  put(S2.shadow, { x: CX, y: floorY + dh * 0.17, w: dw * 1.1 * (0.4 + 0.6 * drop), h: dw * 0.25, o: o * drop * 0.8 });
+  S2.burst.forEach((b) => {
+    const bt = lt - 2.05; if (bt < 0) return hide(b.e);
+    const by = VY - dh * 0.45 + Math.sin(b.a) * b.v * bt + 0.5 * 160 * U * bt * bt;
+    put(b.e, { x: CX + Math.cos(b.a) * b.v * bt, y: by, w: b.d, h: b.d, fs: b.d * 0.55, r: b.spin * bt, o: clamp(1.6 - bt) * prog(by, TX.subY + 4 * U, TX.subY + 12 * U) * o });
+  });
+  const B = prog(lt, 1.95, 2.1);
+  animHeadline(S2.h, t, T.dreidel[0] + 0.25, TX.y, TX.fs, o * (1 - B));
+  animHeadline(S2.h2, t, T.dreidel[0] + 2.05, TX.y, TX.fs * 0.9, o * B);
+  put(S2.s, { x: CX, y: TX.subY, fs: TX.subFs, o: eOut(prog(lt, 2.5, 2.8)) * o });
+}
+
+// ---------- scene 3: the game on a phone, gelt raining ----------
+const S3 = {}; S3.p = el('phone', stage, `<div class="scr"><img src="he-2-board.png"></div>`);
+S3.h = headline('8 לילות של משחק'); S3.s = el('sub', stage, 'קונים רחובות · בונים מלונות · מנצחים');
+function scene3(t) {
+  const V = vis(t, T.board); if (!V.v) return [S3.p, S3.h, S3.s].forEach(hide);
+  const lt = t - T.board[0], o = V.o;
+  const ph = (SQ ? 62 : 92) * U * (SQ ? 1 : 1.12), pw = ph * 0.5625 * 1.07;
+  const ik = eBack(prog(lt, 0, 0.6));
+  put(S3.p, { x: CX, y: (SQ ? H * 0.64 : H * 0.6) + (1 - ik) * H * 0.7 + Math.sin(lt * 2.2) * U, w: pw, h: ph, r: (1 - ik) * 14 + Math.sin(lt * 1.6) * 1.2 , s: 1 + 0.05 * eInOut(prog(lt, 0.8, 3.4)), o });
+  animHeadline(S3.h, t, T.board[0] + 0.2, TX.y, TX.fs, o);
+  put(S3.s, { x: CX, y: TX.subY, fs: TX.subFs * 0.92, o: eOut(prog(lt, 0.7, 1.0)) * o });
+}
+
+// ---------- scene 4: logo, greeting, call to action ----------
+const S4 = {};
+S4.m = el('', stage, menorahSVG('c'));
+S4.logo = el('', stage, `<img src="icon.png" style="width:100%;height:100%;border-radius:22%;box-shadow:0 1.2em 2.4em rgba(0,0,0,.5)">`);
+S4.h = headline('חג אורים שמח!'); S4.s = el('sub', stage, 'משחק אחד לכל המשפחה');
+S4.badge = el('badge', stage, 'בחינם · בלי הורדה');
+S4.cta = el('cta', stage, 'שחקו עכשיו');
+S4.url = el('url', stage, '<span style="background:rgba(0,0,0,.35);border-radius:1em;padding:.2em .8em">alongdev26-glitch.github.io/-1</span>');
+S4.donuts = [0, 1].map(() => el('donut'));
+function scene4(t) {
+  const V = vis(t, T.end, true); const all = [S4.m, S4.logo, S4.h, S4.s, S4.badge, S4.cta, S4.url, ...S4.donuts];
+  if (!V.v) return all.forEach(hide);
+  const lt = t - T.end[0];
+  const mw = (SQ ? 30 : 56) * U, my = SQ ? H * 0.13 : H * 0.12;
+  const mk = eOut(prog(lt, 0, 0.5));
+  put(S4.m, { x: CX, y: my - (1 - mk) * 20 * U, w: mw, h: mw * 0.75, o: mk });
+  lightFlames(S4.m.querySelector('svg'), t, Array(9).fill(T.end[0]));
+  const LS = (SQ ? 24 : 44) * U, LY = SQ ? H * 0.34 : H * 0.38;
+  const lk = prog(lt, 0.3, 0.65), s = lk <= 0 ? 0 : lerp(3, 1, eIn(lk));
+  const squash = lk >= 1 ? 1 + 0.08 * Math.sin(prog(lt, 0.65, 1.05) * Math.PI) * (1 - prog(lt, 0.65, 1.05)) : 1;
+  put(S4.logo, { x: CX, y: LY, w: LS, h: LS, s: s * squash * (1 + 0.015 * Math.sin(t * 4)), r: (1 - eOut(lk)) * -8, o: lk <= 0 ? 0 : Math.min(1, lk * 3) });
+  const ds = (SQ ? 13 : 17) * U;
+  S4.donuts.forEach((d, i) => { const k = eBack(prog(lt, 0.9 + i * 0.15, 1.35 + i * 0.15)); put(d, { x: CX + (i ? 1 : -1) * (LS * 0.62 + ds * 0.35), y: LY + LS * 0.32 + Math.sin(t * 3 + i * 2) * U, w: ds, h: ds, s: k, r: (i ? 1 : -1) * 12 + Math.sin(t * 2 + i) * 6, o: k > 0 ? 1 : 0 }); });
+  const hy = LY + LS * 0.5 + (SQ ? 8 : 11) * U;
+  animHeadline(S4.h, t, T.end[0] + 0.85, hy, (SQ ? 9 : 12.5) * U);
+  put(S4.s, { x: CX, y: hy + (SQ ? 7.5 : 10.5) * U, fs: (SQ ? 4.6 : 6) * U, o: eOut(prog(lt, 1.3, 1.6)) });
+  const by = hy + (SQ ? 14 : 21) * U;
+  put(S4.badge, { x: CX, y: by, fs: (SQ ? 4.2 : 5) * U, s: eBack(prog(lt, 1.6, 2.0)), o: prog(lt, 1.6, 1.7) });
+  const cy = by + (SQ ? 10 : 15) * U, pulse = 1 + 0.05 * Math.sin(Math.max(0, lt - 2.4) * 6);
+  put(S4.cta, { x: CX, y: cy, fs: (SQ ? 6.2 : 8.5) * U, s: eElastic(prog(lt, 1.9, 2.6)) * pulse, o: prog(lt, 1.9, 2.0) });
+  put(S4.url, { x: CX, y: cy + (SQ ? 9 : 13) * U, fs: (SQ ? 3.4 : 4.2) * U, o: eOut(prog(lt, 2.4, 2.8)) });
+}
+
+// ---------- background ----------
+function background(t) {
+  // night sky; warms up as candles are lit
+  const lit = clamp(prog(t, 0.75, 3.8) + (t > T.menorah[1] ? 1 : 0));
+  const top = [lerp(10, 22, lit), lerp(18, 30, lit), lerp(58, 92, lit)].map(Math.round);
+  sky.style.background = `radial-gradient(ellipse at 50% ${SQ ? 60 : 55}%, rgb(${Math.round(lerp(30, 80, lit))},${Math.round(lerp(50, 70, lit))},${Math.round(lerp(120, 150, lit))}), rgb(${top}) 60%, #050a1f)`;
+  put(sky, { x: CX, y: CY, w: W, h: H });
+  stars.forEach((s, i) => put(s.e, { x: s.x, y: s.y, w: s.d, h: s.d, o: 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.4 + s.ph)) }));
+  const gs = Math.max(W, H) * (0.6 + 0.5 * lit) * (1 + 0.02 * Math.sin(t * 7));
+  put(glow, { x: CX, y: t < T.menorah[1] ? VY - 8 * U : (t < T.end[0] ? VY : (SQ ? H * 0.34 : H * 0.38)), w: gs, h: gs, o: 0.25 + 0.6 * lit });
+  // gelt rain in the game and end scenes
+  const rain = prog(t, T.board[0], T.board[0] + 0.5);
+  gelt.forEach((c) => {
+    if (rain <= 0) return hide(c.e);
+    const y = -c.d + (((t - T.board[0]) * c.sp * H + c.ph * H) % (H + 2 * c.d));
+    put(c.e, { x: c.x + Math.sin(t * 1.5 + c.sw) * 3 * U, y, w: c.d, h: c.d, fs: c.d * 0.55, r: c.rot + t * 120, sx: Math.cos(t * 4 + c.sw), o: 0.85 * rain });
+  });
+  put(bandTop, { x: W / 2, y: 0.8 * U, w: W }); put(bandBot, { x: W / 2, y: H - 0.8 * U, w: W });
+  // flash on the logo slam
+  const fk = prog(t, T.end[0] + 0.62, T.end[0] + 0.9); put(flash, { x: CX, y: CY, w: W, h: H, o: fk > 0 && fk < 1 ? 0.5 * (1 - fk) : 0 });
+  const sh = prog(t, T.end[0] + 0.62, T.end[0] + 1.0), amp = sh > 0 && sh < 1 ? (1 - sh) * 1.3 * U : 0;
+  return amp ? `translate(${Math.sin(t * 90) * amp}px, ${Math.cos(t * 77) * amp}px)` : '';
+}
+
+window.render = (t) => { const shake = background(t); scene1(t); scene2(t); scene3(t); scene4(t); stage.style.transform = shake; };
+window.DURATION = DURATION; window.TIMELINE = T;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+render(+(q.t || 0));
+</script>
+</body>
+</html>
