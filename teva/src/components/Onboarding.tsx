@@ -84,7 +84,7 @@ export function Onboarding() {
               <View style={[styles.logo, { borderColor: c.gold, backgroundColor: c.goldSoft }]}>
                 <Icon name="book-open-page-variant" size={64} color={c.gold} />
               </View>
-              <Text style={{ color: c.text, fontFamily: fonts.scriptureBold, fontSize: 64, lineHeight: 76 }}>תיבה</Text>
+              <Text style={{ color: c.text, fontFamily: fonts.scriptureBold, fontSize: 54, lineHeight: 68 }}>בעל קורא</Text>
               <T style={{ textAlign: 'center', fontSize: 19, lineHeight: 28 }}>קריאה בתורה, תפילון, מצפן לכותל ולוח שנה עברי, במקום אחד.</T>
               <View style={{ flexDirection: 'row', gap: 24, marginVertical: 8 }}>
                 <Candle size={46} />

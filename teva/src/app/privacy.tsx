@@ -14,7 +14,7 @@ const SECTIONS: { title: string; body: string }[] = [
   {
     title: 'השירות ויצירת קשר',
     body:
-      'תיבה מספקת כלים לקריאה בתורה, תפילה, לוח שנה וכיוון לכותל. לפניות בנושא פרטיות, עיון במידע, תיקון, הסרה או תלונה: ' +
+      'אפליקציית בעל קורא מספקת כלים לקריאה בתורה, תפילה, לוח שנה וכיוון לכותל. לפניות בנושא פרטיות, עיון במידע, תיקון, הסרה או תלונה: ' +
       (CONTACT ?? 'כתובת הפנייה תפורסם כאן לפני העלאת האפליקציה לחנויות.'),
   },
   {
@@ -82,7 +82,7 @@ export default function PrivacyScreen() {
         <Card style={{ backgroundColor: c.goldSoft, alignItems: 'center', gap: 10 }}>
           <Icon name="shield-check-outline" size={44} color={c.gold} />
           <T style={{ fontFamily: fonts.uiBold, fontSize: 20, textAlign: 'center' }}>
-            כאן מוסבר איזה מידע תיבה משתמשת בו, מה מוצג לאחרים ואיך שולטים במידע.
+            כאן מוסבר איזה מידע אפליקציית בעל קורא משתמשת בו, מה מוצג לאחרים ואיך שולטים במידע.
           </T>
         </Card>
         {SECTIONS.map((s) => (

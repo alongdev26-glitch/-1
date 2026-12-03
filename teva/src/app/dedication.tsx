@@ -105,7 +105,7 @@ export default function DedicationScreen() {
               icon="share-variant"
               variant="gold"
               onPress={() =>
-                Share.share({ message: `${lines.title} ${lines.name}\nקוראים ומתפללים יחד באפליקציית תיבה.` }).catch(() => {})
+                Share.share({ message: `${lines.title} ${lines.name}\nקוראים ומתפללים יחד באפליקציית בעל קורא.` }).catch(() => {})
               }
             />
             <Button title="המשך לאישור" onPress={() => setStep(2)} variant="ghost" />
