@@ -1,8 +1,8 @@
 import { flags, HDate, type Event } from '@hebcal/core';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { resolveCity } from '../lib/cities';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CITIES, resolveCity } from '../lib/cities';
 import { hebrewDateLong } from '../lib/leyning';
 import { usePrefs } from '../lib/prefs';
 import { useReading } from '../lib/reading';
@@ -25,7 +25,9 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
     const fri = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
     const parsha = events.find((e) => e.getFlags() & flags.PARSHA_HASHAVUA) as (Event & { parsha?: string[] }) | undefined;
     const others = events.filter((e) => e !== parsha).map((e) => e.render('he-x-NoNikud'));
-    return { hd, fri, times: shabbatTimes(hd, city), parsha, others };
+    // Times for the main cities in Israel (the user's own city first, in the cards above).
+    const table = CITIES.filter((ct) => ct.il && ct.id !== city.id).map((ct) => ({ city: ct, ...shabbatTimes(hd, ct) }));
+    return { hd, fri, times: shabbatTimes(hd, city), parsha, others, table };
   }, [date, events, city]);
 
   const openReading = () => {
@@ -37,9 +39,9 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
   };
 
   return (
-    <BottomSheet visible={!!info} onClose={onClose} label="זמני שבת">
+    <BottomSheet visible={!!info} onClose={onClose} label="זמני שבת" maxHeightRatio={0.9}>
       {info && (
-        <View style={{ paddingHorizontal: 22, paddingBottom: 22, gap: 16 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 22, gap: 16 }}>
           <View style={{ alignItems: 'center', gap: 2 }}>
             <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 15 }}>שבת שלום</Text>
             <Text style={{ color: c.text, fontFamily: fonts.scriptureBold, fontSize: 40, lineHeight: 52, textAlign: 'center' }} accessibilityRole="header">
@@ -74,14 +76,31 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
             </View>
           </View>
 
+          <View style={[styles.table, { borderColor: c.line, backgroundColor: c.card }]}>
+            <View style={[styles.row, { borderBottomColor: c.line }]}>
+              <Text style={[styles.th, { color: c.textMuted, flex: 1.4, textAlign: 'right' }]}>עיר</Text>
+              <Text style={[styles.th, { color: c.textMuted }]}>כניסה</Text>
+              <Text style={[styles.th, { color: c.textMuted }]}>יציאה</Text>
+            </View>
+            {info.table.map((t, i) => (
+              <View key={t.city.id} style={[styles.row, { borderBottomColor: c.line }, i === info.table.length - 1 && { borderBottomWidth: 0 }]}>
+                <Text style={[styles.td, { color: c.text, flex: 1.4, textAlign: 'right', fontFamily: fonts.uiBold }]}>{t.city.label}</Text>
+                <Text style={[styles.td, { color: c.text }]}>{t.candles ?? '—'}</Text>
+                <Text style={[styles.td, { color: c.text }]}>{t.havdalah ?? '—'}</Text>
+              </View>
+            ))}
+          </View>
+
           {info.parsha && (
             <Pressable onPress={openReading} accessibilityRole="button" style={({ pressed }) => [styles.cta, { backgroundColor: c.gold, opacity: pressed ? 0.8 : 1 }]}>
               <Icon name="book-open-page-variant" size={20} color={c.onGold} />
               <Text style={{ color: c.onGold, fontFamily: fonts.uiBold, fontSize: 16 }}>לקריאת הפרשה</Text>
             </Pressable>
           )}
-          <Muted style={{ textAlign: 'center', fontSize: 12 }}>הזמנים לפי {city.label}. יש לבדוק מול לוח מקומי.</Muted>
-        </View>
+          <Muted style={{ textAlign: 'center', fontSize: 12 }}>
+            הכרטיסים לפי {city.label}. הדלקת נרות: ירושלים 40 דקות לפני השקיעה, חיפה 30, שאר הערים 20. יש לבדוק מול לוח מקומי.
+          </Muted>
+        </ScrollView>
       )}
     </BottomSheet>
   );
@@ -93,5 +112,9 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.uiBold, fontSize: 17 },
   sub: { fontFamily: fonts.ui, fontSize: 13, textAlign: 'center' },
   time: { fontFamily: fonts.uiBold, fontSize: 34, lineHeight: 42, marginVertical: 2 },
+  table: { borderWidth: 1, borderRadius: radius.card, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 42, borderBottomWidth: StyleSheet.hairlineWidth },
+  th: { flex: 1, fontFamily: fonts.uiMedium, fontSize: 13, textAlign: 'center' },
+  td: { flex: 1, fontFamily: fonts.uiMedium, fontSize: 16, textAlign: 'center' },
   cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, borderRadius: 999 },
 });
