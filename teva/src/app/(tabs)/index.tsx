@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
 import { FontSizeControl } from '../../components/FontSizeControl';
@@ -15,9 +15,8 @@ import { useReading } from '../../lib/reading';
 import { DEFAULT_DEDICATION, loadDedication, type Dedication } from '../../lib/store';
 import { fonts } from '../../lib/theme';
 import { TextSkeleton } from '../../components/Loader';
-
-/** The National Library's collection of Torah reading traditions from Jewish communities. */
-const NLI_TORAH_READING = 'https://www.nli.org.il/he/discover/music/jewish-music/piyut/torah-reading';
+import { RecordingSheet } from '../../components/RecordingSheet';
+import { getRecording, pickRecording, removeRecording, type Recording } from '../../lib/recordings';
 
 type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
 
@@ -37,6 +36,30 @@ export default function ReadingScreen() {
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [draft, setDraft] = useState<string>('');
   const [dedication, setDedication] = useState<Dedication>(DEFAULT_DEDICATION);
+
+  // The user's own recording of the selected reading, if they added one.
+  const recRef = r.portionRef;
+  const [rec, setRec] = useState<{ ref: string; value: Recording | null } | null>(null);
+  const recording = rec?.ref === recRef ? rec.value : null;
+  const [playerOpen, setPlayerOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getRecording(recRef).then((value) => alive && setRec({ ref: recRef, value }));
+    return () => {
+      alive = false;
+    };
+  }, [recRef]);
+  const addRecording = async () => {
+    try {
+      const value = await pickRecording(recRef);
+      if (!value) return;
+      setRec({ ref: recRef, value });
+      setPlayerOpen(true);
+    } catch {
+      setToast('לא הצלחנו לשמור את ההקלטה');
+      setTimeout(() => setToast(null), 1800);
+    }
+  };
 
 
   useFocusEffect(
@@ -108,16 +131,16 @@ export default function ReadingScreen() {
             לחיצה על הטקסט {prefs.taamim ? 'מסתירה' : 'מציגה'} את הטעמים · לחיצה ארוכה על פסוק מסבירה אותו
           </Muted>
           <Pressable
-            onPress={() => Linking.openURL(NLI_TORAH_READING)}
-            accessibilityRole="link"
-            accessibilityHint="פותח הקלטות של קריאה בתורה בספרייה הלאומית"
-            style={({ pressed }) => [styles.listen, { backgroundColor: c.goldSoft, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}
+            onPress={() => (recording ? setPlayerOpen(true) : addRecording())}
+            accessibilityRole="button"
+            accessibilityHint={recording ? 'פותח נגן עם ההקלטה של הקריאה הזו' : 'בחירת קובץ שמע מהמכשיר'}
+            style={({ pressed }) => [styles.listen, { backgroundColor: recording ? c.active : c.goldSoft, borderColor: recording ? c.active : c.line, opacity: pressed ? 0.7 : 1 }]}
           >
-            <Icon name="headphones" size={20} color={c.active} />
-            <Text style={{ color: c.active, fontFamily: fonts.uiBold, fontSize: 15 }}>
-              האזנה לקריאה · הספרייה הלאומית
+            <Icon name={recording ? 'play-circle' : 'upload'} size={20} color={recording ? '#FFFFFF' : c.active} />
+            <Text style={{ color: recording ? '#FFFFFF' : c.active, fontFamily: fonts.uiBold, fontSize: 15 }}>
+              {recording ? 'השמעת ההקלטה' : 'העלאת הקלטה'}
+              {r.portion?.label ? ` · ${r.portion.label}` : ''}
             </Text>
-            <Icon name="open-in-new" size={16} color={c.textMuted} />
           </Pressable>
         </Card>
 
@@ -162,6 +185,19 @@ export default function ReadingScreen() {
 
         <DedicationFooter dedication={dedication} />
       </ScrollView>
+
+      <RecordingSheet
+        visible={playerOpen && !!recording}
+        title={`${moedLabel}${r.portion?.label ? ` · ${r.portion.label}` : ''}`}
+        recording={recording}
+        onClose={() => setPlayerOpen(false)}
+        onReplace={addRecording}
+        onRemove={async () => {
+          await removeRecording(recRef);
+          setRec({ ref: recRef, value: null });
+          setPlayerOpen(false);
+        }}
+      />
 
       <ExplainSheet verses={r.verses} index={explainAt} onIndex={setExplainAt} onClose={() => setExplainAt(null)} />
 
