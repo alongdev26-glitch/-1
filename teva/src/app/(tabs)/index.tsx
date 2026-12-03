@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
 import { FontSizeControl } from '../../components/FontSizeControl';
@@ -14,6 +14,7 @@ import { TRADITIONS, usePrefs, type Tradition } from '../../lib/prefs';
 import { useReading } from '../../lib/reading';
 import { DEFAULT_DEDICATION, loadDedication, type Dedication } from '../../lib/store';
 import { fonts } from '../../lib/theme';
+import { TextSkeleton } from '../../components/Loader';
 
 type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
 
@@ -112,7 +113,7 @@ export default function ReadingScreen() {
 
         {/* 2: text */}
         <View style={styles.textBox}>
-          {r.loading && <ActivityIndicator color={c.gold} size="large" style={{ marginVertical: 40 }} />}
+          {r.loading && <TextSkeleton lines={10} lineHeight={30} label="טוענים את הפרשה…" />}
           {!r.loading && r.error && (
             <Card style={{ alignItems: 'center', gap: 12 }}>
               <Icon name="cloud-off-outline" size={36} color={c.gold} />

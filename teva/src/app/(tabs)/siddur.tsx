@@ -1,7 +1,7 @@
 import { HDate } from '@hebcal/core';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { FontSizeControl } from '../../components/FontSizeControl';
 import { usePinchZoom } from '../../lib/pinch';
@@ -13,6 +13,7 @@ import { todaysStudy } from '../../lib/learning';
 import { activeOccasions, OCCASION_LABEL, type Occasion } from '../../lib/occasions';
 import { NUSACHOT, usePrefs, type Tradition } from '../../lib/prefs';
 import { fonts, radius } from '../../lib/theme';
+import { TextSkeleton } from '../../components/Loader';
 
 export default function SiddurScreen() {
   const { colors: c, prefs } = usePrefs();
@@ -236,7 +237,7 @@ function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
           </View>
         )}
 
-        {current === undefined && <ActivityIndicator color={c.gold} style={{ marginTop: 30 }} />}
+        {current === undefined && <TextSkeleton lines={12} lineHeight={28} label="פותחים את התפילה…" style={{ marginTop: 14 }} />}
         {current === null && <Muted style={{ textAlign: 'center', marginTop: 20 }}>לא הצלחנו לטעון את התפילה.</Muted>}
 
         {groups.map((g, gi) => (

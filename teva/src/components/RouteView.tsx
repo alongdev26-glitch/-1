@@ -5,6 +5,7 @@ import { fetchRouteToKotel, formatDuration, googleMapsUrl, wazeUrl, type Route }
 import { fonts } from '../lib/theme';
 import { RouteMap } from './RouteMap';
 import { Button, Card, Icon, Muted, T } from './ui';
+import { Dots } from './Loader';
 
 /** The way to the Western Wall: road route on a map, distance and time, and buttons to navigate. */
 export function RouteView({ lat, lon }: { lat: number; lon: number }) {
@@ -31,7 +32,10 @@ export function RouteView({ lat, lon }: { lat: number; lon: number }) {
         <Icon name="car" size={30} color={c.gold} />
         <View style={{ flex: 1 }}>
           {loading ? (
-            <T>מחשבים מסלול…</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <T>מחשבים מסלול</T>
+              <Dots size={7} />
+            </View>
           ) : route ? (
             <>
               <Muted style={{ fontSize: 13 }}>זמן נסיעה לכותל</Muted>

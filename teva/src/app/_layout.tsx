@@ -33,6 +33,14 @@ function Shell() {
 
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync().catch(() => {});
+    // Web: fade out the boot screen that +html.tsx paints before the app's JS has loaded.
+    if (loaded && typeof document !== 'undefined') {
+      const boot = document.getElementById('boot');
+      if (boot) {
+        boot.classList.add('gone');
+        setTimeout(() => boot.remove(), 400);
+      }
+    }
   }, [loaded]);
 
   if (!loaded) return null;

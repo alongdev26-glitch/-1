@@ -10,6 +10,7 @@ import { useLocation } from '../../lib/location';
 import { declination, greatCircleBearing, haversineKm, headingFromEuler, KOTEL, norm360, turnAdvice } from '../../lib/geo';
 import { usePrefs } from '../../lib/prefs';
 import { fonts } from '../../lib/theme';
+import { Dots } from '../../components/Loader';
 
 type Place = { lat: number; lon: number; place: string };
 
@@ -118,6 +119,7 @@ export default function CompassScreen() {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.content, { alignItems: 'center', gap: 16 }]}>
         <Icon name="compass-outline" size={56} color={c.gold} />
+        {state.kind === 'loading' && <Dots />}
         <T style={{ textAlign: 'center', fontSize: 18 }}>
           {state.kind === 'loading'
             ? 'מאתרים את המיקום שלכם…'

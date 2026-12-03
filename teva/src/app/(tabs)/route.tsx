@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { RouteView } from '../../components/RouteView';
 import { Button, Chip, H1, Muted, T } from '../../components/ui';
@@ -7,6 +7,7 @@ import { CITIES } from '../../lib/cities';
 import { useLocation } from '../../lib/location';
 import { usePrefs } from '../../lib/prefs';
 import { fonts } from '../../lib/theme';
+import { Loader } from '../../components/Loader';
 
 type Place = { lat: number; lon: number; place: string };
 
@@ -48,8 +49,7 @@ export default function RouteScreen() {
         </>
       ) : location.kind === 'loading' ? (
         <View style={{ alignItems: 'center', gap: 12, marginTop: 24 }}>
-          <ActivityIndicator color={c.gold} size="large" />
-          <T>מאתרים את המיקום שלכם…</T>
+          <Loader label="מאתרים את המיקום שלכם…" style={{ paddingVertical: 8 }} />
           <Muted>אפשר גם לבחור עיר:</Muted>
           {chips}
         </View>

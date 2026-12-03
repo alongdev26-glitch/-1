@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COMMENTATORS, commentOn, type Commentator } from '../lib/commentary';
 import { displayText, formatRefHe, type RefRange } from '../lib/hebrew';
 import { usePrefs } from '../lib/prefs';
 import { getBundledText } from '../lib/sefaria';
 import { fonts, radius } from '../lib/theme';
 import { Card, Icon, Muted, T } from './ui';
+import { TextSkeleton } from './Loader';
 
 type State = { key: string; verse: number; verseText: string; comments: string[] } | { key: string; error: true };
 
@@ -65,7 +66,7 @@ export function DvarTorah({ first, parasha }: { first: RefRange; parasha: string
         ))}
       </View>
 
-      {!current && <ActivityIndicator color={c.gold} style={{ marginVertical: 18 }} />}
+      {!current && <TextSkeleton lines={4} label="טוענים את הפירוש…" />}
       {current && 'error' in current && (
         <Muted style={{ textAlign: 'center' }}>לא הצלחנו לטעון את הפירוש. בדקו את החיבור לרשת; פירוש שנטען פעם אחת נשמר במכשיר.</Muted>
       )}

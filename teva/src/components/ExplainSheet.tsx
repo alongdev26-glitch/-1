@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { explainVerse } from '../data/explain';
 import { commentOn, COMMENTATORS } from '../lib/commentary';
 import { displayText, formatRefHe } from '../lib/hebrew';
@@ -8,6 +8,7 @@ import type { Verse } from '../lib/sefaria';
 import { fonts, radius } from '../lib/theme';
 import { BottomSheet } from './BottomSheet';
 import { Icon, Muted } from './ui';
+import { TextSkeleton } from './Loader';
 
 /** "במילים שלנו": a short plain-Hebrew explanation of a verse, with the previous/next verse a tap away. */
 export function ExplainSheet({ verses, index, onIndex, onClose }: { verses: Verse[]; index: number | null; onIndex: (i: number) => void; onClose: () => void }) {
@@ -77,7 +78,7 @@ export function ExplainSheet({ verses, index, onIndex, onClose }: { verses: Vers
           <Text style={[styles.verse, { color: c.text, backgroundColor: c.goldSoft, borderColor: c.line }]}>
             {displayText(v.text, { nikud: true, taamim: prefs.taamim })}
           </Text>
-          {text === undefined && <ActivityIndicator color={c.gold} style={{ marginVertical: 20 }} />}
+          {text === undefined && <TextSkeleton lines={4} label="מכינים הסבר…" />}
           {!!text && (
             <Text style={[styles.explain, { color: c.text }]} accessibilityLiveRegion="polite">
               {text}
@@ -92,7 +93,7 @@ export function ExplainSheet({ verses, index, onIndex, onClose }: { verses: Vers
           {wantRashi && (
             <View style={{ marginTop: 16 }}>
               <Text style={{ color: c.gold, fontFamily: fonts.uiBold, fontSize: 15, textAlign: 'right' }}>{'פירוש רש"י'}</Text>
-              {rashiParts === undefined && <ActivityIndicator color={c.gold} style={{ marginVertical: 14 }} />}
+              {rashiParts === undefined && <TextSkeleton lines={3} label={'טוענים את פירוש רש"י…'} />}
               {rashiParts === null && <Muted style={{ marginTop: 6 }}>לא הצלחנו לטעון את פירוש רש״י. בדקו את החיבור לרשת.</Muted>}
               {rashiParts?.length === 0 && <Muted style={{ marginTop: 6 }}>{'אין לרש"י פירוש על הפסוק הזה.'}</Muted>}
               {rashiParts?.map((p, i) => (

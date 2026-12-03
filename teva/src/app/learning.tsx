@@ -1,6 +1,6 @@
 import { HDate } from '@hebcal/core';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ExplainSheet } from '../components/ExplainSheet';
 import { ScreenFrame } from '../components/ScreenFrame';
 import { Icon, Muted } from '../components/ui';
@@ -10,6 +10,7 @@ import { hebrewDateLong } from '../lib/leyning';
 import { usePrefs } from '../lib/prefs';
 import { getText, type Verse } from '../lib/sefaria';
 import { fonts, radius } from '../lib/theme';
+import { TextSkeleton } from '../components/Loader';
 
 export default function LearningScreen() {
   const study = useMemo(() => todaysStudy(), []);
@@ -72,7 +73,7 @@ function StudyCard({ study, open, onToggle }: { study: Study; open: boolean; onT
 
       {open && canRead && (
         <View style={{ marginTop: 12 }}>
-          {verses === undefined && <ActivityIndicator color={c.gold} style={{ marginVertical: 16 }} />}
+          {verses === undefined && <TextSkeleton lines={6} lineHeight={26} label="טוענים את הלימוד…" />}
           {verses === null && <Muted style={{ textAlign: 'center' }}>לא הצלחנו לטעון את הטקסט. בדקו את החיבור לרשת.</Muted>}
           {verses?.map((v, i) => {
             const chapterStart = i === 0 || verses[i - 1].chapter !== v.chapter;
