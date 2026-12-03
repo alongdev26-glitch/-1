@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>תיבה · פרסומת</title>
+<title>בעל קורא · פרסומת</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Frank+Ruhl+Libre:wght@500;700;900&display=block" rel="stylesheet">
@@ -63,7 +63,7 @@
   .logo { position: absolute; width: 420px; left: 330px; top: 470px; border-radius: 96px; box-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 3px rgba(230,199,127,.4);
     opacity: 0; animation: logoIn 1.4s cubic-bezier(.2,.8,.2,1) var(--at) both; }
   @keyframes logoIn { from { opacity: 0; transform: scale(.6) rotate(-8deg); filter: blur(10px) } to { opacity: 1; transform: none; filter: none } }
-  .brand { position: absolute; top: 980px; width: 100%; text-align: center; font: 900 220px/1 'Frank Ruhl Libre', serif;
+  .brand { position: absolute; top: 980px; width: 100%; text-align: center; font: 900 190px/1 'Frank Ruhl Libre', serif; white-space: nowrap;
     background: linear-gradient(180deg, #F4DDA0, var(--gold) 60%, var(--gold-d)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .tag { position: absolute; top: 1260px; width: 100%; text-align: center; font: 500 52px/1.4 'Heebo'; color: #efe6d2; padding: 0 100px; }
   .line { position: absolute; top: 1225px; left: 390px; width: 300px; height: 3px; background: linear-gradient(90deg, transparent, var(--gold-l), transparent);
@@ -78,7 +78,7 @@
 
   /* Final scene. */
   .cta-logo { position: absolute; width: 300px; left: 390px; top: 300px; border-radius: 70px; box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 0 3px rgba(230,199,127,.4); }
-  .cta-brand { position: absolute; top: 650px; width: 100%; text-align: center; font: 900 170px/1 'Frank Ruhl Libre', serif; color: var(--gold-l); }
+  .cta-brand { position: absolute; top: 650px; width: 100%; text-align: center; font: 900 150px/1 'Frank Ruhl Libre', serif; color: var(--gold-l); white-space: nowrap; }
   .features { position: absolute; top: 900px; left: 120px; right: 120px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
   .features div { padding: 30px 20px; border-radius: 28px; background: rgba(255,253,247,.06); border: 2px solid rgba(230,199,127,.3);
     text-align: center; font: 500 40px 'Heebo'; color: #f1eadb; }
@@ -104,7 +104,7 @@
   <!-- 1. Intro: 0–3.6s -->
   <section class="scene" style="--at:0s; --len:3.6s">
     <img class="logo" src="img/logo.svg" alt="">
-    <div class="brand rise" style="--o:.6s">תיבה</div>
+    <div class="brand rise" style="--o:.6s">בעל קורא</div>
     <div class="line"></div>
     <div class="tag rise" style="--o:1.4s">התורה, התפילה והלוח העברי<br>באפליקציה אחת</div>
   </section>
@@ -161,7 +161,7 @@
   <!-- 7. Call to action: 23–28s -->
   <section class="scene" style="--at:23s; --len:5.2s">
     <img class="cta-logo rise" src="img/logo.svg" alt="">
-    <div class="cta-brand rise" style="--o:.15s">תיבה</div>
+    <div class="cta-brand rise" style="--o:.15s">בעל קורא</div>
     <div class="features">
       <div class="rise" style="--o:.4s">📖 קריאה בתורה</div>
       <div class="rise" style="--o:.5s">🙏 תפילון</div>
