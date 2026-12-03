@@ -217,6 +217,19 @@ export function RecordingSheet() {
                 <Icon name="rewind-10" size={32} color={CREAM} />
               </Pressable>
             </View>
+
+            <Pressable
+              onPress={() => {
+                a.player.seekTo(0);
+                a.player.play();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="להתחיל מההתחלה"
+              style={({ pressed }) => [styles.restart, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Icon name="restart" size={18} color={GOLD} />
+              <Text style={styles.actionText}>מההתחלה</Text>
+            </Pressable>
           </>
         )}
 
@@ -297,6 +310,7 @@ const styles = StyleSheet.create({
   knob: { position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: CREAM, marginRight: -8, borderWidth: 3, borderColor: GOLD },
   time: { color: MUTED, fontFamily: fonts.uiMedium, fontSize: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 34, marginTop: 10 },
+  restart: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 12, minHeight: 40, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: '#4A3E2C' },
   skip: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   play: { width: 88, height: 88, borderRadius: 44, padding: 5, backgroundColor: 'rgba(212, 173, 92, 0.22)' },
   playInner: { flex: 1, borderRadius: 40, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 24px rgba(212, 173, 92, 0.35)' },
