@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
+import { ShabbatSheet } from '../../components/ShabbatSheet';
 import { Card, Chip, Icon, IconButton, Muted, SectionTitle, T } from '../../components/ui';
 import { CITIES, resolveCity } from '../../lib/cities';
 import { syncGps } from '../../lib/gpsSync';
@@ -33,6 +34,7 @@ export default function CalendarScreen() {
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState<Date>(today);
   const [settings, setSettings] = useState(false);
+  const [shabbatSheet, setShabbatSheet] = useState<Date | null>(null);
   const [gpsBusy, setGpsBusy] = useState(false);
 
   const location = useMemo(
@@ -142,7 +144,10 @@ export default function CalendarScreen() {
               return (
                 <Pressable
                   key={i}
-                  onPress={() => setSelected(d)}
+                  onPress={() => {
+                    setSelected(d);
+                    if (i === 6) setShabbatSheet(d);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`${d.getDate()} ${GREG_MONTHS[d.getMonth()]}, ${hebrewDateLong(hd)}${label ? ', ' + label : ''}`}
                   accessibilityState={{ selected: isSel }}
@@ -206,6 +211,11 @@ export default function CalendarScreen() {
         ))}
       </Card>
 
+      <ShabbatSheet
+        date={shabbatSheet}
+        events={shabbatSheet ? (events.get(shabbatSheet.getDate()) ?? []) : []}
+        onClose={() => setShabbatSheet(null)}
+      />
       <GpsSyncOverlay visible={gpsBusy} />
       <BottomSheet visible={settings} onClose={() => setSettings(false)} label="הגדרות הלוח">
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
