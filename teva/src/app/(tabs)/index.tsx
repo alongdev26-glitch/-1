@@ -15,8 +15,8 @@ import { useReading } from '../../lib/reading';
 import { DEFAULT_DEDICATION, loadDedication, type Dedication } from '../../lib/store';
 import { fonts } from '../../lib/theme';
 import { TextSkeleton } from '../../components/Loader';
-import { RecordingSheet } from '../../components/RecordingSheet';
-import { getRecording, pickRecording, removeRecording, type Recording } from '../../lib/recordings';
+import { useAudio } from '../../lib/audio';
+import { getRecording, pickRecording, type Recording } from '../../lib/recordings';
 
 type SheetKind = 'tradition' | 'book' | 'moed' | 'aliyah' | null;
 
@@ -41,20 +41,24 @@ export default function ReadingScreen() {
   const recRef = r.portionRef;
   const [rec, setRec] = useState<{ ref: string; value: Recording | null } | null>(null);
   const recording = rec?.ref === recRef ? rec.value : null;
-  const [playerOpen, setPlayerOpen] = useState(false);
+  const audio = useAudio();
+  // Built when called (moedLabel is defined further down).
+  const trackTitle = () => `${moedLabel}${r.portion?.label && r.portion.label !== moedLabel ? ` · ${r.portion.label}` : ''}`;
+  const playRecording = (value: Recording, autoplay: boolean) => audio.open({ ref: recRef, title: trackTitle(), recording: value }, autoplay);
   useEffect(() => {
     let alive = true;
     getRecording(recRef).then((value) => alive && setRec({ ref: recRef, value }));
     return () => {
       alive = false;
     };
-  }, [recRef]);
+  }, [recRef, audio.changes]);
   const addRecording = async () => {
     try {
       const value = await pickRecording(recRef);
       if (!value) return;
       setRec({ ref: recRef, value });
-      setPlayerOpen(true);
+      audio.changed();
+      playRecording(value, true);
     } catch {
       setToast('לא הצלחנו לשמור את ההקלטה');
       setTimeout(() => setToast(null), 1800);
@@ -131,7 +135,7 @@ export default function ReadingScreen() {
             לחיצה על הטקסט {prefs.taamim ? 'מסתירה' : 'מציגה'} את הטעמים · לחיצה ארוכה על פסוק מסבירה אותו
           </Muted>
           <Pressable
-            onPress={() => (recording ? setPlayerOpen(true) : addRecording())}
+            onPress={() => (recording ? playRecording(recording, true) : addRecording())}
             accessibilityRole="button"
             accessibilityHint={recording ? 'פותח נגן עם ההקלטה של הקריאה הזו' : 'בחירת קובץ שמע מהמכשיר'}
             style={({ pressed }) => [styles.listen, { backgroundColor: recording ? c.active : c.goldSoft, borderColor: recording ? c.active : c.line, opacity: pressed ? 0.7 : 1 }]}
@@ -185,19 +189,6 @@ export default function ReadingScreen() {
 
         <DedicationFooter dedication={dedication} />
       </ScrollView>
-
-      <RecordingSheet
-        visible={playerOpen && !!recording}
-        title={`${moedLabel}${r.portion?.label ? ` · ${r.portion.label}` : ''}`}
-        recording={recording}
-        onClose={() => setPlayerOpen(false)}
-        onReplace={addRecording}
-        onRemove={async () => {
-          await removeRecording(recRef);
-          setRec({ ref: recRef, value: null });
-          setPlayerOpen(false);
-        }}
-      />
 
       <ExplainSheet verses={r.verses} index={explainAt} onIndex={setExplainAt} onClose={() => setExplainAt(null)} />
 
