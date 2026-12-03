@@ -9,16 +9,17 @@ import {
 import { usePrefs, type Tradition } from './prefs';
 import { getText, type Verse } from './sefaria';
 
-export type Token = { text: string; joined: boolean; index: number; verseStart?: number };
+/** `vi` is the index of the token's verse in the passage. */
+export type Token = { text: string; joined: boolean; index: number; verseStart?: number; vi: number };
 
 /** Tappable word tokens of a passage, with the verse number on each verse's first word. */
 export function buildTokens(verses: Verse[]): Token[] {
   const out: Token[] = [];
-  for (const v of verses) {
+  verses.forEach((v, vi) => {
     tokenize(v.text).forEach((t, i) => {
-      out.push({ ...t, index: out.length, verseStart: i === 0 ? v.verse : undefined });
+      out.push({ ...t, index: out.length, verseStart: i === 0 ? v.verse : undefined, vi });
     });
-  }
+  });
   return out;
 }
 

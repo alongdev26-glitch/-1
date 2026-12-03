@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TANAKH, type BookData } from '../data/tanakh';
 import { cleanSefariaHtml, sefariaRef, type RefRange } from './hebrew';
 
-export type Verse = { chapter: number; verse: number; text: string };
+export type Verse = { chapter: number; verse: number; text: string; book?: string };
 
 const CACHE_PREFIX = 'teva.sefaria.v1:';
 const BASE = 'https://www.sefaria.org/api';
@@ -13,16 +13,16 @@ type Nested = string | Nested[];
 function flatten(text: Nested, range: RefRange): Verse[] {
   const [bc, bv] = range.b.split(':').map(Number);
   const out: Verse[] = [];
-  if (typeof text === 'string') return [{ chapter: bc, verse: bv, text: cleanSefariaHtml(text) }];
+  if (typeof text === 'string') return [{ book: range.k, chapter: bc, verse: bv, text: cleanSefariaHtml(text) }];
   const crossesChapters = Array.isArray(text[0]);
   if (!crossesChapters) {
-    (text as string[]).forEach((t, i) => out.push({ chapter: bc, verse: bv + i, text: cleanSefariaHtml(t) }));
+    (text as string[]).forEach((t, i) => out.push({ book: range.k, chapter: bc, verse: bv + i, text: cleanSefariaHtml(t) }));
     return out;
   }
   (text as Nested[][]).forEach((chapter, ci) => {
     const startVerse = ci === 0 ? bv : 1;
     (chapter as string[]).forEach((t, vi) =>
-      out.push({ chapter: bc + ci, verse: startVerse + vi, text: cleanSefariaHtml(t) }),
+      out.push({ book: range.k, chapter: bc + ci, verse: startVerse + vi, text: cleanSefariaHtml(t) }),
     );
   });
   return out;
@@ -64,7 +64,7 @@ export async function getBundledText(range: RefRange): Promise<Verse[] | null> {
     const verses = chapters[c - 1] ?? [];
     const from = c === bc ? bv : 1;
     const to = c === ec ? ev : verses.length;
-    for (let v = from; v <= to; v++) if (verses[v - 1]) out.push({ chapter: c, verse: v, text: verses[v - 1] });
+    for (let v = from; v <= to; v++) if (verses[v - 1]) out.push({ book: range.k, chapter: c, verse: v, text: verses[v - 1] });
   }
   return out.length ? out : null;
 }

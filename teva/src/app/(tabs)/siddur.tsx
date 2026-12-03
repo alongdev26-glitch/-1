@@ -1,4 +1,5 @@
 import { HDate } from '@hebcal/core';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
@@ -8,6 +9,7 @@ import { H1, Icon, Muted, SectionTitle, T, type IconName } from '../../component
 import { loadPrayer, PRAYERS, SIDDUR_NAME, type LoadedPrayer, type Prayer } from '../../data/prayers';
 import { displayText } from '../../lib/hebrew';
 import { hebrewDateLong } from '../../lib/leyning';
+import { todaysStudy } from '../../lib/learning';
 import { activeOccasions, OCCASION_LABEL, type Occasion } from '../../lib/occasions';
 import { NUSACHOT, usePrefs, type Tradition } from '../../lib/prefs';
 import { fonts, radius } from '../../lib/theme';
@@ -17,6 +19,7 @@ export default function SiddurScreen() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Prayer | null>(null);
   const today = useMemo(() => hebrewDateLong(new HDate()), []);
+  const firstStudy = useMemo(() => todaysStudy()[0], []);
 
   const query = q.trim();
   const match = (p: Prayer) => !query || p.title.includes(query) || p.keywords.includes(query);
@@ -41,6 +44,24 @@ export default function SiddurScreen() {
             returnKeyType="search"
           />
         </View>
+
+        {!query && (
+          <Pressable
+            onPress={() => router.navigate('/learning')}
+            accessibilityRole="button"
+            accessibilityLabel="לימוד יומי"
+            style={({ pressed }) => [styles.study, { backgroundColor: c.goldSoft, borderColor: c.line, opacity: pressed ? 0.75 : 1 }]}
+          >
+            <Icon name="school-outline" size={30} color={c.gold} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text, fontFamily: fonts.uiBold, fontSize: 18, textAlign: 'right' }}>לימוד יומי</Text>
+              <Text style={{ color: c.textMuted, fontFamily: fonts.ui, fontSize: 14, textAlign: 'right' }}>
+                {firstStudy ? `${firstStudy.title}: ${firstStudy.label}` : 'תהילים, תנ״ך, משנה, הלכה ודף יומי'}
+              </Text>
+            </View>
+            <Icon name="chevron-left" size={24} color={c.textMuted} />
+          </Pressable>
+        )}
 
         {daily.length > 0 && <SectionTitle>תפילות היום</SectionTitle>}
         <View style={styles.row3}>
@@ -279,6 +300,7 @@ const styles = StyleSheet.create({
     minHeight: 60, borderRadius: radius.card + 6, borderWidth: 1,
   },
   searchInput: { flex: 1, fontFamily: fonts.ui, fontSize: 17, textAlign: 'right', writingDirection: 'rtl', minHeight: 44 },
+  study: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 16, borderRadius: radius.card + 2, borderWidth: 1 },
   row3: { flexDirection: 'row', gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tileBig: { flex: 1, minHeight: 120, borderRadius: radius.card + 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },

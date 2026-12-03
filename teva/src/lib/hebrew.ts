@@ -85,6 +85,12 @@ export type RefRange = { k: string; b: string; e: string };
 
 /** Sefaria URL ref, e.g. {Numbers, 7:1, 7:17} → "Numbers.7.1-7.17". */
 export function sefariaRef(r: RefRange): string {
+  // Whole chapters ("108:1" – "112:999", where 999 means "to the end of the chapter") → "Psalms.108-112".
+  if (r.b.endsWith(':1') && r.e.endsWith(':999')) {
+    const bc = r.b.split(':')[0];
+    const ec = r.e.split(':')[0];
+    return `${r.k.replace(/ /g, '_')}.${bc === ec ? bc : `${bc}-${ec}`}`;
+  }
   return `${r.k.replace(/ /g, '_')}.${r.b.replace(':', '.')}-${r.e.replace(':', '.')}`;
 }
 

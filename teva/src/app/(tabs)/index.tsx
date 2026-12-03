@@ -5,7 +5,8 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { DedicationFooter } from '../../components/DedicationFooter';
 import { FontSizeControl } from '../../components/FontSizeControl';
 import { usePinchZoom } from '../../lib/pinch';
-import { ScriptureText } from '../../components/ScriptureText';
+import { ExplainSheet } from '../../components/ExplainSheet';
+import { ScriptureText, verseAtEvent } from '../../components/ScriptureText';
 import { Button, Card, Icon, Muted, T } from '../../components/ui';
 import { WheelPicker } from '../../components/WheelPicker';
 import { BOOK_OPTIONS, MOADIM, PARASHIYOT, parashiyotOf, type BookId, type TorahBook } from '../../lib/leyning';
@@ -22,6 +23,7 @@ export default function ReadingScreen() {
   const pinch = usePinchZoom();
   // A plain tap on the text (a drag scrolls and doesn't count) shows or hides the te'amim.
   const [toast, setToast] = useState<string | null>(null);
+  const [explainAt, setExplainAt] = useState<number | null>(null);
   const toggleTaamim = () => {
     const next = !prefs.taamim;
     setPref('taamim', next);
@@ -99,7 +101,7 @@ export default function ReadingScreen() {
           </View>
           <Muted style={{ textAlign: 'center', marginTop: 10 }}>{r.subtitle}</Muted>
           <Muted style={{ textAlign: 'center', fontSize: 12, marginTop: 2 }}>
-            לחיצה על הטקסט {prefs.taamim ? 'מסתירה' : 'מציגה'} את הטעמים
+            לחיצה על הטקסט {prefs.taamim ? 'מסתירה' : 'מציגה'} את הטעמים · לחיצה ארוכה על פסוק מסבירה אותו
           </Muted>
         </Card>
 
@@ -121,6 +123,11 @@ export default function ReadingScreen() {
           {!r.loading && !r.error && (
             <Pressable
               onPress={toggleTaamim}
+              onLongPress={(e) => {
+                const vi = verseAtEvent(e);
+                if (vi !== null) setExplainAt(vi);
+              }}
+              delayLongPress={450}
               accessibilityRole="switch"
               accessibilityState={{ checked: prefs.taamim }}
               accessibilityLabel="טעמים"
@@ -130,6 +137,7 @@ export default function ReadingScreen() {
                 fontSize={pinch.fontSize}
                 tokens={r.tokens}
                 activeIndex={-1}
+                onVerseLongPress={setExplainAt}
               />
             </Pressable>
           )}
@@ -138,6 +146,8 @@ export default function ReadingScreen() {
 
         <DedicationFooter dedication={dedication} />
       </ScrollView>
+
+      <ExplainSheet verses={r.verses} index={explainAt} onIndex={setExplainAt} onClose={() => setExplainAt(null)} />
 
       {toast && (
         <View pointerEvents="none" style={[styles.toast, { backgroundColor: c.player }]} accessibilityLiveRegion="polite">
