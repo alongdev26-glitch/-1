@@ -82,6 +82,39 @@
   @keyframes pulse { 50% { transform: scale(1.06) } }
   .cta .url { position: absolute; top: 905px; width: 100%; font: 500 40px 'Heebo'; color: #cbbfa6; direction: ltr; opacity: 0; animation: capIn .8s ease-out calc(var(--at) + 1.6s) both; }
 
+
+  /* 2.5D: background plate and character layer (layers/, made by make_layers.py). */
+  .cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cam .fgl { transform-origin: var(--ox, 50%) 100%; animation: alive var(--len) ease-in-out var(--at) both; }
+  @keyframes alive {
+    0%   { transform: none }
+    18%  { transform: translate(calc(var(--sx, 6px) * -1), -1px) scale(1.006, 1.016) rotate(calc(var(--rot, .5deg) * -1)) }
+    36%  { transform: translate(var(--sx, 6px), 1px) scale(1.012, 1.006) rotate(var(--rot, .5deg)) }
+    54%  { transform: translate(calc(var(--sx, 6px) * -.6), -2px) scale(1.018, 1.03) rotate(calc(var(--rot, .5deg) * -.7)) }
+    72%  { transform: translate(calc(var(--sx, 6px) * .8), 0) scale(1.022, 1.018) rotate(calc(var(--rot, .5deg) * .8)) }
+    100% { transform: scale(var(--grow, 1.03), calc(var(--grow, 1.03) + .008)) }
+  }
+  .lamp { position: absolute; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; mix-blend-mode: screen; pointer-events: none;
+    background: radial-gradient(circle, rgba(255,226,160,.55), rgba(255,200,120,.12) 45%, transparent 70%); animation: flicker 2.3s steps(1) infinite; }
+  @keyframes flicker { 0% { opacity: .75 } 9% { opacity: .62 } 13% { opacity: .8 } 37% { opacity: .7 } 52% { opacity: .85 } 61% { opacity: .68 } 80% { opacity: .78 } }
+  .mote { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #ffe7b0; box-shadow: 0 0 8px #ffd27a; opacity: 0;
+    animation: mote 7s linear var(--d) infinite; }
+  @keyframes mote { 0% { transform: translate(0, 0); opacity: 0 } 20% { opacity: .8 } 80% { opacity: .6 } 100% { transform: translate(var(--dx), -220px); opacity: 0 } }
+  .glowPhone { position: absolute; width: 700px; height: 700px; margin: -350px 0 0 -350px; border-radius: 50%; mix-blend-mode: screen;
+    background: radial-gradient(circle, rgba(255,236,180,.85), rgba(230,199,127,.25) 35%, transparent 65%);
+    opacity: 0; animation: phoneGlow 1.6s ease-in-out calc(var(--at) + .6s) infinite alternate; }
+  @keyframes phoneGlow { from { opacity: .25; transform: scale(.85) } to { opacity: .9; transform: scale(1.1) } }
+  .ripple { position: absolute; width: 0; height: 0; }
+  .ripple i { position: absolute; width: 160px; height: 160px; left: -80px; top: -80px; border-radius: 50%; border: 5px solid rgba(255,230,150,.9);
+    opacity: 0; animation: tap 1s ease-out var(--t) both; }
+  @keyframes tap { from { transform: scale(.2); opacity: 1 } to { transform: scale(1.6); opacity: 0 } }
+  .candy { position: absolute; top: -60px; width: 46px; height: 24px; border-radius: 12px; opacity: 0;
+    background: repeating-linear-gradient(90deg, var(--c) 0 8px, #fff 8px 11px); box-shadow: inset 0 -4px 6px rgba(0,0,0,.2);
+    animation: fall var(--dur) cubic-bezier(.3,.1,.6,1) var(--d) both; }
+  .candy::before, .candy::after { content: ''; position: absolute; top: 2px; width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  .candy::before { left: -12px; border-right: 14px solid var(--c); }
+  .candy::after { right: -12px; border-left: 14px solid var(--c); }
+  @keyframes fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0) } 100% { opacity: 1; transform: translate(var(--dx), 900px) rotate(var(--spin)) } }
   .bars::before, .bars::after { content: ''; position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 5; }
 </style>
 </head>
@@ -90,21 +123,35 @@
 
   <!-- 1. The struggle -->
   <section class="shot sad" style="--at:0s; --len:6.2s">
-    <img class="photo" src="img/1-struggle.jpg" style="--fx:62%; --fy:40%" alt="">
+    <div class="photo cam" style="--fx:62%; --fy:40%"><img class="bgl" src="layers/1-struggle-bg.jpg" alt=""><img class="fgl" src="layers/1-struggle-fg.png" style="--sx:7px; --rot:.8deg; --grow:1.035" alt=""></div>
+    <div class="lamp" style="left:525px; top:262px"></div>
+    <i class="mote" style="left:430px; top:380px; --d:-0.0s; --dx:20px"></i>
+    <i class="mote" style="left:483px; top:451px; --d:-1.3s; --dx:-27px"></i>
+    <i class="mote" style="left:536px; top:522px; --d:-2.6s; --dx:34px"></i>
+    <i class="mote" style="left:589px; top:593px; --d:-3.9s; --dx:-41px"></i>
+    <i class="mote" style="left:642px; top:404px; --d:-5.2s; --dx:48px"></i>
+    <i class="mote" style="left:435px; top:475px; --d:-6.5s; --dx:-55px"></i>
+    <i class="mote" style="left:488px; top:546px; --d:-0.8s; --dx:62px"></i>
+    <i class="mote" style="left:541px; top:617px; --d:-2.1s; --dx:-69px"></i>
+    <i class="mote" style="left:594px; top:428px; --d:-3.4s; --dx:76px"></i>
+    <i class="mote" style="left:647px; top:499px; --d:-4.7s; --dx:-83px"></i>
     <div class="vignette"></div>
     <div class="cap" style="--o:1s"><span>טעמי המקרא... פשוט לא נכנסים לו לראש</span></div>
   </section>
 
   <!-- 2. Dad arrives with the phone -->
   <section class="shot" style="--at:6s; --len:4.8s">
-    <img class="photo" src="img/2-dad.jpg" style="--move:panL; --fx:70%" alt="">
+    <div class="photo cam" style="--move:panL; --fx:70%"><img class="bgl" src="layers/2-dad-bg.jpg" alt=""><img class="fgl" src="layers/2-dad-fg.png" style="--sx:5px; --rot:.4deg; --grow:1.03; --ox:60%" alt=""></div>
+    <div class="lamp" style="left:545px; top:280px"></div>
     <div class="vignette"></div>
     <div class="cap" style="--o:.6s"><span>ואז, אבא הביא לו את <em>בעל קורא</em></span></div>
   </section>
 
   <!-- 3. Handing over the phone -->
   <section class="shot" style="--at:10.6s; --len:3.8s">
-    <img class="photo" src="img/3-phone.jpg" style="--fx:57%; --fy:58%" alt="">
+    <div class="photo cam" style="--fx:57%; --fy:58%"><img class="bgl" src="layers/3-phone-bg.jpg" alt=""><img class="fgl" src="layers/3-phone-fg.png" style="--sx:5px; --rot:.35deg; --grow:1.035" alt=""></div>
+    <div class="lamp" style="left:525px; top:262px"></div>
+    <div class="glowPhone" style="left:1070px; top:712px"></div>
     <div class="vignette"></div>
     <div class="flash" style="--at:11.6s"></div>
     <div class="logoPop" style="--o:1.2s"><img src="img/logo.svg" alt=""><b>בעל קורא</b></div>
@@ -131,25 +178,50 @@
 
   <!-- 5. Learning with the app -->
   <section class="shot cut" style="--at:22.3s; --len:2.2s">
-    <img class="photo" src="img/4-a.jpg" style="--fx:30%; --fy:45%" alt="">
+    <div class="photo cam" style="--fx:30%; --fy:45%"><img class="bgl" src="layers/4-a-bg.jpg" alt=""><img class="fgl" src="layers/4-a-fg.png" style="--sx:6px; --rot:.6deg; --grow:1.04" alt=""></div>
+    <div class="lamp" style="left:490px; top:280px"></div>
     <div class="cap" style="--o:.2s"><span>שומע</span></div>
   </section>
   <section class="shot cut" style="--at:24.4s; --len:2.2s">
     <img class="photo" src="img/4-b.jpg" style="--move:panR; --fy:50%" alt="">
+    <div class="ripple" style="left:1005px; top:690px"><i style="--t:24.7s"></i><i style="--t:25.6s"></i></div>
     <div class="cap" style="--o:.2s"><span>עוקב</span></div>
   </section>
   <section class="shot cut" style="--at:26.5s; --len:2.2s">
-    <img class="photo" src="img/4-c.jpg" style="--fx:40%; --fy:40%" alt="">
+    <div class="photo cam" style="--fx:40%; --fy:40%"><img class="bgl" src="layers/4-c-bg.jpg" alt=""><img class="fgl" src="layers/4-c-fg.png" style="--sx:8px; --rot:1deg; --grow:1.04" alt=""></div>
+    <div class="lamp" style="left:375px; top:335px"></div>
     <div class="cap" style="--o:.2s"><span>לומד בקצב שלו</span></div>
   </section>
   <section class="shot" style="--at:28.6s; --len:2.6s">
-    <img class="photo" src="img/4-d.jpg" style="--move:pull; --fx:45%; --fy:50%" alt="">
+    <div class="photo cam" style="--move:pull; --fx:45%; --fy:50%"><img class="bgl" src="layers/4-d-bg.jpg" alt=""><img class="fgl" src="layers/4-d-fg.png" style="--sx:6px; --rot:.7deg; --grow:1.03" alt=""></div>
     <div class="cap" style="--o:.3s"><span>ונהנה מכל רגע</span></div>
   </section>
 
   <!-- 6. Bar mitzvah -->
   <section class="shot" style="--at:31s; --len:6.6s">
-    <img class="photo" src="img/5-barmitzvah.jpg" style="--fx:35%; --fy:55%" alt="">
+    <div class="photo cam" style="--fx:35%; --fy:55%"><img class="bgl" src="layers/5-barmitzvah-bg.jpg" alt=""><img class="fgl" src="layers/5-barmitzvah-fg.png" style="--sx:4px; --rot:.3deg; --grow:1.025" alt=""></div>
+    <i class="candy" style="left:1050px; --c:#e8493f; --d:31.20s; --dur:2.4s; --dx:60px; --spin:540deg"></i>
+    <i class="candy" style="left:1147px; --c:#f2b632; --d:31.43s; --dur:2.8s; --dx:-69px; --spin:-580deg"></i>
+    <i class="candy" style="left:1244px; --c:#3fa7e8; --d:31.66s; --dur:3.2s; --dx:78px; --spin:620deg"></i>
+    <i class="candy" style="left:1341px; --c:#7bd15b; --d:31.89s; --dur:3.6s; --dx:-87px; --spin:-660deg"></i>
+    <i class="candy" style="left:1438px; --c:#e65fb4; --d:32.12s; --dur:2.4s; --dx:96px; --spin:700deg"></i>
+    <i class="candy" style="left:1535px; --c:#9b6be8; --d:32.35s; --dur:2.8s; --dx:-105px; --spin:-740deg"></i>
+    <i class="candy" style="left:1632px; --c:#e8493f; --d:32.58s; --dur:3.2s; --dx:114px; --spin:780deg"></i>
+    <i class="candy" style="left:1729px; --c:#f2b632; --d:32.81s; --dur:3.6s; --dx:-123px; --spin:-820deg"></i>
+    <i class="candy" style="left:1126px; --c:#3fa7e8; --d:33.04s; --dur:2.4s; --dx:132px; --spin:860deg"></i>
+    <i class="candy" style="left:1223px; --c:#7bd15b; --d:33.27s; --dur:2.8s; --dx:-141px; --spin:-900deg"></i>
+    <i class="candy" style="left:1320px; --c:#e65fb4; --d:33.50s; --dur:3.2s; --dx:150px; --spin:940deg"></i>
+    <i class="candy" style="left:1417px; --c:#9b6be8; --d:33.73s; --dur:3.6s; --dx:-159px; --spin:-980deg"></i>
+    <i class="candy" style="left:1514px; --c:#e8493f; --d:33.96s; --dur:2.4s; --dx:168px; --spin:1020deg"></i>
+    <i class="candy" style="left:1611px; --c:#f2b632; --d:34.19s; --dur:2.8s; --dx:-177px; --spin:-1060deg"></i>
+    <i class="candy" style="left:1708px; --c:#3fa7e8; --d:34.42s; --dur:3.2s; --dx:186px; --spin:1100deg"></i>
+    <i class="candy" style="left:1105px; --c:#7bd15b; --d:34.65s; --dur:3.6s; --dx:-195px; --spin:-1140deg"></i>
+    <i class="candy" style="left:1202px; --c:#e65fb4; --d:34.88s; --dur:2.4s; --dx:204px; --spin:1180deg"></i>
+    <i class="candy" style="left:1299px; --c:#9b6be8; --d:35.11s; --dur:2.8s; --dx:-213px; --spin:-1220deg"></i>
+    <i class="candy" style="left:1396px; --c:#e8493f; --d:35.34s; --dur:3.2s; --dx:222px; --spin:1260deg"></i>
+    <i class="candy" style="left:1493px; --c:#f2b632; --d:35.57s; --dur:3.6s; --dx:-231px; --spin:-1300deg"></i>
+    <i class="candy" style="left:1590px; --c:#3fa7e8; --d:35.80s; --dur:2.4s; --dx:240px; --spin:1340deg"></i>
+    <i class="candy" style="left:1687px; --c:#7bd15b; --d:31.23s; --dur:2.8s; --dx:-249px; --spin:-1380deg"></i>
     <div class="vignette" style="opacity:.6"></div>
     <div class="cap" style="--o:.9s"><span>ובבר המצווה? <em>קורא כמו גדול</em></span></div>
   </section>
