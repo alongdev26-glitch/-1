@@ -1,41 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2E2820"/>
-      <stop offset="1" stop-color="#1A1610"/>
+      <stop offset="0" stop-color="#FBF8F1"/>
+      <stop offset="1" stop-color="#F2EBDC"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#E6C77F"/>
-      <stop offset="0.55" stop-color="#C9A04E"/>
+    <linearGradient id="roller" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C9A04E"/>
+      <stop offset="0.5" stop-color="#B8913F"/>
       <stop offset="1" stop-color="#9C7A32"/>
-    </linearGradient>
-    <linearGradient id="parch" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FBF6EA"/>
-      <stop offset="1" stop-color="#EFE4CB"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
   <!-- ark arch -->
-  <path d="M232 820 V430 a280 280 0 0 1 560 0 V820" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M252 812 V440 a260 260 0 0 1 520 0 V812" fill="none" stroke="#B8913F" stroke-width="16" stroke-linecap="round"/>
   <!-- parchment -->
-  <path d="M372 410 h280 v330 h-280 z" fill="url(#parch)"/>
-  <g stroke="#B8913F" stroke-width="12" stroke-linecap="round" opacity="0.75">
-    <path d="M412 470 h200"/><path d="M412 520 h200"/><path d="M412 570 h200"/><path d="M412 620 h150"/><path d="M412 670 h180"/>
+  <rect x="384" y="404" width="256" height="352" rx="6" fill="#FFFDF7" stroke="#E8DCC2" stroke-width="6"/>
+  <g stroke="#B8913F" stroke-width="10" stroke-linecap="round" opacity="0.55">
+    <path d="M424 464 h176"/><path d="M424 512 h176"/><path d="M424 560 h176"/><path d="M424 608 h130"/><path d="M424 656 h160"/><path d="M424 704 h110"/>
   </g>
   <!-- rollers -->
-  <g fill="url(#gold)">
-    <rect x="330" y="372" width="54" height="406" rx="27"/>
-    <rect x="640" y="372" width="54" height="406" rx="27"/>
-    <rect x="345" y="318" width="24" height="70" rx="12"/>
-    <rect x="655" y="318" width="24" height="70" rx="12"/>
-    <rect x="345" y="762" width="24" height="70" rx="12"/>
-    <rect x="655" y="762" width="24" height="70" rx="12"/>
-    <circle cx="357" cy="306" r="22"/>
-    <circle cx="667" cy="306" r="22"/>
-  </g>
-  <!-- Magen David above -->
-  <g fill="none" stroke="url(#gold)" stroke-width="12" stroke-linejoin="round">
-    <path d="M512 196 L560 280 H464 Z"/>
-    <path d="M512 308 L560 224 H464 Z"/>
+  <rect x="338" y="384" width="52" height="392" rx="26" fill="url(#roller)"/>
+  <rect x="634" y="384" width="52" height="392" rx="26" fill="url(#roller)"/>
+  <!-- Magen David -->
+  <g fill="none" stroke="#B8913F" stroke-width="11" stroke-linejoin="round">
+    <path d="M512 224 L556 300 H468 Z"/>
+    <path d="M512 326 L556 250 H468 Z"/>
   </g>
 </svg>
