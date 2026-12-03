@@ -74,15 +74,6 @@ export default function ReadingScreen() {
   const moedLabel =
     r.bookMode === 'moadim' ? MOADIM.find((m) => m.id === r.moed)?.label ?? '' : PARASHIYOT.find((p) => p.name === r.parasha)?.label ?? '';
   const bookLabel = BOOK_OPTIONS.find((b) => b.id === r.book)?.label ?? '';
-  // Recordings stay on the sites that made them; this opens a search for this parasha and aliyah.
-  const listenQuery = [
-    'קריאת התורה',
-    r.bookMode === 'moadim' ? moedLabel : `פרשת ${moedLabel}`,
-    r.portion?.label && r.portion.label !== moedLabel ? r.portion.label : '',
-    'בטעמים',
-    traditionLabel ? `נוסח ${traditionLabel}` : '',
-  ].filter(Boolean).join(' ');
-  const listenUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(listenQuery)}`;
 
   const sheetItems: { id: string; label: string }[] =
     sheet === 'tradition'
@@ -117,23 +108,16 @@ export default function ReadingScreen() {
             לחיצה על הטקסט {prefs.taamim ? 'מסתירה' : 'מציגה'} את הטעמים · לחיצה ארוכה על פסוק מסבירה אותו
           </Muted>
           <Pressable
-            onPress={() => Linking.openURL(listenUrl)}
+            onPress={() => Linking.openURL(NLI_TORAH_READING)}
             accessibilityRole="link"
-            accessibilityHint="פותח הקלטות של הקריאה ביוטיוב"
+            accessibilityHint="פותח הקלטות של קריאה בתורה בספרייה הלאומית"
             style={({ pressed }) => [styles.listen, { backgroundColor: c.goldSoft, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}
           >
             <Icon name="headphones" size={20} color={c.active} />
             <Text style={{ color: c.active, fontFamily: fonts.uiBold, fontSize: 15 }}>
-              האזנה לקריאה{r.portion?.label ? ` · ${r.portion.label}` : ''}
+              האזנה לקריאה · הספרייה הלאומית
             </Text>
             <Icon name="open-in-new" size={16} color={c.textMuted} />
-          </Pressable>
-          <Pressable
-            onPress={() => Linking.openURL(NLI_TORAH_READING)}
-            accessibilityRole="link"
-            style={{ alignSelf: 'center', minHeight: 40, justifyContent: 'center' }}
-          >
-            <Text style={{ color: c.gold, fontFamily: fonts.uiMedium, fontSize: 13 }}>מסורות הקריאה של כל העדות · הספרייה הלאומית</Text>
           </Pressable>
         </Card>
 
