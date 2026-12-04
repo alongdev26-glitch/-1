@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.teva.app",
+      "bundleIdentifier": "com.baalkore.app",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "המיקום משמש לחישוב הכיוון והמרחק לכותל המערבי.",
         "NSPhotoLibraryUsageDescription": "לבחירת תמונת פרופיל.",
@@ -24,11 +24,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.teva.app",
+      "package": "com.baalkore.app",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -38,7 +39,14 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": true }],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
       "expo-web-browser",
       "expo-splash-screen",
       [

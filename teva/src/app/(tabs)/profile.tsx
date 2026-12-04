@@ -154,12 +154,11 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {!user && (
+      {!user && canSignIn && (
         <Card style={{ gap: 10 }}>
           <T style={{ fontFamily: fonts.uiBold, fontSize: 18 }}>התחברות</T>
           <Muted>התחברות עם Google שומרת את ההעדפות וההקדשות בענן, כך שיהיו זמינות בכל מכשיר.</Muted>
-          <Button title="התחברות עם Google" icon="google" onPress={signIn} disabled={!canSignIn} />
-          {!canSignIn && <Muted style={{ fontSize: 12 }}>ההתחברות תופעל אחרי הגדרת Firebase (ראו README).</Muted>}
+          <Button title="התחברות עם Google" icon="google" onPress={signIn} />
         </Card>
       )}
 
