@@ -25,8 +25,8 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
     const fri = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
     const parsha = events.find((e) => e.getFlags() & flags.PARSHA_HASHAVUA) as (Event & { parsha?: string[] }) | undefined;
     const others = events.filter((e) => e !== parsha).map((e) => e.render('he-x-NoNikud'));
-    // Times for the main cities in Israel (the user's own city first, in the cards above).
-    const table = CITIES.filter((ct) => ct.il && ct.id !== city.id).map((ct) => ({ city: ct, ...shabbatTimes(hd, ct) }));
+    // Times for the main cities in Israel, Jerusalem first; the user's own city is highlighted.
+    const table = CITIES.filter((ct) => ct.il).map((ct) => ({ city: ct, ...shabbatTimes(hd, ct) }));
     return { hd, fri, times: shabbatTimes(hd, city), parsha, others, table };
   }, [date, events, city]);
 
@@ -83,8 +83,18 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
               <Text style={[styles.th, { color: c.textMuted }]}>יציאה</Text>
             </View>
             {info.table.map((t, i) => (
-              <View key={t.city.id} style={[styles.row, { borderBottomColor: c.line }, i === info.table.length - 1 && { borderBottomWidth: 0 }]}>
-                <Text style={[styles.td, { color: c.text, flex: 1.4, textAlign: 'right', fontFamily: fonts.uiBold }]}>{t.city.label}</Text>
+              <View
+                key={t.city.id}
+                style={[
+                  styles.row,
+                  { borderBottomColor: c.line },
+                  i === info.table.length - 1 && { borderBottomWidth: 0 },
+                  t.city.id === city.id && { backgroundColor: c.goldSoft, marginHorizontal: -14, paddingHorizontal: 14 },
+                ]}
+              >
+                <Text style={[styles.td, { color: t.city.id === 'Jerusalem' ? c.active : c.text, flex: 1.4, textAlign: 'right', fontFamily: fonts.uiBold }]}>
+                  {t.city.label}
+                </Text>
                 <Text style={[styles.td, { color: c.text }]}>{t.candles ?? '—'}</Text>
                 <Text style={[styles.td, { color: c.text }]}>{t.havdalah ?? '—'}</Text>
               </View>
