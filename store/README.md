@@ -30,7 +30,7 @@
 >
 > 🏙️ קונים רחובות בערים אמיתיות, בונים בתים ומלונות וגובים שכר דירה מהיריבים.
 > 🤝 עושים עסקאות והחלפות עם שחקנים אחרים.
-> 🃏 קלפי "תיבת המזל" ו"הפתעה" עם הפתעות מקוריות.
+> 🃏 קלפי "הפתעה" ו"מעטפה" עם הפתעות מקוריות.
 > 🤖 משחקים נגד בוטים חכמים, או עם חברים על אותו טלפון או אונליין.
 > 🌍 6 שפות, ולכל שפה לוח משלה: ישראל, ארה"ב, האמירויות, צרפת, רוסיה ויפן.
 > 🛍️ חנות מתחלפת כל 3 ימים עם דמויות, סקינים ולוחות חדשים.
@@ -46,7 +46,7 @@
 >
 > 🏙️ Buy streets in real cities, build houses and hotels, and collect rent from your rivals.
 > 🤝 Make deals and trades with other players.
-> 🃏 "Lucky Chest" and "Surprise" cards with original twists.
+> 🃏 "Surprise" and "Envelope" cards with original twists.
 > 🤖 Play smart bots, pass-and-play with friends, or play online.
 > 🌍 6 languages, each with its own board: Israel, USA, UAE, France, Russia and Japan.
 > 🛍️ A shop that rotates every 3 days with new characters, skins and boards.

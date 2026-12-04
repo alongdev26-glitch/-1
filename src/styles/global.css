@@ -11,7 +11,7 @@
   --red: #e3001b;
   --red-dark: #a50014;
   --red-light: #ff3b4e;
-  --board: #cfe3da;
+  --board: #fbeee2;
   --board-line: #1a1a1a;
   --board-border: #1f3f8f;
   --grass: #6dbe45;
@@ -101,14 +101,14 @@ button {
 }
 
 :root {
-  --g-brown: #8b3a2b;
-  --g-lightblue: #1e9bd7;
-  --g-pink: #e0218a;
-  --g-orange: #f28c1e;
-  --g-red: #e3001b;
-  --g-yellow: #f7d117;
-  --g-green: #1fa24a;
-  --g-darkblue: #1c4fa0;
+  --g-brown: #0f8f8a;
+  --g-lightblue: #5f9a1c;
+  --g-pink: #7b3fc4;
+  --g-orange: #ef5b4c;
+  --g-red: #d48a00;
+  --g-yellow: #2f7fd8;
+  --g-green: #c2306f;
+  --g-darkblue: #26323f;
 }
 .link {
   background: none;

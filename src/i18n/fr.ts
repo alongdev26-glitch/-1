@@ -42,7 +42,7 @@ export const fr: Dict = {
   credits: "Crédits",
   helpSupport: "Aide et assistance",
   terms: "Conditions d’utilisation",
-  rulesText: "Lancez les dés et avancez sur le plateau.\nAprès être passé par Départ, vous pouvez acheter rues, gares et compagnies.\nSi vous tombez chez un autre joueur, vous lui payez un loyer.\nPossédez toutes les rues d’une couleur pour bâtir maisons et hôtel.\nLes cartes Surprise et Coffre chance apportent bonne ou mauvaise fortune.\nTombez sur « Allez en prison » et vous y allez. On en sort en payant, avec un double ou une carte.\nLe dernier joueur non ruiné gagne !",
+  rulesText: "Lancez les dés et avancez sur le plateau.\nAprès être passé par Départ, vous pouvez acheter rues, gares et compagnies.\nSi vous tombez chez un autre joueur, vous lui payez un loyer.\nPossédez toutes les rues d’une couleur pour bâtir maisons et hôtel.\nLes cartes Surprise et Enveloppe apportent bonne ou mauvaise fortune.\nTombez sur « Allez en prison » et vous y allez. On en sort en payant, avec un double ou une carte.\nLe dernier joueur non ruiné gagne !",
   creditsText: "Deal City\nUn jeu original de alongdev26-glitch.\nPolices : Rubik et Frank Ruhl Libre (licence OFL).\nConçu avec React et PeerJS (licence MIT).\nMerci de jouer ! 🎲",
   edition_he: 'Plateau Israël · ₪',
   edition_en: 'Plateau USA · $',

@@ -10,7 +10,7 @@ libraries listed in `LICENSE`.
 | Share image | `public/og-image-v3.jpg` | `store/brand-src/og.html`, rendered with `store/brand-src/og.mjs` |
 | Store feature graphic | `store/feature-graphic-1024x500.png` | Rendered from the same brand sources |
 | Store and manifest screenshots | `store/screenshots/`, `public/screenshots/` | Screenshots of this game |
-| Board art (train, police officer, car, chest, dice) | `src/ui/*.tsx`, `src/ui/*.css` | Hand-written SVG and CSS in this repo |
+| Board art (train, police light, lotto balls, envelope, dice) | `src/ui/*.tsx`, `src/ui/*.css` | Hand-written SVG and CSS in this repo |
 | Characters and decorations | `src/data/tokens.ts`, shop items | Emoji, drawn by the player's device font (not bundled) |
 | Game sounds | `src/ui/sound.ts` | Synthesized in code with Web Audio; no recordings |
 | Promo videos and music | `store/promo/` | Scenes in `store/promo/src/promo.html`; music synthesized by `store/promo/src/audio.py` |

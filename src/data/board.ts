@@ -38,20 +38,18 @@ export interface Space {
   houseCost?: number;
   /** Tax amount. */
   amount?: number;
-  icon?: 'train' | 'bulb' | 'tap' | 'ring' | 'chest';
-  /** Question-mark color on "הפתעה" spaces. */
-  qColor?: string;
+  icon?: 'train' | 'bulb' | 'tap' | 'bill' | 'envelope';
 }
 
 export const GROUP_COLORS: Record<Group, string> = {
-  brown: '#8b3a2b',
-  lightblue: '#1e9bd7',
-  pink: '#e0218a',
-  orange: '#f28c1e',
-  red: '#e3001b',
-  yellow: '#f7d117',
-  green: '#1fa24a',
-  darkblue: '#1c4fa0',
+  brown: '#0f8f8a',
+  lightblue: '#5f9a1c',
+  pink: '#7b3fc4',
+  orange: '#ef5b4c',
+  red: '#d48a00',
+  yellow: '#2f7fd8',
+  green: '#c2306f',
+  darkblue: '#26323f',
 };
 
 const prop = (
@@ -83,28 +81,28 @@ export const BOARD: Space[] = [
   { id: 0, kind: 'go', name: 'התחלה' },
   // Left column, bottom → top
   prop(1, 'brown', 'אילת', "שד' התמרים", 50, rents(50), 40),
-  { id: 2, kind: 'chance', name: 'הפתעה', qColor: '#e0218a' },
+  { id: 2, kind: 'chance', name: 'הפתעה' },
   prop(3, 'brown', 'אילת', 'דרך הערבה', 70, rents(70), 40),
   prop(4, 'lightblue', 'טבריה', "רח' הגליל", 90, rents(90), 40),
   rail(5, 'רכבת דרום'),
   prop(6, 'lightblue', 'טבריה', "רח' הירדן", 90, rents(90), 40),
-  { id: 7, kind: 'chest', name: 'תיבת המזל', icon: 'chest' },
+  { id: 7, kind: 'chest', name: 'מעטפה', icon: 'envelope' },
   prop(8, 'lightblue', 'טבריה', "רח' הבנים", 110, rents(110), 40),
   { id: 9, kind: 'tax', name: 'מס הכנסה', amount: 180 },
   { id: 10, kind: 'jail', name: 'בכלא' },
   // Top row, left → right
   prop(11, 'pink', 'באר-שבע', "שד' שזר", 130, rents(130), 90),
   prop(12, 'pink', 'באר-שבע', 'רח\' קק"ל', 130, rents(130), 90),
-  { id: 13, kind: 'chance', name: 'הפתעה', qColor: '#1c4fa0' },
+  { id: 13, kind: 'chance', name: 'הפתעה' },
   prop(14, 'pink', 'באר-שבע', "שד' רגר", 150, rents(150), 90),
   rail(15, 'רכבת מרכז'),
   prop(16, 'orange', 'נתניה', "שד' בנימין", 170, rents(170), 90),
   { id: 17, kind: 'utility', name: 'חברת החשמל', price: 140, icon: 'bulb' },
   prop(18, 'orange', 'נתניה', "רח' הרצל", 170, rents(170), 90),
   prop(19, 'orange', 'נתניה', 'כיכר העצמאות', 190, rents(190), 90),
-  { id: 20, kind: 'parking', name: 'חניה חינם' },
+  { id: 20, kind: 'parking', name: 'קופת הלוטו' },
   // Right column, top → bottom
-  { id: 21, kind: 'chest', name: 'תיבת המזל', icon: 'chest' },
+  { id: 21, kind: 'chest', name: 'מעטפה', icon: 'envelope' },
   prop(22, 'red', 'רמת-גן', 'דרך אבא הלל', 210, rents(210), 140),
   prop(23, 'red', 'רמת-גן', "רח' ז'בוטינסקי", 210, rents(210), 140),
   prop(24, 'red', 'רמת-גן', "רח' ביאליק", 230, rents(230), 140),
@@ -116,14 +114,14 @@ export const BOARD: Space[] = [
   { id: 30, kind: 'gotojail', name: 'מעצר' },
   // Bottom row, right → left
   prop(31, 'green', 'ירושלים', "רח' יפו", 290, rents(290), 190),
-  { id: 32, kind: 'chance', name: 'הפתעה', qColor: '#e3001b' },
+  { id: 32, kind: 'chance', name: 'הפתעה' },
   prop(33, 'green', 'ירושלים', "רח' בן יהודה", 290, rents(290), 190),
   prop(34, 'green', 'ירושלים', "רח' המלך ג'ורג'", 310, rents(310), 190),
   rail(35, 'רכבת צפון'),
   prop(36, 'darkblue', 'תל-אביב', "רח' אלנבי", 340, rents(340), 190),
-  { id: 37, kind: 'chest', name: 'תיבת המזל', icon: 'chest' },
+  { id: 37, kind: 'chest', name: 'מעטפה', icon: 'envelope' },
   prop(38, 'darkblue', 'תל-אביב', "רח' דיזנגוף", 380, rents(380), 190),
-  { id: 39, kind: 'tax', name: 'מס מותרות', amount: 90, icon: 'ring' },
+  { id: 39, kind: 'tax', name: 'ארנונה', amount: 90, icon: 'bill' },
 ];
 
 export const JAIL = 10;

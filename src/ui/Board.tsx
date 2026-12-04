@@ -1,4 +1,4 @@
-import { PoliceIcon } from './PoliceIcon';
+import { SirenIcon } from './SirenIcon';
 import { House, Hotel } from './Building';
 import { useRef, type ReactNode } from 'react';
 import { BOARD, GROUP_COLORS, gridPos, sideOf, type Space } from '../data/board';
@@ -14,58 +14,43 @@ const ICONS: Record<NonNullable<Space['icon']>, string> = {
   train: '🚂',
   bulb: '💡',
   tap: '🚰',
-  ring: '💍',
-  chest: '🧰',
+  bill: '🧾',
+  envelope: '✉️',
 };
 
-/** A small wooden treasure chest with gold bands, for the "תיבת המזל" squares. */
-function ChestIcon() {
+/** A sealed letter with a gold wax seal, for the "מעטפה" squares. */
+function EnvelopeIcon() {
   return (
-    <svg viewBox="0 0 32 26" aria-hidden="true">
-      <path d="M3 11 C3 4 9 2 16 2 C23 2 29 4 29 11 Z" fill="#b5652f" stroke="#3f1d05" strokeWidth="1.2" />
-      <rect x="3" y="11" width="26" height="13" rx="1.5" fill="#8b4513" stroke="#3f1d05" strokeWidth="1.2" />
-      <rect x="3" y="10" width="26" height="2.6" fill="#e0a526" stroke="#7a4a00" strokeWidth="0.6" />
-      <rect x="6.5" y="2.6" width="3" height="21.4" fill="#e0a526" stroke="#7a4a00" strokeWidth="0.6" />
-      <rect x="22.5" y="2.6" width="3" height="21.4" fill="#e0a526" stroke="#7a4a00" strokeWidth="0.6" />
-      <rect x="13.5" y="9" width="5" height="6" rx="1" fill="#ffd23f" stroke="#7a4a00" strokeWidth="0.7" />
-      <rect x="15.4" y="11.2" width="1.2" height="2.2" rx="0.5" fill="#5c3500" />
+    <svg viewBox="0 0 32 24" aria-hidden="true">
+      <rect x="1.5" y="2" width="29" height="20" rx="2" fill="#fffaf0" stroke="#5a4630" strokeWidth="1.2" />
+      <path d="M2 21.4l10.6-8.6M30 21.4l-10.6-8.6" stroke="#5a4630" strokeWidth="1" fill="none" />
+      <path d="M2 2.6L16 14 30 2.6" fill="#f3e3c4" stroke="#5a4630" strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="16" cy="13.4" r="3.6" fill="#d48a00" stroke="#7a4a00" strokeWidth="0.8" />
+      <path d="M14.4 13.4h3.2M16 11.8v3.2" stroke="#fff3c4" strokeWidth="0.9" strokeLinecap="round" />
     </svg>
   );
 }
 
-/** The red car of the free-parking corner, drawn in the game's cartoon style. */
-function ParkingCar() {
+/** Three numbered lotto balls, for the lotto-pot corner. */
+function LottoBalls() {
+  const balls = [
+    { x: 28, y: 42, c: '#2f7fd8', n: '7' },
+    { x: 60, y: 30, c: '#d48a00', n: '21' },
+    { x: 92, y: 42, c: '#c2306f', n: '3' },
+  ];
   return (
     <svg viewBox="0 0 120 70" aria-hidden="true">
-      {/* motion lines */}
-      <path d="M104 30h12M106 37h10" stroke="#e3001b" strokeWidth="3" strokeLinecap="round" />
-      {/* body */}
-      <path
-        d="M10 44c0-8 4-12 12-13l14-2 12-14c2-2 4-3 7-3h24c3 0 5 1 7 3l11 14 8 1c6 1 9 5 9 11v6c0 2-2 4-4 4H14c-2 0-4-2-4-4z"
-        fill="#e3001b"
-        stroke="#3a0008"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-      {/* roof shine and windows */}
-      <path d="M52 17h12v13H41z" fill="#bfe8ff" stroke="#3a0008" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M69 17h10c2 0 3 1 4 2l9 11H69z" fill="#bfe8ff" stroke="#3a0008" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M47 27l6-8M73 27l4-8" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
-      {/* door line, handle, lights */}
-      <path d="M66 31v18" stroke="#3a0008" strokeWidth="2" />
-      <rect x="55" y="35" width="7" height="2.5" rx="1.2" fill="#3a0008" />
-      <rect x="10" y="37" width="7" height="7" rx="3" fill="#ffd23f" stroke="#3a0008" strokeWidth="2" />
-      <rect x="105" y="41" width="5" height="6" rx="1.5" fill="#fff" stroke="#3a0008" strokeWidth="2" />
-      {/* wheels */}
-      {[33, 89].map((x) => (
-        <g key={x}>
-          <circle cx={x} cy="52" r="10" fill="#1b1b1b" />
-          <circle cx={x} cy="52" r="6" fill="#fff" />
-          <circle cx={x} cy="52" r="2.6" fill="#e3001b" />
+      {balls.map((b) => (
+        <g key={b.n}>
+          <circle cx={b.x} cy={b.y} r="20" fill={b.c} stroke="#2a1d0a" strokeWidth="2.5" />
+          <circle cx={b.x} cy={b.y} r="10.5" fill="#fff" />
+          <text x={b.x} y={b.y + 4.6} textAnchor="middle" fontSize="13" fontWeight="900" fill="#2a1d0a" fontFamily="Rubik, Arial, sans-serif">
+            {b.n}
+          </text>
+          <path d={`M${b.x - 12} ${b.y - 9}a14 14 0 0 1 9-6`} stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.6" />
         </g>
       ))}
-      {/* the road */}
-      <path d="M4 66h112" stroke="#1b1b1b" strokeWidth="3" strokeLinecap="round" />
+      <path d="M8 66h104" stroke="#2a1d0a" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
@@ -86,18 +71,16 @@ function SpaceFace({ sp }: { sp: Space }) {
     return (
       <>
         <div className="sp-name">{sp.name}</div>
-        <div className="sp-q" style={{ color: sp.qColor }}>
-          ?
-        </div>
+        <div className="sp-q">🎁</div>
       </>
     );
   }
   return (
     <>
       <div className="sp-name">{sp.name}</div>
-      {sp.icon === 'chest' ? (
+      {sp.icon === 'envelope' ? (
         <div className="sp-icon sp-chest">
-          <ChestIcon />
+          <EnvelopeIcon />
         </div>
       ) : sp.icon === 'train' ? (
         <div className="sp-icon sp-chest sp-train">
@@ -136,8 +119,8 @@ function Corner({ sp }: { sp: Space }) {
         <div className="corner-inner parking">
           <b>{edition().corners.parking1}</b>
           <b>{edition().corners.parking2}</b>
-          <span className="parking-car">
-            <ParkingCar />
+          <span className="parking-balls">
+            <LottoBalls />
           </span>
         </div>
       );
@@ -145,8 +128,8 @@ function Corner({ sp }: { sp: Space }) {
       return (
         <div className="corner-inner">
           <b>{edition().corners.toJail1}</b>
-          <span className="corner-icon corner-cop">
-            <PoliceIcon />
+          <span className="corner-icon corner-siren">
+            <SirenIcon />
           </span>
           {edition().corners.toJail2 && <b>{edition().corners.toJail2}</b>}
         </div>

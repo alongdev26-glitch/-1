@@ -127,7 +127,7 @@
   line-height: 1;
 }
 .sp-q {
-  font-size: 80cqi;
+  font-size: 46cqi;
   font-weight: 900;
   line-height: 1;
   padding-bottom: 6cqi;
@@ -205,11 +205,11 @@
 .corner-icon {
   font-size: 34cqi;
 }
-.corner-cop {
+.corner-siren {
   width: 62cqi;
   line-height: 0;
 }
-.corner-cop svg {
+.corner-siren svg {
   width: 100%;
   height: auto;
 }
@@ -243,14 +243,14 @@
 .jail-cell {
   width: 62cqi;
   height: 52cqi;
-  background: repeating-linear-gradient(90deg, #f28c1e 0 14%, #2b1a0a 14% 19%);
+  background: repeating-linear-gradient(90deg, #5b6b7d 0 14%, #1d2530 14% 19%);
   border: 0.5px solid var(--board-line);
   display: grid;
   place-items: center;
   margin-bottom: 3cqi;
 }
 .jail-cell b {
-  background: #f28c1e;
+  background: #5b6b7d;
   color: #fff;
   padding: 0 3cqi;
   font-size: 14cqi;
@@ -319,10 +319,11 @@
   left: 50%;
   width: 66%;
   height: 16%;
-  transform: translate(-50%, -50%) rotate(45deg);
-  background: linear-gradient(180deg, #ff2a3d 0%, var(--red) 55%, var(--red-dark) 100%);
-  border-radius: 3cqw;
-  box-shadow: inset 0 0 0 0.6cqw #fff, inset 0 0 0 1cqw var(--red), 0 1.2cqw 2.5cqw rgba(0, 0, 0, 0.4);
+  /* a level navy sign with a gold frame */
+  transform: translate(-50%, -62%);
+  background: linear-gradient(180deg, #34475c 0%, #26323f 55%, #172029 100%);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 0.6cqw #ffd23f, inset 0 0 0 1cqw #26323f, 0 1.2cqw 2.5cqw rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -368,33 +369,32 @@
 }
 .plaque span {
   font-weight: 900;
-  font-style: italic;
   font-size: 7.4cqw;
   line-height: 1;
-  color: #fff;
+  color: #ffd23f;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  text-shadow: 0 0.4cqw 0 #c7c7c7, 0 0.8cqw 0 #8e8e8e, 0 1.2cqw 1.5cqw rgba(0, 0, 0, 0.5);
+  text-shadow: 0 0.4cqw 0 #9a5f00, 0 1cqw 1.5cqw rgba(0, 0, 0, 0.5);
 }
 /* the wide Japanese name (ディールシティ) still fits the sign */
 .plaque span.long {
   font-size: 4.3cqw;
 }
-/* ---------- the free-parking corner: a red car ---------- */
+/* ---------- the lotto-pot corner: lotto balls ---------- */
 .corner-inner.parking {
   gap: 0.5cqi;
 }
 .corner-inner.parking b {
-  color: #c4001a;
+  color: #9a5f00;
   font-size: 15cqi;
   line-height: 1;
 }
-.parking-car {
+.parking-balls {
   width: 82cqi;
   line-height: 0;
   margin: 2cqi 0 1cqi;
 }
-.parking-car svg {
+.parking-balls svg {
   width: 100%;
   height: auto;
 }
@@ -475,10 +475,6 @@
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 0 2px rgba(0, 0, 0, 0.35);
   letter-spacing: 0.01em;
 }
-.strip.g-pink {
-  color: #3a2a00;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
-}
 .sp-name {
   font-weight: 900;
   font-size: 16.5cqi;
@@ -498,7 +494,7 @@
 .corner-inner b {
   font-weight: 900;
 }
-/* the chest is drawn, not an emoji: keep its own colors */
+/* the envelope and the train are drawn, not emoji: keep their own colors */
 .sp-icon.sp-chest {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
   opacity: 1;

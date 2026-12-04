@@ -119,7 +119,7 @@ describe('languages', () => {
   });
 
   it('none of the classic board-game phrases are left', () => {
-    const CLASSIC = /bank error|beauty contest|advance to go|free parking|just visiting|community chest|elected chairman/i;
+    const CLASSIC = /bank error|beauty contest|advance to go|free parking|just visiting|community chest|elected chairman|luxury tax|get out of jail free|do not pass|without passing|birthday|חניה חינם|רק מבקר|מס מותרות|יום הולדת|בלי לעבור/i;
     for (const lang of Object.keys(EDITIONS) as Lang[]) {
       applyEdition(lang);
       for (const text of [...CHANCE.map((c) => c.text), ...CHEST.map((c) => c.text), ...EDITIONS[lang].names])

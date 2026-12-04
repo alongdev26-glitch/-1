@@ -42,7 +42,7 @@ export const en: Dict = {
   credits: "Credits",
   helpSupport: "Help & support",
   terms: "Terms of service",
-  rulesText: "Roll the dice and move around the board.\nAfter you pass START you can buy streets, stations and companies.\nLand on another player's property and you pay them rent.\nOwn every street of a color to build houses and a hotel.\nSurprise and Lucky Chest cards bring good luck, and sometimes bad.\nLand on \"Off to Jail\" and you go to jail. Get out by paying, rolling a double or with a card.\nThe last player who isn't bankrupt wins!",
+  rulesText: "Roll the dice and move around the board.\nAfter you pass START you can buy streets, stations and companies.\nLand on another player's property and you pay them rent.\nOwn every street of a color to build houses and a hotel.\nSurprise and Envelope cards bring good luck, and sometimes bad.\nLand on \"Off to Jail\" and you go to jail. Get out by paying, rolling a double or with a card.\nThe last player who isn't bankrupt wins!",
   creditsText: "Deal City\nAn original game by alongdev26-glitch.\nFonts: Rubik and Frank Ruhl Libre (OFL license).\nBuilt with React and PeerJS (MIT license).\nThanks for playing! 🎲",
   edition_he: 'Israel board · ₪',
   edition_en: 'USA board · $',

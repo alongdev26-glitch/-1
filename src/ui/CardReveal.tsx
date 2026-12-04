@@ -7,7 +7,7 @@ import { edition } from '../data/editions';
 export function CardReveal({ deck, who, text }: { deck: Deck; who: string; text: string }) {
   return (
     <div className={`cr cr-${deck}`}>
-      <div className="card-deck">{deck === 'chance' ? `? ${edition().chanceName}` : `🧰 ${edition().chestName}`}</div>
+      <div className="card-deck">{deck === 'chance' ? `🎁 ${edition().chanceName}` : `✉️ ${edition().chestName}`}</div>
       <div className="card-who">{t('drewCard', { name: who })}</div>
       <div className="card-text">{text}</div>
     </div>
