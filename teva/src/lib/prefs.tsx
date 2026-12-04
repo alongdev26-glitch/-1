@@ -21,6 +21,14 @@ export const NUSACHOT: { id: Tradition; label: string; hint: string }[] = [
   { id: 'teiman', label: 'בלדי', hint: 'נוסח תימני' },
 ];
 
+export const TRIBES = [
+  { id: 'kohen', label: 'כהן' },
+  { id: 'levi', label: 'לוי' },
+  { id: 'israel', label: 'ישראל' },
+] as const;
+
+export const ROLES = ['בעל קורא', 'גבאי', 'חזן', 'רב', 'מתפלל', 'לומד', 'בר מצווה'];
+
 export type Prefs = {
   fontSize: number;
   nikud: boolean;
@@ -34,6 +42,16 @@ export type Prefs = {
   nusach: Tradition;
   name: string;
   gender: 'm' | 'f' | null;
+  /** Kohen, Levi or Yisrael (matters for aliyot). */
+  tribe: 'kohen' | 'levi' | 'israel' | null;
+  /** What the user does in shul (בעל קורא, גבאי, חזן…). */
+  role: string | null;
+  /** The user's synagogue. */
+  shul: string;
+  /** Bar mitzvah parasha (a Hebcal parasha name). */
+  barMitzvah: string | null;
+  /** When the app was first opened (ms). */
+  joinedAt: number | null;
   /** The opening questionnaire was completed. */
   onboarded: boolean;
 };
@@ -49,6 +67,11 @@ const DEFAULTS: Prefs = {
   nusach: 'ashkenaz',
   name: '',
   gender: null,
+  tribe: null,
+  role: null,
+  shul: '',
+  barMitzvah: null,
+  joinedAt: null,
   onboarded: false,
 };
 
@@ -73,7 +96,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (raw) setPrefs({ ...DEFAULTS, ...JSON.parse(raw), nikud: true }); // nikud is always shown
+        const saved = raw ? JSON.parse(raw) : {};
+        const next = { ...DEFAULTS, ...saved, nikud: true }; // nikud is always shown
+        if (!next.joinedAt) {
+          next.joinedAt = Date.now();
+          AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+        }
+        setPrefs(next);
       })
       .catch(() => {})
       .finally(() => setReady(true));

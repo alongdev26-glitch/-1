@@ -115,3 +115,8 @@ export async function removeRecording(ref: string) {
   await saveAll(all);
   await dropFile(rec);
 }
+
+/** How many readings have a recording on this device. */
+export async function countRecordings(): Promise<number> {
+  return Object.keys(await loadAll()).length;
+}

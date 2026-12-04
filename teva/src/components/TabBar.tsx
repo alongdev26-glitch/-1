@@ -1,18 +1,18 @@
-import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "../lib/prefs";
-import { fonts } from "../lib/theme";
-import { Icon, type IconName } from "./ui";
-import { MiniPlayer } from "./RecordingSheet";
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useColors } from '../lib/prefs';
+import { fonts } from '../lib/theme';
+import { Icon, type IconName } from './ui';
+import { MiniPlayer } from './RecordingSheet';
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
-  index: { label: "קריאה", icon: "book-open-page-variant" },
-  siddur: { label: "תפילון", icon: "book-open-variant" },
-  compass: { label: "מצפן", icon: "compass-outline" },
-  route: { label: "לכותל", icon: "map-marker-path" },
-  calendar: { label: "לוח", icon: "calendar-month" },
-  profile: { label: "פרופיל", icon: "account" },
+  index: { label: 'קריאה', icon: 'book-open-page-variant' },
+  siddur: { label: 'תפילון', icon: 'book-open-variant' },
+  compass: { label: 'מצפן', icon: 'compass-outline' },
+  route: { label: 'לכותל', icon: 'map-marker-path' },
+  calendar: { label: 'לוח', icon: 'calendar-month' },
+  profile: { label: 'פרופיל', icon: 'account' },
 };
 
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
@@ -48,12 +48,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               }}
               style={styles.tab}
             >
-              <View
-                style={[
-                  styles.pill,
-                  focused && { backgroundColor: c.goldSoft },
-                ]}
-              >
+              <View style={[styles.pill, focused && { backgroundColor: c.goldSoft }]}>
                 <Icon name={tab.icon} size={24} color={color} />
               </View>
               <Text
@@ -75,14 +70,14 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: "row",
+    flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 6,
   },
   tab: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     minHeight: 54,
     gap: 2,
   },

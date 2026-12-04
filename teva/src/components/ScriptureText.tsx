@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactElement } from 'react';
 import { Text } from 'react-native';
 import { displayText, hebrewNumeralLetters } from '../lib/hebrew';
 import { usePrefs } from '../lib/prefs';
@@ -15,9 +15,11 @@ type WordProps = {
   color: string;
   activeBg: string;
   activeColor: string;
+  /** Colour for the tevir mark, which otherwise looks like the hiriq dot. */
+  emphasize?: string;
 };
 
-const Word = memo(function Word({ text, index, active, onPress, onLongPress, vi, color, activeBg, activeColor }: WordProps) {
+const Word = memo(function Word({ text, index, active, onPress, onLongPress, vi, color, activeBg, activeColor, emphasize }: WordProps) {
   return (
     <Text
       onPress={
@@ -35,10 +37,33 @@ const Word = memo(function Word({ text, index, active, onPress, onLongPress, vi,
       suppressHighlighting
       style={active ? { backgroundColor: activeBg, color: activeColor, borderRadius: 8 } : { color }}
     >
-      {text}
+      {emphasize ? withTevir(text, emphasize) : text}
     </Text>
   );
 });
+
+const TEVIR = '\u059B';
+// A letter with all the vowel and cantillation marks that sit on it.
+const CLUSTER = /[^\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7][\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]*/g;
+
+/**
+ * The tevir mark looks almost like the hiriq dot, so the letter carrying it is drawn in colour.
+ * (Browsers ignore a colour set on a lone combining mark, so the whole letter-with-marks is coloured.)
+ */
+function withTevir(text: string, color: string) {
+  if (!text.includes(TEVIR)) return text;
+  const out: (string | ReactElement)[] = [];
+  let plain = '';
+  for (const m of text.match(CLUSTER) ?? [text]) {
+    if (m.includes(TEVIR)) {
+      if (plain) out.push(plain);
+      plain = '';
+      out.push(<Text key={out.length} style={{ color }}>{m}</Text>);
+    } else plain += m;
+  }
+  if (plain) out.push(plain);
+  return out;
+}
 
 /** On web, which verse a long press landed on (from the word's data-vi attribute). */
 export function verseAtEvent(e: { nativeEvent?: unknown }): number | null {
@@ -95,6 +120,7 @@ export function ScriptureText({
             color={c.text}
             activeBg={c.goldSoft}
             activeColor={c.active}
+            emphasize={prefs.taamim ? c.danger : undefined}
           />
           {t.joined ? '' : ' '}
         </Text>
