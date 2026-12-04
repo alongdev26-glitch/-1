@@ -1,5 +1,8 @@
 import * as Location from 'expo-location';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { gpsLabel, inIsrael } from './cities';
+import { usePrefs } from './prefs';
 
 export type LocationState =
   | { kind: 'loading' }
@@ -64,6 +67,29 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     setLocation({ kind: 'loading' });
     setAttempt((a) => a + 1);
   }, []);
+
+  // Take a fresh fix whenever the app comes back to the foreground (at most every 5 minutes),
+  // so a user who travelled isn't left on yesterday's place.
+  const lastStart = useRef(0);
+  useEffect(() => {
+    lastStart.current = Date.now();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' || Date.now() - lastStart.current < 5 * 60_000) return;
+      lastStart.current = Date.now();
+      setAttempt((a) => a + 1);
+    });
+    return () => sub.remove();
+  }, []);
+
+  // When the app runs on "my location", keep the saved place (zmanim, calendar, Shabbat times) in
+  // step with the live GPS fix: update it once the user has moved more than about a kilometre.
+  const { prefs, setPref } = usePrefs();
+  useEffect(() => {
+    if (location.kind !== 'ready' || prefs.city !== 'gps') return;
+    const g = prefs.gps;
+    const moved = !g || Math.hypot((location.lat - g.lat) * 111, (location.lon - g.lon) * 111 * Math.cos((g.lat * Math.PI) / 180)) > 1;
+    if (moved) setPref('gps', { lat: location.lat, lon: location.lon, il: inIsrael(location.lat, location.lon), label: gpsLabel(location.lat, location.lon) });
+  }, [location, prefs.city, prefs.gps, setPref]);
 
   const value = useMemo(() => ({ location, granted, retry }), [location, granted, retry]);
   return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
