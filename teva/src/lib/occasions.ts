@@ -4,7 +4,10 @@ import { HDate, HebrewCalendar, flags, months } from '@hebcal/core';
 
 export type Occasion =
   | 'aseret' | 'miracles' | 'chanukah' | 'purim' | 'fast' | 'rc' | 'shabbat'
-  | 'summer' | 'winter' | 'rain' | 'dew' | 'law';
+  | 'summer' | 'winter' | 'rain' | 'dew' | 'law'
+  | 'weekday' | 'yomtov' | 'rh' | 'sukkot'
+  /** Said only sometimes by choice (zimun): always starts folded. */
+  | 'zimun';
 
 export const OCCASION_LABEL: Record<Occasion, string> = {
   aseret: 'בעשרת ימי תשובה',
@@ -19,6 +22,11 @@ export const OCCASION_LABEL: Record<Occasion, string> = {
   rain: 'בחורף (טל ומטר)',
   dew: 'בקיץ (ברכה)',
   law: 'הלכה: מי ששכח או טעה',
+  weekday: 'בימי חול',
+  yomtov: 'ביום טוב',
+  rh: 'בראש השנה',
+  sukkot: 'בסוכות',
+  zimun: 'זימון · כשאכלו שלושה או יותר',
 };
 
 /** Days since the given Hebrew date of this year (negative before it). */
@@ -43,6 +51,10 @@ export function activeOccasions(date: Date = new Date(), il = true): Set<Occasio
   if (evFlags & (flags.MINOR_FAST | flags.MAJOR_FAST)) on.add('fast');
   if (evFlags & (flags.ROSH_CHODESH | flags.CHOL_HAMOED)) on.add('rc');
   if (hd.getDay() === 6) on.add('shabbat');
+  if (evFlags & flags.CHAG) on.add('yomtov');
+  if (m === months.TISHREI && d <= 2) on.add('rh');
+  if (m === months.TISHREI && d >= 15 && d <= 21) on.add('sukkot');
+  if (!on.has('shabbat') && !on.has('yomtov')) on.add('weekday');
 
   // משיב הרוח from Shemini Atzeret (22 Tishrei) until the first day of Pesach; ותן טל ומטר from 7 Cheshvan.
   const afterPesach = m >= months.NISAN && m < months.TISHREI && !(m === months.NISAN && d < 15);

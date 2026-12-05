@@ -278,7 +278,7 @@ function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
                         <Icon name={isOpen ? 'chevron-up' : 'plus'} size={16} color={c.textMuted} />
                         <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 13 }}>
                           {OCCASION_LABEL[item.fold]}
-                          {' · לא היום'}
+                          {item.fold === 'zimun' ? ' · לפתיחה' : ' · לא היום'}
                         </Text>
                       </Pressable>
                       {isOpen && item.paras.map((p, j) => para(p, j))}

@@ -134,6 +134,11 @@ const LABELS = [
   [/^בתענית|^בצום/, 'fast'],
   [/^בליל ראש חודש|^בראש חודש|^ביום טוב|^בחול המועד|^לראש חודש/, 'rc'],
   [/^בשבת/, 'shabbat'],
+  [/^בחול/, 'weekday'],
+  [/^בר''ח|^בר"ח/, 'rc'],
+  [/^ביו"ט|^ביו''ט|^ביום טוב שחל|^ביו״ט|^במועדים/, 'yomtov'],
+  [/^בראש השנה|^בר"ה|^ברה''ש|^ברה"ש/, 'rh'],
+  [/^בסוכות/, 'sukkot'],
   [/^בימות החמה/, 'dew'],
   [/^בימות הגשמים/, 'rain'],
   [/^בקיץ/, 'summer'],
@@ -153,25 +158,49 @@ function refine(code, text) {
   return code;
 }
 function tag(paras) {
+  // Zimun (said when three ate together) runs from its cue to the first blessing (הזן); it folds away.
+  let zimun = false;
+  // Birkat HaMazon ends with "דיני שכחה" (what to say if you forgot): rulings, left out of the view.
+  let rulings = false;
   for (let i = 0; i < paras.length; i++) {
     const p = paras[i];
     const t = raw(p.t);
+    if (/^דיני שכחה/.test(t)) rulings = true;
+    if (rulings) {
+      p.o = 'law';
+      continue;
+    }
+    if (p.n && /בזימון|מזמנין|לזימון|שלושה או יותר/.test(t)) zimun = true;
+    if (zimun && ((/^ברוך אתה/.test(t) && /הזן/.test(t)) || (p.n && /ברכה זו משה|ברכת הזן/.test(t)))) zimun = false;
+    if (zimun) {
+      p.o = 'zimun';
+      continue;
+    }
     // Two different cues in one line ("בקיץ: … בחורף: …") stay as they are.
     if (/(בקיץ|בימות החמה)[\s\S]*(בחורף|בימות הגשמים)|(בחורף|בימות הגשמים)[\s\S]*(בקיץ|בימות החמה)/.test(t)) continue;
     if (p.n && LAW.test(t)) {
       p.o = 'law';
+      // The make-up blessing it gives ("ברוך… אשר נתן", "לשבת…", "לראש חודש…") goes with it.
+      while (paras[i + 1] && (paras[i + 1].n || /^ל(שבת|ראש|שלש)/.test(raw(paras[i + 1].t)))) paras[++i].o = 'law';
       continue;
     }
     const code = labelOf(t);
     // A bare cue ("בחורף:", "בתענית ציבור אומרים") labels the paragraph after it.
-    const bare = code && t.split(/\s+/).length <= 6 && /^[^:]*(:|אומרים|אומר|מוסיפים|מסיים|יסיים)$/.test(t.replace(/\s+$/, ''));
+    const bare =
+      code &&
+      t.split(/\s+/).length <= 6 &&
+      (/^[^:]*(:|אומרים|אומר|מוסיפים|מסיים|יסיים)$/.test(t.replace(/\s+$/, '')) || (p.n && t.split(/\s+/).length <= 2));
     if (code && bare && paras[i + 1] && !labelOf(paras[i + 1].t)) {
       const c = refine(code, paras[i + 1].t);
       p.o = c;
       paras[i + 1].o = c;
       i++;
     } else if (code) p.o = refine(code, t);
-    else if (/יעלה ויבוא|יעלה ויבא/.test(t.slice(0, 40))) p.o = 'rc';
+    else if (/יעלה ויבוא|יעלה ויבא/.test(t.slice(0, 40))) {
+      p.o = 'rc';
+      // The festival names inside it ("לפסח: …", "בסוכות: …") and its ending (זכרנו…) belong to it too.
+      while (paras[i + 1] && /^(\S+( \S+)?:|\S+ \S+ \S+:|לרחם בו|זכרנו)/.test(raw(paras[i + 1].t))) paras[++i].o = 'rc';
+    }
     else if (/^ו?על הנסים/.test(t)) p.o = 'miracles';
     else if (/^עננו /.test(t)) p.o = 'fast';
   }
