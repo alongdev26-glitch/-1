@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>שריון אטלס</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sleek tech-hangar, cinematic, confident
+   IDEA: a suit hangar with a holo spec card, and a night harbour city to fly over
+   PICTURE: the live 3D character on a lit platform / the live city, full screen
+   COLOUR and TYPE: deep navy night, cyan glow accent, warm amber for enemies; Heebo
+   LAYOUT: tabs on top, spec card at the side (bottom on phones), arrows to page through */
+:root{color-scheme:dark;--ink:#eef6ff;--dim:#9fb3cc;--acc:#38e1ff;--warm:#ffa03a;--panel:#07111fcc}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#050b16;color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;top:0;inset-inline:0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px max(16px,env(safe-area-inset-right));z-index:2;pointer-events:none}
+.brand{font-weight:900;font-size:22px;letter-spacing:.02em;text-shadow:0 0 18px #38e1ff88}
+.brand span{color:var(--acc)}
+.tabs{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:14px;pointer-events:auto;backdrop-filter:blur(8px)}
+button{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:0;border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc)}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#04121d}
+.card{position:fixed;inset-inline-start:max(16px,env(safe-area-inset-right));top:84px;width:340px;background:var(--panel);border:1px solid #38e1ff33;border-radius:18px;padding:20px;z-index:2;backdrop-filter:blur(10px)}
+.card h2{margin:0;font-size:34px;line-height:1.05;font-weight:900}
+.role{color:var(--acc);font-weight:600;margin:2px 0 10px}
+.card.foe .role{color:var(--warm)}
+.card p{margin:0 0 14px;color:var(--dim);font-size:15px}
+.stat{display:grid;grid-template-columns:5.5em 1fr;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar{height:8px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#a8f3ff);transition:width .5s}
+.card.foe .bar i{background:linear-gradient(90deg,var(--warm),#ffd29a)}
+.suits{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.suits button{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #ffffff30}
+.suits button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 12px var(--acc)}
+.suitName{font-size:13px;color:var(--dim);margin-top:6px}
+.nav{display:flex;gap:8px;margin-top:16px}
+.nav button{flex:1;background:#ffffff12}
+.count{text-align:center;font-size:13px;color:var(--dim);margin-top:8px}
+.hint{position:fixed;bottom:16px;inset-inline:0;text-align:center;color:var(--dim);font-size:13px;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000}
+.cityui{position:fixed;inset-inline-start:max(16px,env(safe-area-inset-right));top:84px;width:320px;background:var(--panel);border:1px solid #38e1ff33;border-radius:18px;padding:18px;z-index:2;display:none;backdrop-filter:blur(10px)}
+.cityui h2{margin:0 0 4px;font-size:26px;font-weight:900;line-height:1.1}
+.cityui p{margin:0 0 12px;color:var(--dim);font-size:14px}
+.cityui .row{display:flex;gap:6px;flex-wrap:wrap}
+.cityui .row button{background:#ffffff12;flex:1}
+.cityui .row button[aria-pressed=true]{background:var(--acc);color:#04121d}
+.keys{display:none;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;margin-top:12px;color:var(--dim)}
+kbd{background:#ffffff18;border-radius:6px;padding:0 7px;font:inherit;font-weight:600;color:var(--ink);white-space:nowrap}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#050b16;z-index:9;font-weight:600;color:var(--dim)}
+@media (max-width:700px){
+  .card,.cityui{top:auto;bottom:10px;inset-inline:10px;width:auto;padding:14px}
+  .card h2{font-size:26px}.card p{display:none}.stat{margin:3px 0}
+  .hint{display:none}.brand{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div id="load">טוען את ההאנגר…</div>
+<canvas id="c"></canvas>
+<div class="top">
+  <div class="brand">שריון <span>אטלס</span></div>
+  <div class="tabs" role="group" aria-label="תצוגה">
+    <button id="tabChars" aria-pressed="true">דמויות</button>
+    <button id="tabCity" aria-pressed="false">העיר</button>
+  </div>
+</div>
+
+<div class="card" id="card">
+  <h2 id="cName"></h2>
+  <div class="role" id="cRole"></div>
+  <p id="cDesc"></p>
+  <div id="cStats"></div>
+  <div id="suitWrap"><div class="suits" id="suits"></div><div class="suitName" id="suitName"></div></div>
+  <div class="nav"><button id="prev">הקודם →</button><button id="next">← הבא</button></div>
+  <div class="count" id="count"></div>
+</div>
+
+<div class="cityui" id="cityui">
+  <h2>נמל ניאון</h2>
+  <p>עיר נמל לילית: מגדלי זכוכית, שלטי ניאון, תנועה מעופפת, גשר אל המגדלור, ובמרכז מגדל אטלס עם מנחת הנחיתה.</p>
+  <div class="row"><button id="mCine" aria-pressed="true">סיור קולנועי</button><button id="mFly" aria-pressed="false">טיסה חופשית</button></div>
+  <div class="keys" id="flyKeys">
+    <kbd>עכבר</kbd><span>כיוון (לחיצה נועלת)</span>
+    <kbd>W / S</kbd><span>דחף / בלימה</span>
+    <kbd>A / D</kbd><span>הצידה</span>
+    <kbd>רווח / C</kbd><span>למעלה / למטה</span>
+    <kbd>Shift</kbd><span>מבער מלא</span>
+  </div>
+</div>
+<div class="hint" id="hint">גררו כדי לסובב · גלגלת לזום · ← → להחלפת דמות</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('load').textContent = 'מנוע התלת-ממד לא נטען. בדקו חיבור ורעננו.'; throw new Error('three missing'); }
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+// ---------- renderer ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 3000);
+const pmrem = new THREE.PMREMGenerator(renderer);
+
+// environment for reflections: night gradient + a few light panels
+function makeEnv(top, horizon, panels) {
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    uniforms: { a: { value: new THREE.Color(top) }, b: { value: new THREE.Color(horizon) } },
+    vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform vec3 a,b;varying float h;void main(){gl_FragColor=vec4(mix(b,a,smoothstep(-.2,.6,h)),1.);}' })));
+  for (const [x, y, z, w, h, c] of panels) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }
+  return null; // light-only materials: PMREM env maps were unreliable across GPUs
+}
+const envHangar = makeEnv(0x0b1a30, 0x1c3550, [[0, 40, 0, 40, 10, 0xffffff], [30, 10, 20, 12, 20, 0x8fe9ff], [-30, 8, -10, 14, 18, 0xffd6a0], [0, 5, -40, 30, 6, 0x4a7cff]]);
+const envCity = makeEnv(0x050a1a, 0x3a2a5a, [[0, 30, 0, 30, 8, 0x8899cc], [40, 4, 0, 50, 6, 0xff7ab8], [-40, 4, 10, 50, 6, 0x38e1ff], [0, 3, -40, 60, 5, 0xffb060]]);
+
+const std = (color, metal = .85, rough = .3) => new THREE.MeshStandardMaterial({ color, metalness: metal * .45, roughness: Math.max(.3, rough) });
+const glowMat = c => new THREE.MeshBasicMaterial({ color: c });
+const flameMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false });
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
+const sph = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * .7));
+function adder(root) { return (geo, mat, x, y, z, parent = root, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m; }; }
+function flame(parent, x, y, z, mat, len = .5, r = .07) {
+  const f = new THREE.Mesh(new THREE.ConeGeometry(r, len, 12, 1, true), mat); f.position.set(x, y - len / 2, z); f.rotation.x = Math.PI; parent.add(f); return f;
+}
+
+// ---------- characters (original designs) ----------
+const SUITS = [
+  { name: 'Mk-1 טיטניום', base: 0x48505e, trim: 0xb8c2d0, glow: 0x38e1ff },
+  { name: 'Mk-2 קרח', base: 0xe9edf3, trim: 0x2a55d6, glow: 0x6ad0ff },
+  { name: 'Mk-3 צל', base: 0x1a1a22, trim: 0x7a3cff, glow: 0xc08cff },
+  { name: 'Mk-4 ירקן', base: 0x1d6b58, trim: 0xd2d8de, glow: 0x7dffb0 }
+];
+function buildHero(p, env = envHangar) {
+  const g = new THREE.Group(), add = adder(g);
+  const base = std(p.base, .85, .28, env), trim = std(p.trim, .9, .2, env), dark = std(0x16181e, .6, .45, env), glow = glowMat(p.glow), fl = flameMat(p.glow);
+  const flames = [];
+  // hips + torso
+  add(box(.44, .22, .28), dark, 0, 1.0, 0);
+  add(box(.5, .1, .31), trim, 0, 1.13, 0);
+  for (let r = 0; r < 3; r++) for (const s of [-1, 1]) add(box(.13, .07, .05), base, s * .075, 1.2 + r * .085, .15);
+  add(box(.6, .3, .34), base, 0, 1.55, 0);
+  add(box(.66, .2, .36), base, 0, 1.75, 0);
+  for (const s of [-1, 1]) {
+    add(box(.26, .26, .05), trim, s * .15, 1.6, .19, g, 0, 0, s * -.3);
+    add(box(.035, .26, .02), glow, s * .07, 1.58, .225, g, 0, 0, s * -.45); // V-shaped chest light
+  }
+  add(box(.1, .06, .02), glow, 0, 1.47, .2);
+  add(box(.4, .44, .15), dark, 0, 1.58, -.24); // jet pack
+  for (const s of [-1, 1]) {
+    add(cyl(.065, .085, .22), trim, s * .13, 1.33, -.28);
+    add(cyl(.05, .05, .02), glow, s * .13, 1.215, -.28);
+    flames.push(flame(g, s * .13, 1.2, -.28, fl, .55, .06));
+    add(box(.04, .3, .14), trim, s * .2, 1.68, -.3); // fins
+  }
+  // head
+  add(cyl(.08, .09, .12), dark, 0, 1.9, 0);
+  const head = add(sph(.19), base, 0, 2.06, 0); head.scale.set(1, 1.15, 1.08);
+  add(box(.27, .2, .08), trim, 0, 2.03, .15);
+  add(box(.22, .035, .02), glow, 0, 2.07, .195);
+  add(box(.04, .12, .34), trim, 0, 2.24, -.02);
+  for (const s of [-1, 1]) add(box(.03, .12, .14), trim, s * .19, 2.05, 0);
+  // arms
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const pv = new THREE.Group(); pv.position.set(s * .43, 1.78, 0); g.add(pv);
+    const sh = add(sph(.16), base, 0, 0, 0, pv); sh.scale.set(1.15, 1, 1.1);
+    add(box(.26, .08, .3), trim, s * .03, .13, 0, pv, 0, 0, s * -.35);
+    add(cyl(.08, .07, .32), base, 0, -.24, 0, pv);
+    add(sph(.075), dark, 0, -.42, 0, pv);
+    add(cyl(.095, .075, .3), trim, 0, -.6, 0, pv);
+    add(box(.13, .16, .13), base, 0, -.82, .01, pv);
+    const palm = add(new THREE.CircleGeometry(.045, 16), glow, 0, -.905, 0, pv, Math.PI / 2, 0, 0);
+    palm.material = new THREE.MeshBasicMaterial({ color: p.glow, side: THREE.DoubleSide });
+    arms.push(pv);
+  }
+  // legs
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const pv = new THREE.Group(); pv.position.set(s * .14, 1.0, 0); g.add(pv);
+    add(cyl(.12, .095, .44), base, 0, -.24, 0, pv);
+    add(box(.08, .3, .05), trim, s * .07, -.22, .1, pv);
+    add(sph(.085), trim, 0, -.48, .02, pv);
+    add(cyl(.1, .08, .42), base, 0, -.7, 0, pv);
+    add(box(.17, .13, .3), dark, 0, -.96, .04, pv);
+    add(cyl(.06, .06, .02), glow, 0, -1.03, -.02, pv);
+    flames.push(flame(pv, 0, -1.04, -.02, fl, .7, .07));
+    legs.push(pv);
+  }
+  return { g, arms, legs, flames, kind: 'hero' };
+}
+function buildHunter(env = envHangar) {
+  const g = new THREE.Group(), add = adder(g);
+  const shell = std(0x2c2f38, .8, .35, env), plate = std(0x8a5a2b, .85, .3, env), eye = glowMat(0xff4a1a), fl = flameMat(0xff7a2a);
+  add(box(.8, .7, .5), shell, 0, 1.6, 0);
+  add(box(.9, .2, .55), plate, 0, 1.95, 0);
+  const head = add(sph(.32), shell, 0, 2.25, .05); head.scale.set(1, .8, 1);
+  add(sph(.13), eye, 0, 2.25, .3);
+  add(cyl(.32, .12, .5), shell, 0, 1.05, 0);
+  add(cyl(.08, .08, .02), eye, 0, .79, 0);
+  const flames = [flame(g, 0, .78, 0, fl, .9, .1)];
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const pv = new THREE.Group(); pv.position.set(s * .55, 1.85, 0); g.add(pv);
+    add(sph(.17), plate, 0, 0, 0, pv);
+    add(cyl(.09, .09, .6), shell, 0, -.35, 0, pv);
+    add(cyl(.12, .1, .3), plate, 0, -.75, .05, pv, .4, 0, 0);
+    add(cyl(.05, .05, .02), eye, 0, -.9, .1, pv, .4, 0, 0);
+    arms.push(pv);
+  }
+  return { g, arms, legs: [], flames, kind: 'hunter' };
+}
+function buildSwarm(env = envHangar) {
+  const g = new THREE.Group(), add = adder(g);
+  const shell = std(0x23262e, .8, .3, env), stripe = std(0xd9a21b, .7, .35, env), eye = glowMat(0xff3a2a);
+  const body = add(sph(.35), shell, 0, 1.4, 0); body.scale.set(1, .7, 1.6);
+  add(box(.5, .06, .7), stripe, 0, 1.47, -.1);
+  add(sph(.16), shell, 0, 1.42, .55);
+  for (const s of [-1, 1]) add(sph(.06), eye, s * .08, 1.45, .68);
+  add(cyl(.02, .09, .5), stripe, 0, 1.35, -.75, g, -Math.PI / 2 - .3, 0, 0);
+  const wings = [];
+  for (const s of [-1, 1]) for (const z of [.1, -.2]) {
+    const w = add(box(.8, .01, .22), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .35, side: THREE.DoubleSide }), s * .45, 1.62, z);
+    w.userData.s = s; wings.push(w);
+  }
+  for (const s of [-1, 1]) for (const z of [.25, 0, -.25]) add(cyl(.015, .015, .45, 6), shell, s * .25, 1.15, z, g, 0, 0, s * .5);
+  return { g, arms: [], legs: [], flames: [], wings, kind: 'swarm' };
+}
+function buildTitan(env = envHangar) {
+  const g = new THREE.Group(), add = adder(g);
+  const hull = std(0x3b3f47, .8, .4, env), armor = std(0xb6561f, .7, .4, env), dark = std(0x15171b, .6, .5, env), eye = glowMat(0xffa02a);
+  add(box(1.8, 1.3, 1.3), hull, 0, 3.2, 0);
+  add(box(1.9, .5, 1.4), armor, 0, 3.95, 0);
+  add(box(.9, .4, .2), eye, 0, 3.3, .66);
+  add(box(.7, .4, .6), hull, 0, 4.35, .2);
+  add(box(.5, .08, .05), eye, 0, 4.38, .51);
+  add(box(1.2, .6, .9), dark, 0, 2.35, 0);
+  add(box(1, 1, .5), dark, 0, 3.4, -.85);
+  for (const s of [-1, 1]) add(cyl(.12, .12, 1.4, 8), hull, s * .3, 4.4, -.95);
+  const arms = [], legs = [];
+  for (const s of [-1, 1]) {
+    const pv = new THREE.Group(); pv.position.set(s * 1.2, 3.6, 0); g.add(pv);
+    add(box(.7, .6, .8), armor, 0, 0, 0, pv);
+    add(box(.45, 1.1, .5), hull, 0, -.7, 0, pv);
+    add(cyl(.25, .25, 1.3, 14), dark, 0, -1.4, .4, pv, Math.PI / 2, 0, 0);
+    add(cyl(.17, .17, .03, 14), eye, 0, -1.4, 1.06, pv, Math.PI / 2, 0, 0);
+    arms.push(pv);
+    const lp = new THREE.Group(); lp.position.set(s * .5, 2.1, 0); g.add(lp);
+    add(box(.5, 1, .6), hull, 0, -.5, 0, lp);
+    add(box(.55, .4, .7), armor, 0, -1.05, .1, lp);
+    add(box(.4, .9, .5), hull, 0, -1.5, -.05, lp);
+    add(box(.7, .2, 1.1), dark, 0, -2.0, .15, lp);
+    legs.push(lp);
+  }
+  return { g, arms, legs, flames: [], kind: 'titan' };
+}
+const CHARS = [
+  { name: 'אטלס', role: 'גיבור · שריון מעופף', foe: false, build: () => buildHero(SUITS[suit]), stats: { מהירות: 90, שריון: 70, עוצמה: 80, תמרון: 85 },
+    desc: 'מהנדסת שבנתה לעצמה חליפה מעופפת. מנועי סילון בגב ובמגפיים, קרני הדף מכפות הידיים, ופס אור בצורת V שמראה כמה אנרגיה נשארה.' },
+  { name: 'צייד', role: 'אויב · רובוט סיור', foe: true, build: () => buildHunter(), stats: { מהירות: 60, שריון: 45, עוצמה: 55, תמרון: 50 },
+    desc: 'רובוט מרחף בלי רגליים, עם עין סורקת אחת. מסייר בין הגגות ויורה צרורות מהזרועות.' },
+  { name: 'עוקץ', role: 'אויב · רחפן נחיל', foe: true, build: () => buildSwarm(), stats: { מהירות: 95, שריון: 15, עוצמה: 25, תמרון: 90 },
+    desc: 'רחפנים קטנים ומהירים שתוקפים בלהקות. חלשים כל אחד לבד, מסוכנים כשהם מקיפים אותך.' },
+  { name: 'טיטאן', role: 'בוס · מכונת מלחמה', foe: true, build: () => buildTitan(), stats: { מהירות: 20, שריון: 98, עוצמה: 95, תמרון: 15 },
+    desc: 'מכונה מהלכת בגובה בניין קטן, עם שני תותחי פלזמה. איטית, אבל כל צעד שלה מרעיד את הרחוב.' }
+];
+let suit = 0, current = 0, model = null;
+
+// ---------- hangar scene ----------
+const hangar = new THREE.Scene();
+hangar.background = new THREE.Color(0x050b16);
+hangar.fog = new THREE.Fog(0x050b16, 14, 40);
+hangar.add(new THREE.HemisphereLight(0x8fb8ff, 0x101820, .5));
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(4, 8, 6); hangar.add(key);
+const rim = new THREE.DirectionalLight(0x38e1ff, .9); rim.position.set(-5, 4, -6); hangar.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x0e1a2e, metalness: .3, roughness: .4, envMap: envHangar }));
+floor.rotation.x = -Math.PI / 2; hangar.add(floor);
+const pad = new THREE.Mesh(cyl(2.2, 2.4, .2, 64), std(0x1a2638, .3, .75)); pad.position.y = .1; hangar.add(pad);
+const ringMat = glowMat(0x38e1ff);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(2.25, .03, 8, 96), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = .21; hangar.add(ring);
+const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.6, .015, 8, 96), ringMat); ring2.rotation.x = Math.PI / 2; ring2.position.y = .21; hangar.add(ring2);
+// hangar walls: ribs and light strips
+for (let k = 0; k < 16; k++) {
+  const a = k / 16 * Math.PI * 2, r = 16;
+  const rib = new THREE.Mesh(box(.6, 14, .6), std(0x142034, .7, .4)); rib.position.set(Math.cos(a) * r, 7, Math.sin(a) * r); hangar.add(rib);
+  const strip = new THREE.Mesh(box(.12, 10, .12), glowMat(k % 4 ? 0x1d4f7a : 0x38e1ff)); strip.position.set(Math.cos(a) * (r - .4), 6, Math.sin(a) * (r - .4)); hangar.add(strip);
+}
+const holo = new THREE.Mesh(cyl(2.2, 2.2, 6, 64, true), new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: .05, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+holo.position.y = 3; hangar.add(holo);
+
+function showChar(i) {
+  current = (i + CHARS.length) % CHARS.length;
+  const c = CHARS[current];
+  if (model) hangar.remove(model.g);
+  model = c.build(); hangar.add(model.g);
+  const s = c.foe ? 0xffa03a : (SUITS[suit].glow);
+  ringMat.color.setHex(s); holo.material.color.setHex(s); rim.color.setHex(s);
+  $('card').className = 'card' + (c.foe ? ' foe' : '');
+  $('cName').textContent = c.name; $('cRole').textContent = c.role; $('cDesc').textContent = c.desc;
+  $('cStats').innerHTML = Object.entries(c.stats).map(([k, v]) => `<div class="stat"><span>${k}</span><div class="bar"><i style="width:${v}%"></i></div></div>`).join('');
+  $('suitWrap').style.display = c.foe ? 'none' : '';
+  $('count').textContent = `${current + 1} / ${CHARS.length}`;
+  orbit.dist = c.name === 'טיטאן' ? 12 : 6; orbit.ty = c.name === 'טיטאן' ? 2.6 : 1.3;
+}
+$('suits').innerHTML = SUITS.map((s, i) => `<button aria-label="${s.name}" aria-pressed="${i === 0}" style="background:linear-gradient(135deg,#${s.base.toString(16).padStart(6, '0')} 50%,#${s.glow.toString(16).padStart(6, '0')} 50%)"></button>`).join('');
+[...$('suits').children].forEach((b, i) => b.onclick = () => { suit = i; [...$('suits').children].forEach((x, j) => x.setAttribute('aria-pressed', i === j)); $('suitName').textContent = SUITS[i].name; showChar(current); heroCity.rebuild(); });
+$('suitName').textContent = SUITS[0].name;
+$('prev').onclick = () => showChar(current - 1);
+$('next').onclick = () => showChar(current + 1);
+
+const orbit = { th: .5, ph: 1.35, dist: 6, ty: 1.3, auto: true };
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; orbit.auto = false; if (mode === 'city' && flyMode) lockMouse(); });
+addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointermove', e => {
+  if (mode === 'city' && flyMode) { if (document.pointerLockElement === canvas) steer(e.movementX, e.movementY); else if (drag) steer(e.clientX - drag.x, e.clientY - drag.y); if (drag) { drag.x = e.clientX; drag.y = e.clientY; } return; }
+  if (!drag) return;
+  orbit.th -= (e.clientX - drag.x) * .008; orbit.ph = Math.max(.4, Math.min(1.65, orbit.ph - (e.clientY - drag.y) * .006));
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+addEventListener('wheel', e => { if (mode === 'chars') orbit.dist = Math.max(3, Math.min(18, orbit.dist + Math.sign(e.deltaY) * .6)); }, { passive: true });
+
+// ---------- city scene ----------
+const city = new THREE.Scene();
+city.background = new THREE.Color(0x070a1c);
+city.fog = new THREE.FogExp2(0x1a1438, .0028);
+city.add(new THREE.HemisphereLight(0x6b7ccc, 0x1a1020, .55));
+const moon = new THREE.DirectionalLight(0xaab8ff, .6); moon.position.set(-300, 400, -200); city.add(moon);
+{ // sky dome with stars
+  city.add(new THREE.Mesh(sph(1500, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
+    vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying float h;void main(){vec3 lo=vec3(.55,.25,.45),mid=vec3(.12,.08,.26),hi=vec3(.02,.03,.09);vec3 c=h<.08?mix(lo,mid,smoothstep(-.05,.08,h)):mix(mid,hi,smoothstep(.08,.6,h));gl_FragColor=vec4(c,1.);}' })));
+  const pts = []; for (let k = 0; k < 1500; k++) { const v = V3(Math.random() - .5, Math.random() * .9 + .1, Math.random() - .5).normalize().multiplyScalar(1400); pts.push(v.x, v.y, v.z); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  city.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, fog: false, sizeAttenuation: false })));
+  const m = new THREE.Mesh(sph(30), glowMat(0xf2f0ff)); m.material.fog = false; m.position.set(-500, 600, -900); city.add(m);
+}
+function cvTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+const glassSets = [['#0c1a2e', '#7fd8ff'], ['#141428', '#ffcf8a'], ['#0d2224', '#8affd8'], ['#1a1226', '#ff9ad0'], ['#10161f', '#e8f0ff']].map(([bg, lit]) => {
+  const cells = []; for (let k = 0; k < 64; k++) cells.push(Math.random() < .38);
+  const map = cvTex(128, 128, x => { x.fillStyle = bg; x.fillRect(0, 0, 128, 128); x.fillStyle = '#ffffff12'; for (let k = 0; k < 8; k++) x.fillRect(0, k * 16, 128, 2); x.fillStyle = '#00000080'; for (let k = 0; k < 8; k++) x.fillRect(k * 16, 0, 2, 128); });
+  const em = cvTex(128, 128, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128); x.fillStyle = lit; cells.forEach((on, k) => { if (on) x.fillRect((k % 8) * 16 + 3, ((k / 8) | 0) * 16 + 4, 11, 10); }); });
+  return new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: 1, metalness: .25, roughness: .45, envMap: envCity, envMapIntensity: 1.4 });
+});
+const roofMat = std(0x1a1d26, .4, .7, envCity);
+const boxes = [];
+const BLOCK = 40, N = 11, HALF = N * BLOCK / 2, SHORE = HALF - 10;
+function tower(cx, cz, w, d, h, y0 = 0, collide = true) {
+  const geo = box(w, h, d), uv = geo.attributes.uv, n = geo.attributes.normal;
+  for (let i = 0; i < uv.count; i++) { const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)); if (ny > .5) uv.setXY(i, 0, 0); else uv.setXY(i, uv.getX(i) * (nx > .5 ? d : w) / 10, uv.getY(i) * h / 10); }
+  const gm = glassSets[(Math.random() * glassSets.length) | 0];
+  const m = new THREE.Mesh(geo, [gm, gm, roofMat, roofMat, gm, gm]); m.position.set(cx, y0 + h / 2, cz); city.add(m);
+  if (collide) boxes.push({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2, h: y0 + h });
+  return m;
+}
+const instC = {};
+const putC = (k, x, y, z, sx, sy, sz, c, ry = 0) => (instC[k] = instC[k] || []).push([x, y, z, sx, sy, sz, c, ry]);
+function crownRing(cx, y, cz, w, d, c) {
+  putC('cap', cx, y, cz, w + .6, .8, d + .6, 0x1c2232);
+  if (!c) return;
+  const t = .35;
+  putC('crown', cx, y + .55, cz - d / 2 - .3, w + .6, .3, t, c); putC('crown', cx, y + .55, cz + d / 2 + .3, w + .6, .3, t, c);
+  putC('crown', cx - w / 2 - .3, y + .55, cz, t, .3, d + .6, c); putC('crown', cx + w / 2 + .3, y + .55, cz, t, .3, d + .6, c);
+}
+const NEON = [0xff4fa3, 0x38e1ff, 0xffb23a, 0x9d6bff, 0x5affb0];
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+  const cx = i * BLOCK - HALF + BLOCK / 2, cz = j * BLOCK - HALF + BLOCK / 2;
+  if (Math.abs(cx) < 30 && Math.abs(cz) < 30) continue; // HQ plaza
+  if (cz > SHORE - 25) continue; // waterfront promenade
+  const dc = Math.hypot(cx, cz) / HALF, h = 20 + Math.random() * 50 + Math.max(0, 1 - dc) * 140 * Math.random();
+  const w = 18 + Math.random() * 10, d = 18 + Math.random() * 10;
+  tower(cx, cz, w, d, h);
+  if (h > 80 && Math.random() < .6) { const h2 = 15 + Math.random() * 40; tower(cx, cz, w * .6, d * .6, h2, h); crownRing(cx, h + h2 + .4, cz, w * .6, d * .6, NEON[(Math.random() * 5) | 0]); }
+  crownRing(cx, h + .4, cz, w, d, Math.random() < .35 ? NEON[(Math.random() * 5) | 0] : 0);
+  if (Math.random() < .55) { // vertical neon sign
+    const side = Math.random() < .5 ? 1 : -1, sh = 8 + Math.random() * 14, sy = 8 + Math.random() * Math.min(40, h - sh - 4);
+    putC('neon', cx + side * (w / 2 + .5), sy + sh / 2, cz + (Math.random() - .5) * d * .5, .6, sh, 2.2, NEON[(Math.random() * 5) | 0]);
+  }
+  if (h > 110) { putC('mast', cx, h + 10, cz, .3, 20, .3, 0x9aa4b4); putC('blink', cx, h + 20.5, cz, .9, .9, .9, 0xff3030); }
+}
+// HQ tower: Atlas Tower
+const HQ_H = 230;
+{
+  const glass = new THREE.MeshStandardMaterial({ color: 0x6fa8d0, metalness: .35, roughness: .3, emissive: 0x0d3556, emissiveIntensity: 1 });
+  const t = new THREE.Mesh(cyl(9, 12, HQ_H, 6), glass); t.position.y = HQ_H / 2; city.add(t);
+  boxes.push({ x0: -10.5, x1: 10.5, z0: -10.5, z1: 10.5, h: HQ_H });
+  for (let k = 1; k < 8; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(12 - k * .37, .25, 6, 6), glowMat(0x38e1ff)); r.rotation.x = Math.PI / 2; r.rotation.z = Math.PI / 6; r.position.y = k * 28; city.add(r); }
+  const pad = new THREE.Mesh(cyl(14, 10, 2, 32), std(0x222a36, .8, .3, envCity)); pad.position.y = HQ_H + 1; city.add(pad);
+  const pr = new THREE.Mesh(new THREE.TorusGeometry(11, .25, 8, 64), glowMat(0x38e1ff)); pr.rotation.x = Math.PI / 2; pr.position.y = HQ_H + 2.05; city.add(pr);
+  boxes.push({ x0: -12, x1: 12, z0: -12, z1: 12, h: HQ_H + 2 });
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(28, 48), std(0x1b2433, .5, .5, envCity)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .05; city.add(plaza);
+}
+// ground with roads
+const groundTex = cvTex(256, 256, x => {
+  x.fillStyle = '#0b0e16'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#1b2130'; x.fillRect(30, 30, 196, 196);
+  x.fillStyle = '#38e1ff55'; x.fillRect(0, 14, 256, 2); x.fillRect(14, 0, 2, 256);
+});
+groundTex.repeat.set(N, N);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(N * BLOCK, N * BLOCK), new THREE.MeshStandardMaterial({ map: groundTex, metalness: .3, roughness: .6, envMap: envCity }));
+ground.rotation.x = -Math.PI / 2; city.add(ground);
+const land = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ color: 0x080a12 })); land.rotation.x = -Math.PI / 2; land.position.set(0, -.05, -1200 + SHORE); city.add(land);
+// water: harbour to the south
+const water = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1200, 1, 1), new THREE.MeshStandardMaterial({ color: 0x0c1a38, metalness: .5, roughness: .22, envMap: envCity, envMapIntensity: 1.8 }));
+water.rotation.x = -Math.PI / 2; water.position.set(0, -1.5, SHORE + 600); city.add(water);
+const quay = new THREE.Mesh(box(N * BLOCK + 300, 3, 6), std(0x2a3040, .4, .6, envCity)); quay.position.set(0, -.5, SHORE + 3); city.add(quay);
+for (let x = -HALF; x <= HALF; x += 16) { putC('pole', x, 3.5, SHORE + 1, .2, 7, .2, 0x222833); putC('lamp', x, 7.2, SHORE + 1, .7, .3, .7, 0xffd9a0); }
+// bridge to the lighthouse island
+{
+  const L = 420, z0 = SHORE + 6, steel = std(0x5a6272, .9, .3, envCity);
+  const deck = new THREE.Mesh(box(14, 2, L), steel); deck.position.set(-80, 10, z0 + L / 2); city.add(deck);
+  boxes.push({ x0: -87, x1: -73, z0: z0, z1: z0 + L, h: 11 });
+  const cables = [];
+  for (const tz of [z0 + 110, z0 + 310]) {
+    for (const s of [-1, 1]) { const tw = new THREE.Mesh(box(2.5, 70, 2.5), steel); tw.position.set(-80 + s * 6, 35, tz); city.add(tw); boxes.push({ x0: -80 + s * 6 - 1.3, x1: -80 + s * 6 + 1.3, z0: tz - 1.3, z1: tz + 1.3, h: 70 }); }
+    const beam = new THREE.Mesh(box(14, 2.5, 2.5), steel); beam.position.set(-80, 66, tz); city.add(beam);
+    putC('blink', -80, 71, tz, 1.2, 1.2, 1.2, 0xff3030);
+    for (const s of [-1, 1]) for (let k = -5; k <= 5; k++) if (k) cables.push(-80 + s * 6, 66, tz, -80 + s * 6, 11, tz + k * 18);
+  }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cables, 3));
+  city.add(new THREE.LineSegments(cg, new THREE.LineBasicMaterial({ color: 0x9fe6ff })));
+  for (let z = z0; z < z0 + L; z += 20) for (const s of [-1, 1]) putC('lamp', -80 + s * 6.6, 11.5, z, .5, .5, .5, 0xffd9a0);
+  const island = new THREE.Mesh(cyl(40, 50, 8, 24), std(0x1c2028, .2, .9, envCity)); island.position.set(-80, 0, z0 + L + 30); city.add(island);
+  const lh = new THREE.Mesh(cyl(3, 4.5, 40, 16), std(0xe8e8f0, .3, .5, envCity)); lh.position.set(-80, 24, z0 + L + 30); city.add(lh);
+  boxes.push({ x0: -84, x1: -76, z0: z0 + L + 26, z1: z0 + L + 34, h: 46 });
+  const lamp = new THREE.Mesh(sph(2.5), glowMat(0xfff2c0)); lamp.position.set(-80, 46, z0 + L + 30); city.add(lamp);
+  window.__beam = new THREE.Mesh(new THREE.ConeGeometry(14, 160, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: .08, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  __beam.geometry.translate(0, -80, 0); __beam.geometry.rotateZ(Math.PI / 2);
+  const bp = new THREE.Group(); bp.position.set(-80, 46, z0 + L + 30); bp.add(__beam); city.add(bp); window.__beamPivot = bp;
+}
+// distant hills of lights
+for (let k = 0; k < 120; k++) { const a = -Math.PI * Math.random(), r = 600 + Math.random() * 300, h = 20 + Math.random() * 80; putC('far', Math.cos(a) * r, h / 2, Math.sin(a) * r * .7 - 100, 25 + Math.random() * 30, h, 25 + Math.random() * 30, 0x1a1636); }
+{
+  const unit = box(1, 1, 1), ucyl = cyl(.5, .5, 1, 10), usph = sph(.5, 10);
+  const mats = { cap: [unit, new THREE.MeshLambertMaterial({ color: 0xffffff })], crown: [unit, glowMat(0xffffff)], neon: [unit, glowMat(0xffffff)], mast: [ucyl, std(0x9aa4b4, .8, .3, envCity)], blink: [usph, glowMat(0xffffff)], pole: [ucyl, std(0x222833, .5, .5, envCity)], lamp: [unit, glowMat(0xffffff)], far: [unit, new THREE.MeshBasicMaterial({ color: 0x1a1636 })] };
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  for (const k in instC) {
+    const [g, m] = mats[k], list = instC[k], im = new THREE.InstancedMesh(g, m, list.length);
+    list.forEach((p, i) => { Q.setFromEuler(E.set(0, p[7], 0)); M.compose(V3(p[0], p[1], p[2]), Q, V3(p[3], p[4], p[5])); im.setMatrixAt(i, M); im.setColorAt(i, new THREE.Color(p[6])); });
+    im.instanceColor.needsUpdate = true; city.add(im);
+    if (k === 'blink') window.__blink = im;
+  }
+}
+// flying traffic lanes
+const SKY_N = 160, skyCars = new THREE.InstancedMesh(box(1.6, .7, 3.6), glowMat(0xffffff), SKY_N), lanes = [];
+for (let k = 0; k < SKY_N; k++) {
+  const r = 50 + Math.random() * 170;
+  lanes.push({ r, y: 30 + ((k % 5) * 18) + Math.random() * 4, a: Math.random() * Math.PI * 2, v: (k % 2 ? 1 : -1) * (12 + Math.random() * 10) / r, sq: .6 + Math.random() * .4 });
+  skyCars.setColorAt(k, new THREE.Color(k % 3 ? 0xfff0d0 : 0xff4a5a));
+}
+skyCars.instanceColor.needsUpdate = true; city.add(skyCars);
+function updateSky(dt) {
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  lanes.forEach((l, k) => {
+    l.a += l.v * dt; const x = Math.cos(l.a) * l.r, z = Math.sin(l.a) * l.r * l.sq;
+    Q.setFromAxisAngle(V3(0, 1, 0), -l.a + (l.v > 0 ? Math.PI : 0)); M.compose(V3(x, l.y, z), Q, V3(1, 1, 1)); skyCars.setMatrixAt(k, M);
+  });
+  skyCars.instanceMatrix.needsUpdate = true;
+}
+
+// hero in the city
+const heroCity = {
+  root: new THREE.Group(), pose: new THREE.Group(), m: null, pos: V3(0, HQ_H + 2.1, 0), vel: V3(), yaw: Math.PI, pitch: -.15,
+  rebuild() { if (this.m) this.pose.remove(this.m.g); this.m = buildHero(SUITS[suit], envCity); this.m.g.position.y = -1.1; this.pose.add(this.m.g); }
+};
+heroCity.root.add(heroCity.pose); heroCity.pose.position.y = 1.1; city.add(heroCity.root); heroCity.rebuild();
+const tourPts = [V3(0, HQ_H + 8, 30), V3(120, 140, 60), V3(160, 60, -80), V3(40, 40, -170), V3(-120, 90, -140), V3(-170, 50, 20), V3(-80, 30, SHORE + 60), V3(-80, 40, SHORE + 300), V3(-30, 60, SHORE + 420), V3(60, 70, SHORE + 120), V3(90, 50, SHORE - 30), V3(30, 120, 40)];
+const tour = new THREE.CatmullRomCurve3(tourPts, true, 'centripetal');
+let tourT = 0, shot = 0, shotT = 0, flyMode = false;
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; if (mode === 'chars') { if (e.code === 'ArrowLeft') showChar(current + 1); if (e.code === 'ArrowRight') showChar(current - 1); } if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', e => keys[e.code] = false);
+function lockMouse() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+function steer(dx, dy) { heroCity.yaw -= dx * .0025; heroCity.pitch = Math.max(-1.3, Math.min(1.2, heroCity.pitch - dy * .0025)); }
+
+function flyStep(dt) {
+  const h = heroCity, f = V3(-Math.sin(h.yaw) * Math.cos(h.pitch), Math.sin(h.pitch), -Math.cos(h.yaw) * Math.cos(h.pitch)), r = V3(Math.cos(h.yaw), 0, -Math.sin(h.yaw));
+  const boost = keys.ShiftLeft || keys.ShiftRight, acc = boost ? 95 : 45;
+  if (keys.KeyW) h.vel.addScaledVector(f, acc * dt);
+  if (keys.KeyS) h.vel.multiplyScalar(1 - 3 * dt);
+  if (keys.KeyA) h.vel.addScaledVector(r, -30 * dt);
+  if (keys.KeyD) h.vel.addScaledVector(r, 30 * dt);
+  if (keys.Space) h.vel.y += 30 * dt;
+  if (keys.KeyC || keys.ControlLeft) h.vel.y -= 30 * dt;
+  h.vel.multiplyScalar(1 - (boost ? .5 : .9) * dt);
+  const max = boost ? 110 : 60; if (h.vel.length() > max) h.vel.setLength(max);
+  h.pos.addScaledVector(h.vel, dt);
+  if (h.pos.y < 1) { h.pos.y = 1; h.vel.y = Math.max(0, h.vel.y); }
+  for (const b of boxes) {
+    const R = .8; if (h.pos.x < b.x0 - R || h.pos.x > b.x1 + R || h.pos.z < b.z0 - R || h.pos.z > b.z1 + R || h.pos.y > b.h + .2) continue;
+    const pen = [h.pos.x - b.x0 + R, b.x1 + R - h.pos.x, h.pos.z - b.z0 + R, b.z1 + R - h.pos.z, b.h + .2 - h.pos.y];
+    let mi = 0; for (let k = 1; k < 5; k++) if (pen[k] < pen[mi]) mi = k;
+    if (mi === 4) { h.pos.y = b.h + .2; h.vel.y = Math.max(0, h.vel.y); continue; }
+    const ax = mi < 2 ? 'x' : 'z', s = mi % 2 ? 1 : -1; h.pos[ax] += s * pen[mi]; if (h.vel[ax] * s < 0) h.vel[ax] = 0;
+  }
+  const L = 900; h.pos.x = Math.max(-L, Math.min(L, h.pos.x)); h.pos.z = Math.max(-L, Math.min(L, h.pos.z)); h.pos.y = Math.min(500, h.pos.y);
+  orientHero(dt);
+  const back = h.pos.clone().addScaledVector(f, -9).add(V3(0, 2.5, 0));
+  camera.position.lerp(back, Math.min(1, 10 * dt)); camera.lookAt(h.pos.clone().addScaledVector(f, 6).add(V3(0, 1.2, 0)));
+}
+function orientHero(dt) {
+  const h = heroCity, sp = h.vel.length(), sf = Math.min(1, sp / 40);
+  h.root.position.copy(h.pos);
+  if (sp > 2) { const tgt = Math.atan2(h.vel.x, h.vel.z); let d = tgt - h.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); h.root.rotation.y += d * Math.min(1, 6 * dt); }
+  const climb = sp > 2 ? Math.atan2(h.vel.y, Math.hypot(h.vel.x, h.vel.z)) : 0;
+  const tx = sf * (Math.PI / 2 - climb) * .95;
+  h.pose.rotation.x += (tx - h.pose.rotation.x) * Math.min(1, 5 * dt);
+  const m = h.m;
+  m.arms.forEach((a, i) => { a.rotation.x += ((sf > .4 ? .25 : -.1) - a.rotation.x) * Math.min(1, 5 * dt); a.rotation.z = (i ? 1 : -1) * (sf > .4 ? .12 : .25); });
+  m.legs.forEach((l, i) => { l.rotation.x = (sf > .4 ? .05 : .15) * (i ? 1 : -1) + Math.sin(clock * 2 + i) * .05; });
+  m.flames.forEach(f => f.scale.set(1, .5 + sf * 1.6 + Math.random() * .3, 1));
+}
+function tourStep(dt) {
+  const h = heroCity;
+  tourT = (tourT + dt / 75) % 1;
+  const p = tour.getPointAt(tourT), ahead = tour.getPointAt((tourT + .004) % 1);
+  h.vel.copy(ahead).sub(p).divideScalar(dt > 0 ? .004 * 75 : 1); h.pos.copy(p);
+  orientHero(dt);
+  shotT += dt; if (shotT > 7) { shotT = 0; shot = (shot + 1) % 3; }
+  const dir = ahead.clone().sub(p).normalize(), side = V3(-dir.z, 0, dir.x);
+  let want, look = p.clone();
+  if (shot === 0) want = p.clone().addScaledVector(dir, -11).add(V3(0, 3, 0));
+  else if (shot === 1) want = p.clone().addScaledVector(side, 9).addScaledVector(dir, 4).add(V3(0, 1, 0));
+  else { want = p.clone().addScaledVector(dir, 16).addScaledVector(side, -4).add(V3(0, 4, 0)); }
+  camera.position.lerp(want, shotT < .05 ? 1 : Math.min(1, 4 * dt)); camera.lookAt(look);
+}
+
+// ---------- post-processing ----------
+let composer = null, renderPass = null, bloom = null;
+if (THREE.EffectComposer && THREE.UnrealBloomPass && !/nobloom/.test(location.search)) {
+  composer = new THREE.EffectComposer(renderer);
+  renderPass = new THREE.RenderPass(hangar, camera); composer.addPass(renderPass);
+  bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .9, .45, .72); composer.addPass(bloom);
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (composer) { composer.setSize(innerWidth, innerHeight); }
+}
+addEventListener('resize', resize); resize();
+
+// ---------- modes ----------
+let mode = 'chars';
+function setMode(m) {
+  mode = m; $('tabChars').setAttribute('aria-pressed', m === 'chars'); $('tabCity').setAttribute('aria-pressed', m === 'city');
+  $('card').style.display = m === 'chars' ? '' : 'none'; $('cityui').style.display = m === 'city' ? 'block' : 'none';
+  $('hint').textContent = m === 'chars' ? 'גררו כדי לסובב · גלגלת לזום · ← → להחלפת דמות' : (flyMode ? 'לחצו על המסך כדי לנעול את העכבר · Esc לשחרור' : 'סיור אוטומטי בעיר · עברו לטיסה חופשית כדי לטוס בעצמכם');
+  camera.fov = m === 'chars' ? 40 : 62; camera.far = m === 'chars' ? 200 : 3000; camera.updateProjectionMatrix();
+  if (renderPass) renderPass.scene = m === 'chars' ? hangar : city;
+  if (bloom) { bloom.strength = m === 'chars' ? .8 : 1.1; bloom.threshold = m === 'chars' ? .75 : .6; }
+  if (m === 'chars' && document.pointerLockElement) document.exitPointerLock();
+}
+function setFly(on) {
+  flyMode = on; $('mFly').setAttribute('aria-pressed', on); $('mCine').setAttribute('aria-pressed', !on); $('flyKeys').style.display = on ? 'grid' : 'none';
+  if (on) { heroCity.yaw = heroCity.root.rotation.y + Math.PI; heroCity.pitch = -.1; lockMouse(); } else if (document.pointerLockElement) document.exitPointerLock();
+  setMode('city');
+}
+$('tabChars').onclick = () => setMode('chars');
+$('tabCity').onclick = () => setMode('city');
+$('mCine').onclick = () => setFly(false);
+$('mFly').onclick = () => setFly(true);
+
+// ---------- loop ----------
+let last = performance.now(), clock = 0;
+function animateModel(m, t) {
+  if (!m) return;
+  const k = m.kind;
+  if (k === 'hero') { m.g.position.y = .35 + Math.sin(t * 1.6) * .08; m.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (.22 + Math.sin(t * 1.6) * .03); a.rotation.x = -.08; }); m.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 1.6 + i) * .04); m.flames.forEach(f => f.scale.set(1, .7 + Math.random() * .35, 1)); }
+  if (k === 'hunter') { m.g.position.y = .25 + Math.sin(t * 2) * .12; m.g.rotation.y = Math.sin(t * .7) * .3; m.arms.forEach((a, i) => a.rotation.x = -.3 + Math.sin(t * 2 + i) * .15); m.flames.forEach(f => f.scale.set(1, .8 + Math.random() * .4, 1)); }
+  if (k === 'swarm') { m.g.position.y = .4 + Math.sin(t * 5) * .08; m.wings.forEach(w => w.rotation.z = w.userData.s * Math.sin(t * 60) * .5); }
+  if (k === 'titan') { const s = Math.sin(t * 1.2); m.g.position.y = .2 + Math.abs(s) * .05; m.legs.forEach((l, i) => l.rotation.x = (i ? 1 : -1) * s * .12); m.arms.forEach((a, i) => a.rotation.x = -.2 + (i ? -1 : 1) * s * .08); }
+}
+function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t; clock += dt;
+  if (mode === 'chars') {
+    if (orbit.auto) orbit.th += dt * .25;
+    animateModel(model, clock);
+    ring.rotation.z += dt * .4; ring2.rotation.z -= dt * .7; holo.material.opacity = .04 + Math.sin(clock * 3) * .015;
+    const narrow = innerWidth < 700, ty = orbit.ty - (narrow ? orbit.dist * .17 : 0), dist = orbit.dist * (narrow ? 1.35 : 1);
+    camera.position.set(Math.sin(orbit.th) * Math.sin(orbit.ph) * dist, ty + Math.cos(orbit.ph) * dist, Math.cos(orbit.th) * Math.sin(orbit.ph) * dist);
+    camera.lookAt(0, ty, 0);
+  } else {
+    updateSky(dt);
+    if (window.__beamPivot) __beamPivot.rotation.y += dt * .8;
+    if (window.__blink) __blink.visible = Math.sin(clock * 4) > -.2;
+    flyMode ? flyStep(dt) : tourStep(dt);
+  }
+  composer ? composer.render() : renderer.render(mode === 'chars' ? hangar : city, camera);
+  requestAnimationFrame(loop);
+}
+showChar(0); setMode('chars');
+$('load').remove();
+requestAnimationFrame(loop);
+window.__atlas = { setMode, setFly, showChar, heroCity, orbit };
+}
+</script>
+</body>
+</html>
