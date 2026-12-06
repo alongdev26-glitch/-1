@@ -41,19 +41,22 @@ small{display:block;margin-top:10px;color:#9d94c8;font-size:13px}
 .touch button.w{background:var(--acc);color:#1a0d00}
 #stick{position:fixed;right:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0b082080;border:2px solid #fff3;display:none;z-index:3}
 #stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff6}
+.hpw{width:150px;padding:6px}.hpw i{display:block;height:12px;border-radius:9px;background:linear-gradient(90deg,#ff3b3b,#ff9a3b);width:100%;transition:width .2s}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px #ff1f1fcc;opacity:0;transition:opacity .25s}
 @media (pointer:coarse){.touch,#stick{display:flex}#stick{display:block}.desk{display:none}}
 </style>
 </head>
 <body>
 <canvas id="g"></canvas>
-<div class="hud"><span class="pill">טבעות <b id="rings">0/10</b></span><span class="pill">זמן <b id="time">0.0</b></span><span class="pill">מהירות <b id="spd">0</b></span></div>
+<div class="hud"><span class="pill">טבעות <b id="rings">0/10</b></span><span class="pill">זמן <b id="time">0.0</b></span><span class="pill">אויבים <b id="foes">0</b></span><span class="pill hpw" title="בריאות"><i id="hp"></i></span><span class="pill">מהירות <b id="spd">0</b></span></div>
+<div id="hurt"></div>
 <div id="cross"></div>
 <div id="msg"></div>
 <div id="stick"><i></i></div>
-<div class="touch r"><button class="w" id="tWeb">קור</button><button id="tJump">קפיצה</button><button id="tSlide">החלקה</button></div>
+<div class="touch r"><button class="w" id="tWeb">קור</button><button id="tJump">קפיצה</button><button id="tSlide">החלקה</button><button id="tHit">מכה</button></div>
 <div class="card" id="start"><div>
   <h1>קורים <span>מעל העיר</span></h1>
-  <p id="intro">התנדנדו בין גורדי השחקים, אספו 10 טבעות זוהרות ואז נחתו על המגדל הגבוה ביותר. כמה מהר תצליחו?</p>
+  <p id="intro">התנדנדו בין גורדי השחקים, אספו 10 טבעות זוהרות ונחתו על המגדל הכתום. בדרך: בריונים על הגגות ורחפנים שיורים. נטרלו אותם במכות, בכדורי קורים או בבעיטה מעופפת בזמן נדנוד.</p>
   <div class="keys desk">
     <kbd>W A S D</kbd><span>ריצה / שליטה באוויר</span>
     <kbd>עכבר</kbd><span>הסתכלות (לחיצה נועלת את העכבר)</span>
@@ -62,6 +65,8 @@ small{display:block;margin-top:10px;color:#9d94c8;font-size:13px}
     <kbd>E</kbd><span>קור משיכה מהיר לנקודה שמול העיניים</span>
     <kbd>רווח</kbd><span>קפיצה (וקפיצה מקיר)</span>
     <kbd>C / Ctrl</kbd><span>החלקה בריצה</span>
+    <kbd>F / לחיצה ימנית</kbd><span>מכה מקרוב, או כדור קורים לאויב שמולך</span>
+    <kbd>גלגלת</kbd><span>זום מצלמה, מסתובבים 360° עם העכבר</span>
     <kbd>W מול קיר</kbd><span>טיפוס על בניין</span>
   </div>
   <button class="go" id="go">יוצאים לעיר</button>
@@ -125,7 +130,10 @@ ground.rotation.x = -Math.PI / 2; ground.position.set(-BLOCK / 2 + 0.01, 0, -BLO
 // ---------- city ----------
 const boxes = []; // {x0,x1,z0,z1,h}
 let tallest = null;
-function addBuilding(cx, cz, w, d, h) {
+const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), V1 = new THREE.Vector3(), S1 = new THREE.Vector3();
+const inst = {}; // name -> list of [x,y,z,sx,sy,sz,color?]
+const put = (name, x, y, z, sx, sy, sz, c) => (inst[name] = inst[name] || []).push([x, y, z, sx, sy, sz, c]);
+function facadeBox(cx, y0, cz, w, h, d) {
   const geo = new THREE.BoxGeometry(w, h, d);
   const uv = geo.attributes.uv, nrm = geo.attributes.normal;
   for (let i = 0; i < uv.count; i++) {
@@ -135,28 +143,118 @@ function addBuilding(cx, cz, w, d, h) {
   }
   const fm = new THREE.MeshLambertMaterial({ map: facades[(Math.random() * facades.length) | 0] });
   const mesh = new THREE.Mesh(geo, [fm, fm, roofMat, roofMat, fm, fm]);
-  mesh.position.set(cx, h / 2, cz); scene.add(mesh);
+  mesh.position.set(cx, y0 + h / 2, cz); scene.add(mesh);
+}
+function addBuilding(cx, cz, w, d, h, deco = true) {
+  facadeBox(cx, 0, cz, w, h, d);
   const b = { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2, h };
   boxes.push(b);
   if (!tallest || h > tallest.h) tallest = b;
+  put('cornice', cx, h + .3, cz, w + .8, .6, d + .8);
+  put('base', cx, 2.5, cz, w + .5, 5, d + .5, [0x2b2638, 0x3a2f2a, 0x26323a][(Math.random() * 3) | 0]);
+  if (!deco) return b;
+  let top = h, tw = w, td = d;
+  if (h > 65 && Math.random() < .55) { // setback crown
+    tw = w * (.5 + Math.random() * .2); td = d * (.5 + Math.random() * .2);
+    const h2 = h + 12 + Math.random() * 35;
+    facadeBox(cx, h, cz, tw, h2 - h, td);
+    boxes.push({ x0: cx - tw / 2, x1: cx + tw / 2, z0: cz - td / 2, z1: cz + td / 2, h: h2 });
+    put('cornice', cx, h2 + .3, cz, tw + .6, .6, td + .6);
+    top = h2;
+  }
+  const rx = () => cx + (Math.random() - .5) * (tw - 4), rz = () => cz + (Math.random() - .5) * (td - 4);
+  if (top === h) {
+    if (Math.random() < .45) { const x = rx(), z = rz(); put('tank', x, top + 3.5, z, 1.6, 3, 1.6); put('legs', x, top + 1, z, 2.2, 2, 2.2); }
+    for (let k = (Math.random() * 3) | 0; k > 0; k--) put('ac', rx(), top + .6, rz(), 2.2, 1.2, 1.6);
+  }
+  if (top > 95) { put('mast', cx, top + 7, cz, .25, 14, .25); put('blink', cx, top + 14.3, cz, .6, .6, .6); }
   return b;
 }
+const FT = { i: 10, j: 2 }; // block of the final tower
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
   const cx = i * BLOCK - HALF, cz = j * BLOCK - HALF;
-  if (i === N / 2 && j === N / 2) continue; // plaza at the start
+  if ((i === N / 2 && j === N / 2) || (i === FT.i && j === FT.j)) continue; // park + final tower
   const centre = 1 - Math.hypot(i - N / 2, j - N / 2) / (N * .75);
   const h = 18 + Math.random() * 60 + centre * 90 * Math.random();
-  if (Math.random() < .3) { // two towers on one block
+  const r = Math.random();
+  if (r < .25) { // two towers on one block
     addBuilding(cx - 8, cz, 13, 26, h); addBuilding(cx + 8, cz, 13, 26, h * (.6 + Math.random() * .5));
+  } else if (r < .35) { // four small blocks
+    for (const [ox, oz] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) addBuilding(cx + ox, cz + oz, 12, 12, 12 + Math.random() * 30);
   } else addBuilding(cx, cz, 20 + Math.random() * 10, 20 + Math.random() * 10, h);
 }
 // final tower
 {
-  const b = addBuilding(HALF - BLOCK * 2.5 + BLOCK / 2, -HALF + BLOCK * 2.5 - BLOCK / 2, 16, 16, 210);
-  boxes.splice(boxes.indexOf(b), 1); boxes.push(b); tallest = b;
+  const cx = FT.i * BLOCK - HALF, cz = FT.j * BLOCK - HALF;
+  addBuilding(cx, cz, 26, 26, 120, false);
+  addBuilding(cx, cz, 16, 16, 210, false);
+  put('mast', cx, 222, cz, .4, 24, .4); put('blink', cx, 234.5, cz, 1, 1, 1);
+  tallest = boxes[boxes.length - 1];
 }
 const beacon = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 400, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a2f, transparent: true, opacity: .25, depthWrite: false, fog: false }));
 beacon.position.set((tallest.x0 + tallest.x1) / 2, tallest.h + 200, (tallest.z0 + tallest.z1) / 2); beacon.visible = false; scene.add(beacon);
+
+// park in the starting block
+{
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshLambertMaterial({ color: 0x2f5a3a }));
+  grass.rotation.x = -Math.PI / 2; grass.position.y = .04; scene.add(grass);
+  for (let k = 0; k < 14; k++) {
+    const a = k / 14 * Math.PI * 2, r = 9 + (k % 2) * 4, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    put('trunk', x, 1.2, z, .35, 2.4, .35); put('crown', x, 3.6, z, 2 + Math.random() * .6, 2.2 + Math.random(), 2 + Math.random() * .6);
+  }
+  put('fountain', 0, .5, 0, 3.4, 1, 3.4);
+}
+// street lamps along every road
+const roadsAt = []; for (let k = 0; k <= N; k++) roadsAt.push(k * BLOCK - HALF - BLOCK / 2);
+for (const r of roadsAt) for (let s = -HALF; s < HALF; s += BLOCK / 2) {
+  put('pole', r + 5.6, 3.5, s, .18, 7, .18); put('lamp', r + 5.6, 7.1, s, .5, .3, .5); put('pool', r + 4.5, .06, s, 4, 1, 4);
+  put('pole', s, 3.5, r - 5.6, .18, 7, .18); put('lamp', s, 7.1, r - 5.6, .5, .3, .5); put('pool', s, .06, r - 4.5, 4, 1, 4);
+}
+// distant skyline silhouettes
+for (let k = 0; k < 90; k++) {
+  const a = Math.random() * Math.PI * 2, r = 470 + Math.random() * 160, h = 30 + Math.random() * 150;
+  put('far', Math.cos(a) * r, h / 2, Math.sin(a) * r, 20 + Math.random() * 30, h, 20 + Math.random() * 30);
+}
+const lambert = c => new THREE.MeshLambertMaterial({ color: c });
+const glow = c => new THREE.MeshBasicMaterial({ color: c });
+const blinkMat = glow(0xff2a2a);
+const poolMat = new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending });
+const unitBox = new THREE.BoxGeometry(1, 1, 1), unitCyl = new THREE.CylinderGeometry(.5, .5, 1, 12), unitSph = new THREE.SphereGeometry(.5, 12, 8);
+const poolGeo = new THREE.CircleGeometry(.5, 20).rotateX(-Math.PI / 2);
+const kinds = {
+  cornice: [unitBox, lambert(0x1c1a26)], base: [unitBox, lambert(0xffffff)], tank: [unitCyl, lambert(0x6b4a32)], legs: [unitBox, lambert(0x2a2830)],
+  ac: [unitBox, lambert(0x8a8796)], mast: [unitCyl, lambert(0x9a98a8)], blink: [unitSph, blinkMat], trunk: [unitCyl, lambert(0x4a3020)],
+  crown: [unitSph, lambert(0x2f7a45)], fountain: [unitCyl, lambert(0x6f7a90)], pole: [unitCyl, lambert(0x22202c)], lamp: [unitBox, glow(0xffe2a8)],
+  pool: [poolGeo, poolMat], far: [unitBox, new THREE.MeshBasicMaterial({ color: 0x2a1e4e, fog: false })]
+};
+for (const name in inst) {
+  const list = inst[name], [geo, mat] = kinds[name];
+  const im = new THREE.InstancedMesh(geo, mat, list.length);
+  list.forEach((p, k) => { M4.compose(V1.set(p[0], p[1], p[2]), Q0, S1.set(p[3], p[4], p[5])); im.setMatrixAt(k, M4); if (name === 'base') im.setColorAt(k, new THREE.Color(p[6])); });
+  if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  scene.add(im);
+}
+// traffic
+const CARS = 70, carColors = [0xd94a3d, 0xf2c14e, 0x3d7bd9, 0xe8e6f0, 0x2b2b33, 0x3fb38a];
+const cars = new THREE.InstancedMesh(unitBox, lambert(0xffffff), CARS), carLights = new THREE.InstancedMesh(unitBox, glow(0xfff4d0), CARS);
+const traffic = [];
+for (let k = 0; k < CARS; k++) {
+  const alongX = k % 2 === 0, dir = Math.random() < .5 ? 1 : -1;
+  traffic.push({ alongX, dir, road: roadsAt[(Math.random() * roadsAt.length) | 0] + dir * 2.4, s: (Math.random() - .5) * 2 * HALF, v: 9 + Math.random() * 8 });
+  cars.setColorAt(k, new THREE.Color(carColors[k % carColors.length]));
+}
+scene.add(cars, carLights);
+function updateTraffic(dt) {
+  traffic.forEach((c, k) => {
+    c.s += c.v * c.dir * dt; if (c.s > HALF + 30) c.s = -HALF - 30; if (c.s < -HALF - 30) c.s = HALF + 30;
+    const x = c.alongX ? c.s : c.road, z = c.alongX ? c.road : c.s;
+    const fx = c.alongX ? c.dir : 0, fz = c.alongX ? 0 : c.dir;
+    M4.compose(V1.set(x, .8, z), Q0, S1.set(c.alongX ? 4.2 : 2, 1.3, c.alongX ? 2 : 4.2)); cars.setMatrixAt(k, M4);
+    M4.compose(V1.set(x + fx * 2.15, .75, z + fz * 2.15), Q0, S1.set(c.alongX ? .1 : 1.6, .3, c.alongX ? 1.6 : .1)); carLights.setMatrixAt(k, M4);
+  });
+  cars.instanceMatrix.needsUpdate = carLights.instanceMatrix.needsUpdate = true;
+}
+updateTraffic(0);
 
 // ---------- rings ----------
 const rings = [];
@@ -189,19 +287,21 @@ const webGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), ne
 const webLine = new THREE.Line(webGeo, new THREE.LineBasicMaterial({ color: 0xffffff })); webLine.frustumCulled = false; webLine.visible = false; scene.add(webLine);
 
 // ---------- state ----------
-const pos = new THREE.Vector3(0, 1, 0), vel = new THREE.Vector3();
+const pos = new THREE.Vector3(0, 1, 9), vel = new THREE.Vector3();
 let yaw = Math.PI, pitch = -.15, onGround = false, wall = null, sliding = false;
 let anchor = null, ropeLen = 0, zipping = false, collected = 0, t0 = 0, playing = false, finished = false, facing = Math.PI;
 const keys = {}; let mouseWeb = false;
 const G = 32, RUN = 16, SPRINT_SLIDE = 26;
 
 // ---------- input ----------
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && playing) zip(); if (e.code === 'Space' && playing) jump(); if (e.code === 'KeyR' && finished) location.reload(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && playing) zip(); if (e.code === 'Space' && playing) jump(); if (e.code === 'KeyR' && finished) location.reload(); if (e.code === 'KeyF') attack(); });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => { camDist = Math.max(4, Math.min(22, camDist + Math.sign(e.deltaY) * 1.2)); }, { passive: true });
 addEventListener('keyup', e => { keys[e.code] = false; });
-canvas.addEventListener('mousedown', e => { if (!playing) return; if (e.button === 0) mouseWeb = true; if (document.pointerLockElement !== canvas) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} } });
+canvas.addEventListener('mousedown', e => { if (!playing) return; if (e.button === 0) mouseWeb = true; if (e.button === 2) attack(); if (document.pointerLockElement !== canvas) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} } });
 addEventListener('mouseup', e => { if (e.button === 0) mouseWeb = false; });
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas || e.buttons) look(e.movementX, e.movementY, .0025); });
-function look(dx, dy, s) { yaw -= dx * s; pitch = Math.max(-1.2, Math.min(.9, pitch - dy * s)); }
+function look(dx, dy, s) { yaw -= dx * s; pitch = Math.max(-1.45, Math.min(1.35, pitch - dy * s)); }
 // touch
 const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }; let lookId = null, lx = 0, ly = 0, touchWeb = false;
 const stickEl = $('stick');
@@ -218,6 +318,7 @@ const hold = (id, on, off) => { const b = $(id); b.addEventListener('touchstart'
 hold('tWeb', () => touchWeb = true, () => touchWeb = false);
 hold('tJump', () => jump());
 hold('tSlide', () => keys.KeyC = true, () => keys.KeyC = false);
+hold('tHit', () => attack());
 
 // ---------- helpers ----------
 function rayBox(o, d, b) { // slab test, returns distance or Infinity
@@ -245,7 +346,7 @@ function findAnchor() {
   return best;
 }
 function attach(p) { anchor = p; ropeLen = Math.max(6, pos.distanceTo(p)); webLine.visible = true; }
-function release() { if (anchor && !zipping) { const f = camForward(); f.y = 0; f.normalize(); vel.addScaledVector(f, 4); vel.y += 7; } anchor = null; zipping = false; webLine.visible = false; }
+function release() { if (anchor && !zipping) { const f = camForward(); f.y = 0; f.normalize(); vel.addScaledVector(f, 4); vel.y += 7; if (vel.length() > 15) flipT = .7; } anchor = null; zipping = false; webLine.visible = false; }
 function zip() {
   const o = pos.clone().add(new THREE.Vector3(0, 1.6, 0));
   const p = castRay(o, camForward(), 110);
@@ -257,6 +358,149 @@ function jump() {
   else if (anchor) release();
 }
 let msgT = 0; function flash(t) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = 1.4; }
+
+// ---------- enemies ----------
+const enemies = [], bolts = [], webBalls = [];
+let hp = 100, lastHit = -99, defeated = 0, attackCd = 0, punchT = 0, flipT = 0, now = 0;
+const boltGeo = new THREE.SphereGeometry(.28, 8, 6), boltMat = glow(0xff4a1f);
+const webBallGeo = new THREE.SphereGeometry(.35, 8, 6), webMat = glow(0xffffff);
+const cocoonGeo = new THREE.SphereGeometry(.6, 12, 8), cocoonMat = lambert(0xf2f0ff);
+function heightAt(x, z, maxY) { let y = 0; for (const b of boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.h <= maxY + .01) y = Math.max(y, b.h); return y; }
+function makeThug() {
+  const g = new THREE.Group(), jacket = lambert(0x8a2b3a);
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  add(new THREE.BoxGeometry(.7, .75, .4), jacket, 0, 1.25, 0);
+  add(new THREE.BoxGeometry(.6, .8, .34), lambert(0x22222a), 0, .45, 0);
+  add(new THREE.SphereGeometry(.23, 12, 10), lambert(0x3a3a44), 0, 1.85, 0);
+  add(new THREE.BoxGeometry(.32, .08, .05), glow(0xff3030), 0, 1.88, .2);
+  add(new THREE.BoxGeometry(.18, .7, .18), jacket, -.45, 1.2, 0);
+  add(new THREE.BoxGeometry(.12, .14, .6), lambert(0x111111), .45, 1.15, .35);
+  return { g, mats: [jacket] };
+}
+function makeDrone() {
+  const g = new THREE.Group(), shell = lambert(0x2b2f3d);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(.7, 14, 10), shell); g.add(core);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(.25, 10, 8), glow(0xff2a2a)); eye.position.z = .6; g.add(eye);
+  const rotors = [];
+  for (const [x, z] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, 1.3), shell); arm.position.set(x / 2, 0, z / 2); arm.rotation.y = Math.atan2(x, z); g.add(arm);
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .04, 14), new THREE.MeshBasicMaterial({ color: 0xaab0c8, transparent: true, opacity: .5 })); r.position.set(x, .12, z); g.add(r); rotors.push(r);
+  }
+  return { g, mats: [shell], rotors };
+}
+function spawnEnemies() {
+  const roofs = boxes.filter(b => b.h < 110 && b.x1 - b.x0 > 10 && b !== tallest);
+  for (let k = 0; k < 14; k++) { // rooftop thugs
+    const b = roofs[(Math.random() * roofs.length) | 0], m = makeThug();
+    const e = { type: 'thug', ...m, hp: 2, stun: 0, cd: 1 + Math.random() * 2, alive: true, bounds: { x0: b.x0 + 1, x1: b.x1 - 1, z0: b.z0 + 1, z1: b.z1 - 1 }, y: b.h };
+    e.pos = new THREE.Vector3((b.x0 + b.x1) / 2, b.h, (b.z0 + b.z1) / 2); e.target = e.pos.clone(); enemies.push(e);
+  }
+  for (let k = 0; k < 6; k++) { // street thugs at crossings
+    const x = roadsAt[1 + ((Math.random() * (N - 1)) | 0)], z = roadsAt[1 + ((Math.random() * (N - 1)) | 0)], m = makeThug();
+    const e = { type: 'thug', ...m, hp: 2, stun: 0, cd: 2, alive: true, bounds: { x0: x - 6, x1: x + 6, z0: z - 6, z1: z + 6 }, y: 0 };
+    e.pos = new THREE.Vector3(x, 0, z); e.target = e.pos.clone(); enemies.push(e);
+  }
+  for (let k = 0; k < 8; k++) { // patrol drones
+    const m = makeDrone();
+    const e = { type: 'drone', ...m, hp: 1, stun: 0, cd: 2 + Math.random() * 2, alive: true, vy: 0, falling: false, phase: Math.random() * 9 };
+    e.home = new THREE.Vector3((Math.random() - .5) * HALF * 1.6, 60 + Math.random() * 60, (Math.random() - .5) * HALF * 1.6);
+    e.pos = e.home.clone(); enemies.push(e);
+  }
+  for (const e of enemies) { e.g.position.copy(e.pos); scene.add(e.g); }
+}
+spawnEnemies();
+function segDist(a, b, c) { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, c.clone().sub(a).dot(ab) / (ab.lengthSq() || 1))); return a.clone().addScaledVector(ab, t).distanceTo(c); }
+function visible(from, to) { const d = to.clone().sub(from), L = d.length(); const p = castRay(from, d.divideScalar(L), L); return !p; }
+function shoot(e) {
+  const from = e.pos.clone().add(new THREE.Vector3(0, e.type === 'thug' ? 1.2 : 0, 0));
+  const aim = pos.clone().add(new THREE.Vector3(0, 1.1, 0)).addScaledVector(vel, .25);
+  if (!visible(from, aim)) return;
+  const m = new THREE.Mesh(boltGeo, boltMat); m.position.copy(from); scene.add(m);
+  bolts.push({ m, v: aim.sub(from).normalize().multiplyScalar(34), life: 3 });
+}
+function hurtEnemy(e, n, stun) {
+  e.hp -= n; e.stun = Math.max(e.stun, stun); e.flash = .15;
+  if (e.hp <= 0) defeat(e);
+}
+function defeat(e) {
+  if (!e.alive) return;
+  e.alive = false; defeated++; flash(`אויב נוטרל! ${defeated}/${enemies.length}`);
+  const c = new THREE.Mesh(cocoonGeo, cocoonMat); c.scale.set(1, 1.6, 1); c.position.y = .9; e.g.add(c);
+  e.g.children.forEach(o => { if (o !== c) o.visible = false; });
+  if (e.type === 'drone') e.falling = true;
+}
+function damage(n) {
+  if (!playing) return;
+  hp -= n; lastHit = now; $('hurt').style.opacity = .8; setTimeout(() => $('hurt').style.opacity = 0, 160);
+  if (hp <= 0) { hp = 100; release(); pos.set(0, 1, 9); vel.set(0, 0, 0); t0 -= 10000; flash('נפלתם! חזרה לפארק (+10 שניות)'); }
+}
+function attack() {
+  if (!playing || attackCd > 0) return;
+  attackCd = .35;
+  const chest = pos.clone().add(new THREE.Vector3(0, 1.1, 0));
+  let near = null, nd = 4.5;
+  for (const e of enemies) if (e.alive) { const d = e.pos.clone().add(new THREE.Vector3(0, e.type === 'thug' ? 1 : 0, 0)).distanceTo(chest); if (d < nd) { nd = d; near = e; } }
+  if (near) { punchT = .25; hurtEnemy(near, 1, .8); const push = near.pos.clone().sub(pos).setY(0).normalize(); near.pos.addScaledVector(push, near.type === 'thug' ? .5 : 1.5); flash('בום!'); return; }
+  const f = camForward(); let best = null, bs = .88;
+  for (const e of enemies) if (e.alive) { const d = e.pos.clone().sub(chest), L = d.length(); if (L > 70) continue; const s = d.divideScalar(L).dot(f); if (s > bs) { bs = s; best = e; } }
+  if (!best) { let md = 25; for (const e of enemies) if (e.alive) { const L = e.pos.distanceTo(chest); if (L < md) { md = L; best = e; } } }
+  const m = new THREE.Mesh(webBallGeo, webMat); m.position.copy(chest); scene.add(m);
+  webBalls.push({ m, target: best, v: f.clone().multiplyScalar(60), life: 1.6 });
+}
+function updateEnemies(dt) {
+  const chest = pos.clone().add(new THREE.Vector3(0, 1.1, 0)), spd = vel.length();
+  for (const e of enemies) {
+    if (e.flash > 0) { e.flash -= dt; e.mats.forEach(m => m.emissive.setHex(e.flash > 0 ? 0xff4040 : 0)); }
+    if (!e.alive) {
+      if (e.falling) { e.vy -= G * dt; e.pos.y += e.vy * dt; const fy = heightAt(e.pos.x, e.pos.z, e.pos.y + 1); if (e.pos.y <= fy) { e.pos.y = fy; e.falling = false; } e.g.position.copy(e.pos); }
+      continue;
+    }
+    const d = chest.clone().sub(e.pos), dist = d.length();
+    if (spd > 17 && dist < 2.2) { defeat(e); vel.y = Math.max(vel.y, 10); flash('בעיטה מעופפת!'); continue; } // dive kick
+    if (e.type === 'drone') {
+      e.rotors.forEach(r => r.rotation.y += dt * 40);
+      e.phase += dt;
+      let goal;
+      if (e.stun > 0) { e.stun -= dt; e.g.rotation.z = Math.sin(e.phase * 20) * .4; e.pos.y -= 2 * dt; e.g.position.copy(e.pos); continue; }
+      e.g.rotation.z = 0;
+      if (dist < 75) { const a = e.phase * .6; goal = pos.clone().add(new THREE.Vector3(Math.cos(a) * 13, 7 + Math.sin(e.phase) * 2, Math.sin(a) * 13)); e.cd -= dt; if (e.cd <= 0) { e.cd = 1.8 + Math.random() * 1.5; shoot(e); } }
+      else goal = e.home.clone().add(new THREE.Vector3(Math.cos(e.phase * .3) * 30, Math.sin(e.phase) * 3, Math.sin(e.phase * .3) * 30));
+      goal.y = Math.max(goal.y, heightAt(goal.x, goal.z, 999) + 4);
+      e.pos.lerp(goal, Math.min(1, 1.2 * dt));
+      e.g.lookAt(pos.x, e.pos.y, pos.z);
+    } else {
+      if (e.stun > 0) { e.stun -= dt; e.g.rotation.x = -.4; e.g.position.copy(e.pos); continue; }
+      e.g.rotation.x = 0;
+      if (dist < 48) {
+        e.g.rotation.y = Math.atan2(chest.x - e.pos.x, chest.z - e.pos.z);
+        e.cd -= dt; if (e.cd <= 0) { e.cd = 1.4 + Math.random() * 1.4; shoot(e); }
+      } else {
+        const to = e.target.clone().sub(e.pos); to.y = 0;
+        if (to.length() < .5) { const B = e.bounds; e.target.set(B.x0 + Math.random() * (B.x1 - B.x0), e.y, B.z0 + Math.random() * (B.z1 - B.z0)); }
+        else { to.normalize(); e.pos.addScaledVector(to, 3 * dt); e.g.rotation.y = Math.atan2(to.x, to.z); }
+      }
+      const B = e.bounds; e.pos.x = Math.max(B.x0, Math.min(B.x1, e.pos.x)); e.pos.z = Math.max(B.z0, Math.min(B.z1, e.pos.z)); e.pos.y = e.y;
+    }
+    e.g.position.copy(e.pos);
+  }
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i]; const prev = b.m.position.clone(); b.m.position.addScaledVector(b.v, dt); b.life -= dt;
+    const p = b.m.position; let dead = b.life <= 0;
+    if (!dead && segDist(prev, p, chest) < 1.1) { damage(10); dead = true; }
+    if (!dead && (p.y < 0 || boxes.some(x => p.x > x.x0 && p.x < x.x1 && p.z > x.z0 && p.z < x.z1 && p.y < x.h))) dead = true;
+    if (dead) { scene.remove(b.m); bolts.splice(i, 1); }
+  }
+  for (let i = webBalls.length - 1; i >= 0; i--) {
+    const w = webBalls[i]; w.life -= dt;
+    if (w.target && w.target.alive) { const tp = w.target.pos.clone().add(new THREE.Vector3(0, w.target.type === 'thug' ? 1 : 0, 0)); w.v.lerp(tp.sub(w.m.position).normalize().multiplyScalar(60), Math.min(1, 10 * dt)); }
+    const prev = w.m.position.clone(); w.m.position.addScaledVector(w.v, dt);
+    let dead = w.life <= 0;
+    for (const e of enemies) if (!dead && e.alive && segDist(prev, w.m.position, e.pos.clone().add(new THREE.Vector3(0, e.type === 'thug' ? 1 : 0, 0))) < 1.4) { hurtEnemy(e, 1, 2.5); dead = true; }
+    if (dead) { scene.remove(w.m); webBalls.splice(i, 1); }
+  }
+  if (now - lastHit > 4) hp = Math.min(100, hp + 8 * dt);
+  attackCd -= dt;
+}
 
 // ---------- physics ----------
 function step(dt) {
@@ -325,7 +569,7 @@ function step(dt) {
 }
 
 // ---------- animation / camera ----------
-let clockT = 0, camPos = new THREE.Vector3(0, 6, 10);
+let clockT = 0, camPos = new THREE.Vector3(0, 6, 10), camDist = 8;
 function animate(dt) {
   clockT += dt;
   const hs = Math.hypot(vel.x, vel.z);
@@ -341,6 +585,8 @@ function animate(dt) {
     armR.rotation.z = -Math.atan2(d.x, d.y) * .2;
   } else if (!onGround) { armL.rotation.x = armR.rotation.x = -2.4; legL.rotation.x = .7; legR.rotation.x = -.4; body.rotation.x = vel.y < 0 ? .3 : -.2; }
   else { armL.rotation.x = run * .9; armR.rotation.x = -run * .9; legL.rotation.x = -run; legR.rotation.x = run; armR.rotation.z = 0; }
+  if (punchT > 0) { punchT -= dt; armR.rotation.x = -Math.PI / 2; armR.rotation.z = 0; body.rotation.y = -.4; }
+  if (flipT > 0) { flipT -= dt; if (onGround || anchor) flipT = 0; else body.rotation.x = -(1 - flipT / .7) * Math.PI * 2; }
   if (custom) { custom.rotation.x = body.rotation.x; custom.position.y = body.position.y; }
   if (mixer) mixer.update(dt);
 
@@ -351,9 +597,11 @@ function animate(dt) {
   if (anchor) { const a = webGeo.attributes.position; const hand = new THREE.Vector3(.4, 2.1, 0).applyEuler(hero.rotation).add(pos); a.setXYZ(0, hand.x, hand.y, hand.z); a.setXYZ(1, anchor.x, anchor.y, anchor.z); a.needsUpdate = true; }
 
   const speed = vel.length();
-  const dist = 7 + Math.min(8, speed * .18);
+  let dist = camDist + Math.min(8, speed * .18);
   const f = camForward();
-  const want = pos.clone().add(new THREE.Vector3(0, 2.2, 0)).addScaledVector(f, -dist);
+  const pivot = pos.clone().add(new THREE.Vector3(0, 2.2, 0));
+  const hitCam = castRay(pivot, f.clone().negate(), dist + .8); if (hitCam) dist = Math.max(1.5, hitCam.distanceTo(pivot) - .8);
+  const want = pivot.clone().addScaledVector(f, -dist);
   want.y = Math.max(want.y, 1);
   camPos.lerp(want, Math.min(1, 12 * dt)); camera.position.copy(camPos);
   camera.lookAt(pos.clone().add(new THREE.Vector3(0, 1.8, 0)).addScaledVector(f, 4));
@@ -361,6 +609,9 @@ function animate(dt) {
 }
 
 function game(dt) {
+  updateEnemies(dt);
+  $('foes').textContent = defeated + '/' + enemies.length;
+  $('hp').style.width = Math.max(0, hp) + '%';
   for (const r of rings) {
     if (!r.visible) continue;
     r.rotation.y += dt * 1.5;
@@ -379,7 +630,7 @@ function finish() {
   try { best = parseFloat(localStorage.getItem('webBest')); if (!best || t < best) { localStorage.setItem('webBest', t); best = t; } } catch (_) {}
   $('start').style.display = 'grid';
   document.querySelector('#start h1').innerHTML = 'הגעתם <span>לפסגה!</span>';
-  $('intro').textContent = `זמן: ${t.toFixed(1)} שניות` + (best ? ` · שיא: ${best.toFixed(1)}` : '') + '. רוצים לנסות עיר חדשה?';
+  $('intro').textContent = `זמן: ${t.toFixed(1)} שניות · אויבים שנוטרלו: ${defeated}/${enemies.length}` + (best ? ` · שיא: ${best.toFixed(1)}` : '') + '. רוצים לנסות עיר חדשה?';
   $('go').textContent = 'עיר חדשה'; $('go').onclick = () => location.reload();
 }
 
@@ -404,8 +655,9 @@ $('go').onclick = () => {
 };
 
 let last = performance.now();
-function loop(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t; now += dt;
+  updateTraffic(dt); blinkMat.color.setHex(Math.sin(now * 4) > 0 ? 0xff2a2a : 0x401010);
   if (playing) { const n = 3; for (let i = 0; i < n; i++) step(dt / n); game(dt); }
   else { yaw += dt * .05; }
   animate(dt);
@@ -413,7 +665,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game = { pos, vel, get anchor() { return anchor; }, keys, setWeb: v => mouseWeb = v };
+window.__game = { pos, vel, get anchor() { return anchor; }, keys, setWeb: v => mouseWeb = v, enemies, setView: (y, p) => { yaw = y; pitch = p; }, get hp() { return hp; } };
 }
 </script>
 </body>
