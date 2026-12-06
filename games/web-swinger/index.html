@@ -36,14 +36,14 @@ button,.file{font:inherit;font-weight:800;border:0;border-radius:12px;min-height
 button:focus-visible,.file:focus-within{outline:3px solid #fff}
 small{display:block;margin-top:10px;color:#9d94c8;font-size:13px}
 .touch{position:fixed;bottom:18px;display:none;gap:10px;z-index:3}
-.touch.r{left:18px;flex-direction:column}
+.touch.r{left:max(18px,env(safe-area-inset-left));grid-template-columns:74px 74px}
 .touch button{width:74px;height:74px;border-radius:50%;background:#0b0820b3;color:#fff;border:2px solid #fff4;font-size:14px}
 .touch button.w{background:var(--acc);color:#1a0d00}
 #stick{position:fixed;right:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0b082080;border:2px solid #fff3;display:none;z-index:3}
 #stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff6}
 .hpw{width:150px;padding:6px}.hpw i{display:block;height:12px;border-radius:9px;background:linear-gradient(90deg,#ff3b3b,#ff9a3b);width:100%;transition:width .2s}
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px #ff1f1fcc;opacity:0;transition:opacity .25s}
-@media (pointer:coarse){.touch,#stick{display:flex}#stick{display:block}.desk{display:none}}
+@media (pointer:coarse){.touch{display:grid}#stick{display:block}.desk{display:none}}
 </style>
 </head>
 <body>
