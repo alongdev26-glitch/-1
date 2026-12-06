@@ -6,6 +6,9 @@ export type Occasion =
   | 'aseret' | 'miracles' | 'chanukah' | 'purim' | 'fast' | 'rc' | 'shabbat'
   | 'summer' | 'winter' | 'rain' | 'dew' | 'law'
   | 'weekday' | 'yomtov' | 'rh' | 'sukkot'
+  | 'notachanun' | 'erevshabbat' | 'motzash' | 'av9'
+  /** A custom only some keep ("יש נוהגים", "מי שרוצה"): starts folded. */
+  | 'custom'
   /** Said only sometimes by choice (zimun): always starts folded. */
   | 'zimun';
 
@@ -27,6 +30,11 @@ export const OCCASION_LABEL: Record<Occasion, string> = {
   rh: 'בראש השנה',
   sukkot: 'בסוכות',
   zimun: 'זימון · כשאכלו שלושה או יותר',
+  notachanun: 'בימים שאין אומרים תחנון',
+  erevshabbat: 'בערב שבת',
+  motzash: 'במוצאי שבת',
+  av9: 'בתשעה באב',
+  custom: 'יש נוהגים',
 };
 
 /** Days since the given Hebrew date of this year (negative before it). */
@@ -55,6 +63,17 @@ export function activeOccasions(date: Date = new Date(), il = true): Set<Occasio
   if (m === months.TISHREI && d <= 2) on.add('rh');
   if (m === months.TISHREI && d >= 15 && d <= 21) on.add('sukkot');
   if (!on.has('shabbat') && !on.has('yomtov')) on.add('weekday');
+  if (hd.getDay() === 5) on.add('erevshabbat');
+  // Arvit on Saturday night is read from Saturday's date.
+  if (hd.getDay() === 6) on.add('motzash');
+  if (m === months.AV && (d === 9 || (d === 10 && hd.getDay() === 0))) on.add('av9');
+  // Days without Tachanun (the common custom).
+  const noTachanun =
+    on.has('shabbat') || on.has('yomtov') || on.has('rc') || on.has('chanukah') || on.has('av9') ||
+    (m === adar && (d === 14 || d === 15)) || m === months.NISAN ||
+    (m === months.TISHREI && d >= 9) || (m === months.SIVAN && d <= 12) ||
+    (m === months.IYYAR && (d === 14 || d === 18)) || (m === months.AV && d === 15) || (m === months.SHVAT && d === 15);
+  if (noTachanun) on.add('notachanun');
 
   // משיב הרוח from Shemini Atzeret (22 Tishrei) until the first day of Pesach; ותן טל ומטר from 7 Cheshvan.
   const afterPesach = m >= months.NISAN && m < months.TISHREI && !(m === months.NISAN && d < 15);

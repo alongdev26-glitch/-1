@@ -131,8 +131,13 @@ const LABELS = [
   [/^בחנוכה ופורים/, 'miracles'],
   [/^בחנוכה/, 'chanukah'],
   [/^בפורים/, 'purim'],
-  [/^בתענית|^בצום/, 'fast'],
-  [/^בליל ראש חודש|^בראש חודש|^ביום טוב|^בחול המועד|^לראש חודש/, 'rc'],
+  [/^בתענית|^בצום|^נוסח עננו/, 'fast'],
+  [/^בליל ראש חודש|^בראש חודש|^בראש חדש|^ביום טוב|^בחול המועד|^בחוה"מ|^בחוה״מ|^לראש חודש/, 'rc'],
+  [/^בימים שאין (בהם |אומרים בהם )?תחנון/, 'notachanun'],
+  [/^בערב שבת/, 'erevshabbat'],
+  [/^במוצאי שבת|^במוצ"ש/, 'motzash'],
+  [/^במנחת תשעה באב|^בתשעה באב|^בט' באב/, 'av9'],
+  [/^מי שרוצה|^יש נוהגים|^ויש נוהגים|^ויש מוסיפים|^ויש המוסיפים|^ואחר הקדיש יש אומרים|^בתפילת ערבית בארץ ישראל יש נוהגים/, 'custom'],
   [/^בשבת/, 'shabbat'],
   [/^בחול/, 'weekday'],
   [/^בר''ח|^בר"ח/, 'rc'],
@@ -195,11 +200,16 @@ function tag(paras) {
       p.o = c;
       paras[i + 1].o = c;
       i++;
+      // A run of lines that open alike (each "אבינו מלכנו …") is all part of it.
+      const head = raw(paras[i].t).split(/\s+/).slice(0, 2).join(' ');
+      while (head.split(' ').length === 2 && paras[i + 1] && !paras[i + 1].o && raw(paras[i + 1].t).startsWith(head + ' ')) paras[++i].o = c;
     } else if (code) p.o = refine(code, t);
-    else if (/יעלה ויבוא|יעלה ויבא/.test(t.slice(0, 40))) {
-      p.o = 'rc';
-      // The festival names inside it ("לפסח: …", "בסוכות: …") and its ending (זכרנו…) belong to it too.
-      while (paras[i + 1] && /^(\S+( \S+)?:|\S+ \S+ \S+:|לרחם בו|זכרנו)/.test(raw(paras[i + 1].t))) paras[++i].o = 'rc';
+    else if (/יעלה ויבוא|יעלה ויבא/.test(t.slice(0, 40))) p.o = 'rc';
+    if (p.o === 'rc' || paras[i].o === 'rc') {
+      // Inside יעלה ויבוא, the festival names ("לפסח: …", "בחוה"מ סוכות: …") and its ending (זכרנו…) belong to it.
+      if (/יעלה ויבוא|יעלה ויבא/.test(raw(paras[i].t).slice(0, 60)))
+        while (paras[i + 1] && /^(\S+( \S+)?:|\S+ \S+ \S+:|לרחם בו|זכרנו)/.test(raw(paras[i + 1].t))) paras[++i].o = 'rc';
+      continue;
     }
     else if (/^ו?על הנסים/.test(t)) p.o = 'miracles';
     else if (/^עננו /.test(t)) p.o = 'fast';

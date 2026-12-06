@@ -120,7 +120,7 @@ function groupSections(sections: LoadedPrayer['sections']): Group[] {
 }
 
 type Para = LoadedPrayer['sections'][number]['paras'][number];
-type FoldItem = Para | { fold: Occasion; today: boolean; label: string; paras: Para[] };
+type FoldItem = Para | { fold: Occasion; today: boolean; label: string; cue: Para | null; paras: Para[] };
 
 /** A short cue like "בחנוכה אומרים:" names its group; a longer note stays inside it. */
 const cueLabel = (p: Para) => (p.n && p.t.length <= 60 ? p.t.replace(/[:.\s]+$/, '') : null);
@@ -144,9 +144,10 @@ function foldParas(paras: Para[], today: Set<Occasion>): FoldItem[] {
       continue;
     }
     const cue = cueLabel(p);
-    out.push({ fold: o, today: today.has(o), label: cue ?? OCCASION_LABEL[o], paras: cue ? [] : [p] });
+    out.push({ fold: o, today: today.has(o), label: cue ?? OCCASION_LABEL[o], cue: cue ? p : null, paras: cue ? [] : [p] });
   }
-  return out;
+  // A cue with nothing after it ("בראש חודש אומרים כאן הלל") is just an instruction: show it as one.
+  return out.map((it) => ('fold' in it && !it.paras.length && it.cue ? it.cue : it));
 }
 
 function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
