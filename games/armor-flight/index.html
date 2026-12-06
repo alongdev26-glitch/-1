@@ -52,8 +52,9 @@ kbd{background:#ffffff18;border-radius:6px;padding:0 7px;font:inherit;font-weigh
 .tc{display:none}
 #fstick{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#07111fa0;border:2px solid #38e1ff55;z-index:3;touch-action:none;display:none}
 #fstick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#38e1ffaa;box-shadow:0 0 16px #38e1ff}
-#fbtns{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:none;grid-template-columns:68px 68px;gap:10px;z-index:3}
-#fbtns button{width:68px;height:68px;border-radius:50%;background:#07111fa0;border:2px solid #ffffff40;font-size:14px;touch-action:none;-webkit-user-select:none;user-select:none}
+#fbtns{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:none;grid-template-columns:repeat(3,62px);gap:9px;z-index:3}
+#fbtns button.f{background:#ff5a3a;color:#fff;border-color:#ff5a3a}#fbtns button.m{background:#ffa03a;color:#1d0f00;border-color:#ffa03a}
+#fbtns button{width:62px;height:62px;border-radius:50%;background:#07111fa0;border:2px solid #ffffff40;font-size:14px;touch-action:none;-webkit-user-select:none;user-select:none}
 #fbtns button.b{background:#38e1ff;color:#04121d;border-color:#38e1ff}
 #fbtns button.on{transform:scale(.92);filter:brightness(1.3)}
 body.touch.flying .tc,body.touch.flying #fstick{display:block}body.touch.flying #fbtns{display:grid}
@@ -61,6 +62,17 @@ body.flying .cityui p{display:none}
 body.touch.flying .cityui{top:70px;bottom:auto;inset-inline-start:10px;inset-inline-end:auto;width:min(340px,calc(100% - 20px));padding:8px}
 body.touch.flying .cityui h2{display:none}
 body.touch .keys{display:none!important}
+#chud{position:fixed;top:66px;inset-inline-end:max(16px,env(safe-area-inset-left));display:none;flex-direction:column;gap:6px;align-items:flex-end;z-index:2;pointer-events:none;font-weight:600;font-size:14px}
+#chud .p{background:var(--panel);border-radius:999px;padding:4px 12px;white-space:nowrap}#chud b{color:var(--acc)}
+#chud .hpb{width:170px;height:12px;border-radius:9px;background:#ffffff1a;overflow:hidden;padding:0}#chud .hpb i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4a3a,#38e1ff);transition:width .2s}
+#cMsg{position:fixed;top:30%;inset-inline:0;text-align:center;font-weight:900;font-size:clamp(22px,5vw,38px);pointer-events:none;opacity:0;transition:opacity .3s;text-shadow:0 0 20px #38e1ff,0 2px 6px #000;z-index:2}
+#cHurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 40px #ff2a1acc;opacity:0;transition:opacity .2s;z-index:1}
+#cross{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #9ff4ffcc;border-radius:50%;display:none;pointer-events:none;z-index:2}#cross::after{content:'';position:absolute;left:10px;top:10px;width:2px;height:2px;background:#9ff4ff}
+.mk{position:fixed;left:-7px;top:-7px;width:14px;height:14px;border:2px solid #ff5a3a;transform-origin:50% 50%;pointer-events:none;z-index:2;display:none;rotate:45deg}
+.mk.boss{border-color:#ffa03a;width:22px;height:22px;left:-11px;top:-11px;border-width:3px}
+.mk.edge{rotate:0deg;border:0;width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:14px solid #ff5a3a;left:-7px;top:-8px}
+.mk.edge.boss{border-left-color:#ffa03a}
+@media (max-width:700px){#chud{top:142px}#chud .hpb{width:130px}}
 @media (max-height:520px) and (min-width:701px){.card{top:70px;padding:12px;width:300px}.card p{display:none}.card h2{font-size:24px}.cityui p{display:none}.stat{margin:2px 0}.nav{margin-top:8px}}
 @media (max-width:700px){
   .card,.cityui{top:auto;bottom:10px;inset-inline:10px;width:auto;padding:14px}
@@ -100,10 +112,15 @@ body.touch .keys{display:none!important}
     <kbd>A / D</kbd><span>הצידה</span>
     <kbd>רווח / C</kbd><span>למעלה / למטה</span>
     <kbd>Shift</kbd><span>מבער מלא</span>
+    <kbd>לחיצה שמאלית / F</kbd><span>ירי קרני הדף (מתבייתות)</span>
+    <kbd>Q / לחיצה ימנית</kbd><span>מטח 4 טילים</span>
+    <kbd>H</kbd><span>הצגה / הסתרה של המקשים</span>
   </div>
 </div>
 <div id="fstick" class="tc" aria-label="ג'ויסטיק טיסה"><i></i></div>
-<div id="fbtns" class="tc"><button id="bUp">למעלה</button><button id="bBoost" class="b">מבער</button><button id="bDown">למטה</button><button id="bBrake">בלימה</button></div>
+<div id="fbtns" class="tc"><button id="bFire" class="f">ירי</button><button id="bMis" class="m">טילים</button><button id="bBoost" class="b">מבער</button><button id="bUp">למעלה</button><button id="bDown">למטה</button><button id="bBrake">בלימה</button></div>
+<div id="chud"><span class="p hpb" title="שריון"><i id="cHp"></i></span><span class="p">גל <b id="cWave">0</b> · אויבים <b id="cLeft">0</b></span><span class="p">ניקוד <b id="cScore">0</b></span><span class="p" id="cMisK"></span></div>
+<div id="cMsg"></div><div id="cHurt"></div><div id="cross"></div>
 <div class="hint" id="hint">גררו כדי לסובב · גלגלת לזום · ← → להחלפת דמות</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -516,7 +533,8 @@ const fstick = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, tbtn = {};
   const end = e => { if (e.pointerId !== fstick.id) return; fstick.id = null; fstick.x = fstick.y = 0; knob.style.transform = ''; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   function moveStick(e) { let dx = (e.clientX - fstick.cx) / 50, dy = (e.clientY - fstick.cy) / 50; const L = Math.hypot(dx, dy); if (L > 1) { dx /= L; dy /= L; } fstick.x = dx; fstick.y = dy; knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`; }
-  for (const [id, k] of [['bUp', 'up'], ['bDown', 'down'], ['bBoost', 'boost'], ['bBrake', 'brake']]) {
+  $('bMis').addEventListener('pointerdown', e => { e.preventDefault(); fireMissiles(); });
+  for (const [id, k] of [['bUp', 'up'], ['bDown', 'down'], ['bBoost', 'boost'], ['bBrake', 'brake'], ['bFire', 'fire']]) {
     const b = $(id);
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); tbtn[k] = true; b.classList.add('on'); });
     const off = () => { tbtn[k] = false; b.classList.remove('on'); };
@@ -551,8 +569,8 @@ function flyStep(dt) {
   }
   const L = 900; h.pos.x = Math.max(-L, Math.min(L, h.pos.x)); h.pos.z = Math.max(-L, Math.min(L, h.pos.z)); h.pos.y = Math.min(500, h.pos.y);
   orientHero(dt);
-  const back = h.pos.clone().addScaledVector(f, -9).add(V3(0, 2.5, 0));
-  camera.position.lerp(back, Math.min(1, 10 * dt)); camera.lookAt(h.pos.clone().addScaledVector(f, 6).add(V3(0, 1.2, 0)));
+  const back = h.pos.clone().addScaledVector(f, -9).add(V3(0, 2.3, 0)).addScaledVector(r, 2.4);
+  camera.position.lerp(back, Math.min(1, 10 * dt)); camera.lookAt(h.pos.clone().addScaledVector(f, 30).add(V3(0, 1.5, 0)).addScaledVector(r, 2.4));
 }
 function orientHero(dt) {
   const h = heroCity, sp = h.vel.length(), sf = Math.min(1, sp / 40);
@@ -581,6 +599,186 @@ function tourStep(dt) {
   camera.position.lerp(want, shotT < .05 ? 1 : Math.min(1, 4 * dt)); camera.lookAt(look);
 }
 
+// ---------- combat (free flight) ----------
+const combat = { group: new THREE.Group(), foes: [], shots: [], bolts: [], missiles: [], fx: [], hp: 100, lastHit: -99, wave: 0, score: 0, fireCd: 0, missileCd: 0, firing: false, started: false, waveT: 0 };
+city.add(combat.group); combat.group.visible = false;
+const shotGeo = new THREE.CylinderGeometry(.18, .18, 4, 6).rotateX(Math.PI / 2), shotMat = flameMat(0x9ff4ff);
+const boltGeo = new THREE.SphereGeometry(.6, 10, 8), boltMat = glowMat(0xff5a1f), plasmaGeo = new THREE.SphereGeometry(1.6, 14, 10), plasmaMat = glowMat(0xffa02a);
+const missileGeo = new THREE.ConeGeometry(.25, 1.4, 8).rotateX(Math.PI / 2), missileMat = glowMat(0xffffff);
+const boomGeo = new THREE.SphereGeometry(1, 16, 12);
+function groundAt(x, z) { let y = 0; for (const b of boxes) if (x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2) y = Math.max(y, b.h); return y; }
+function insideBuilding(p) { if (p.y < 0) return true; for (const b of boxes) if (p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y < b.h) return true; return false; }
+function segDist(a, b, c) { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, c.clone().sub(a).dot(ab) / (ab.lengthSq() || 1))); return a.clone().addScaledVector(ab, t).distanceTo(c); }
+const FOE = {
+  hunter: { build: () => buildHunter(), scale: 2.2, hp: 4, r: 3.4, cy: 3.4, score: 100 },
+  swarm: { build: () => buildSwarm(), scale: 2.3, hp: 1, r: 2.6, cy: 3.2, score: 50 },
+  titan: { build: () => buildTitan(), scale: 3.2, hp: 40, r: 7, cy: 10, score: 1000 }
+};
+function spawnFoe(type, at) {
+  const d = FOE[type], m = d.build(), wrap = new THREE.Group();
+  m.g.scale.setScalar(d.scale); wrap.add(m.g); combat.group.add(wrap);
+  const f = { type, d, m, wrap, hp: d.hp, cd: 1.5 + Math.random() * 2, phase: Math.random() * 9, pos: at.clone(), vel: V3(), alive: true, flash: 0 };
+  wrap.position.copy(f.pos); combat.foes.push(f); return f;
+}
+function nextWave() {
+  combat.wave++; combat.waveT = 0;
+  const w = combat.wave, p = heroCity.pos;
+  const around = (r1, r2, y1, y2) => { const a = Math.random() * Math.PI * 2, r = r1 + Math.random() * (r2 - r1); const v = V3(p.x + Math.cos(a) * r, 0, p.z + Math.sin(a) * r); v.x = Math.max(-HALF, Math.min(HALF, v.x)); v.z = Math.max(-HALF, Math.min(SHORE + 200, v.z)); v.y = Math.max(groundAt(v.x, v.z) + 10, y1 + Math.random() * (y2 - y1)); return v; };
+  for (let k = 0; k < 2 + w; k++) spawnFoe('hunter', around(110, 200, 60, 150));
+  for (let k = 0; k < 4 + w * 2; k++) spawnFoe('swarm', around(120, 220, 50, 160));
+  if (w % 3 === 0) { const t = spawnFoe('titan', V3(40, 0, SHORE - 14)); t.home = t.pos.clone(); banner('בוס! הטיטאן נחת בטיילת'); }
+  else banner(`גל ${w}`);
+}
+let bannerT = 0;
+function banner(t) { $('cMsg').textContent = t; $('cMsg').style.opacity = 1; bannerT = 2.2; }
+function boom(at, size, color = 0xffa040) {
+  const m = new THREE.Mesh(boomGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.copy(at); m.scale.setScalar(.1); combat.group.add(m); combat.fx.push({ m, t: 0, size });
+}
+function hurtFoe(f, n, at) {
+  if (!f.alive) return;
+  f.hp -= n; f.flash = .12; boom(at || f.pos, f.type === 'titan' ? 2.5 : 1.2, 0x9ff4ff);
+  if (f.hp <= 0) {
+    f.alive = false; combat.score += f.d.score; combat.group.remove(f.wrap);
+    const c = f.pos.clone().add(V3(0, f.d.cy, 0)); boom(c, f.type === 'titan' ? 22 : 7); if (f.type === 'titan') { boom(c.clone().add(V3(4, 3, 0)), 14); boom(c.clone().add(V3(-4, -2, 2)), 16); }
+    banner(f.type === 'titan' ? 'הטיטאן הושמד!' : (f.type === 'hunter' ? 'צייד הופל' : 'עוקץ הופל'));
+  }
+}
+function heroHurt(n) {
+  combat.hp -= n; combat.lastHit = clock; $('cHurt').style.opacity = .85; setTimeout(() => $('cHurt').style.opacity = 0, 150);
+  if (combat.hp <= 0) { combat.hp = 100; heroCity.pos.set(0, HQ_H + 2.2, 0); heroCity.vel.set(0, 0, 0); boom(heroCity.pos, 6); banner('השריון קרס! חזרה למנחת'); combat.score = Math.max(0, combat.score - 500); }
+}
+function aimPoint() {
+  const cd = new THREE.Vector3(); camera.getWorldDirection(cd);
+  let best = null, bs = .965;
+  for (const f of combat.foes) if (f.alive) { const c = f.pos.clone().add(V3(0, f.d.cy, 0)), v = c.clone().sub(camera.position), L = v.length(); if (L > 320) continue; const s = v.divideScalar(L).dot(cd); if (s > bs) { bs = s; best = f; } }
+  return { foe: best, point: best ? best.pos.clone().add(V3(0, best.d.cy, 0)) : camera.position.clone().addScaledVector(cd, 260) };
+}
+function fire() {
+  const h = heroCity, a = aimPoint(), side = (combat.shotSide = -(combat.shotSide || 1));
+  const from = h.pos.clone().add(V3(0, 1.4, 0)).add(V3(Math.cos(h.root.rotation.y), 0, -Math.sin(h.root.rotation.y)).multiplyScalar(side * .5));
+  const dir = a.point.clone().sub(from).normalize();
+  const m = new THREE.Mesh(shotGeo, shotMat); m.position.copy(from); m.lookAt(from.clone().add(dir)); combat.group.add(m);
+  combat.shots.push({ m, v: dir.multiplyScalar(220).add(h.vel), life: 1.6, foe: a.foe, from: from.clone() });
+}
+function fireMissiles() {
+  if (combat.missileCd > 0) return; combat.missileCd = 6;
+  const targets = combat.foes.filter(f => f.alive).sort((a, b) => a.pos.distanceTo(heroCity.pos) - b.pos.distanceTo(heroCity.pos)).slice(0, 4);
+  if (!targets.length) return;
+  for (let k = 0; k < 4; k++) {
+    const from = heroCity.pos.clone().add(V3((k - 1.5) * .5, 1.8, 0));
+    const m = new THREE.Mesh(missileGeo, missileMat); m.position.copy(from); combat.group.add(m);
+    combat.missiles.push({ m, v: V3((k - 1.5) * 10, 25, 0).add(heroCity.vel), foe: targets[k % targets.length], life: 5, trail: 0 });
+  }
+  banner('טילים שוגרו');
+}
+function foeShoot(f) {
+  const from = f.pos.clone().add(V3(0, f.d.cy, 0)), hero = heroCity.pos.clone().add(V3(0, 1, 0));
+  const titan = f.type === 'titan', speed = titan ? 55 : (f.type === 'swarm' ? 70 : 80);
+  const L = hero.distanceTo(from); if (L > (titan ? 260 : 170)) return;
+  const aim = hero.addScaledVector(heroCity.vel, L / speed * .7);
+  const m = new THREE.Mesh(titan ? plasmaGeo : boltGeo, titan ? plasmaMat : boltMat); m.position.copy(from); combat.group.add(m);
+  combat.bolts.push({ m, v: aim.sub(from).normalize().multiplyScalar(speed), life: 5, dmg: titan ? 22 : (f.type === 'swarm' ? 5 : 9), r: titan ? 2.4 : 1.3 });
+}
+function combatStep(dt) {
+  if (!combat.started) { combat.started = true; nextWave(); }
+  const hp = heroCity.pos, hc = hp.clone().add(V3(0, 1, 0));
+  combat.fireCd -= dt; combat.missileCd -= dt;
+  if ((combat.firing || keys.KeyF || tbtn.fire) && combat.fireCd <= 0) { combat.fireCd = .16; fire(); }
+  for (const f of combat.foes) {
+    if (!f.alive) continue;
+    f.phase += dt; f.cd -= dt;
+    animateModel(f.m, clock + f.phase);
+    if (f.flash > 0) { f.flash -= dt; f.wrap.visible = Math.sin(f.flash * 80) > 0 || f.flash <= 0; }
+    const to = hp.clone().sub(f.pos), dist = to.length();
+    if (f.type === 'titan') {
+      const tgt = V3(hp.x, 0, hp.z).sub(f.pos); tgt.y = 0; const yaw = Math.atan2(tgt.x, tgt.z);
+      let dy = yaw - f.wrap.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.wrap.rotation.y += dy * Math.min(1, 1.2 * dt);
+      const step = V3(Math.sin(f.wrap.rotation.y), 0, Math.cos(f.wrap.rotation.y)).multiplyScalar(4 * dt);
+      const nx = f.pos.clone().add(step); if (nx.distanceTo(f.home) < 40 && tgt.length() > 30) f.pos.copy(nx);
+      if (f.cd <= 0) { f.cd = 1.6 + Math.random(); foeShoot(f); }
+    } else {
+      const want = f.type === 'hunter' ? 32 : 9, orbitA = f.phase * (f.type === 'hunter' ? .5 : 1.6);
+      const goal = hp.clone().add(V3(Math.cos(orbitA) * want, (f.type === 'hunter' ? 8 : 2) + Math.sin(f.phase) * 3, Math.sin(orbitA) * want));
+      goal.y = Math.max(goal.y, groundAt(goal.x, goal.z) + 4);
+      const acc = f.type === 'hunter' ? 22 : 45, max = f.type === 'hunter' ? 45 : 75;
+      if (dist > 400) f.vel.addScaledVector(to.normalize(), acc * dt);
+      f.vel.addScaledVector(goal.sub(f.pos).normalize(), acc * dt).multiplyScalar(1 - 1.2 * dt);
+      if (f.vel.length() > max) f.vel.setLength(max);
+      f.pos.addScaledVector(f.vel, dt);
+      const floorY = groundAt(f.pos.x, f.pos.z) + 3; if (f.pos.y < floorY) { f.pos.y = floorY; f.vel.y = Math.abs(f.vel.y); }
+      f.wrap.lookAt(hp.x, f.pos.y, hp.z);
+      if (f.cd <= 0) { f.cd = (f.type === 'hunter' ? 1.8 : 1.4) + Math.random() * 1.5; foeShoot(f); }
+      if (f.type === 'swarm' && dist < 3.2) { heroHurt(8); hurtFoe(f, 9); }
+    }
+    f.wrap.position.copy(f.pos);
+  }
+  for (let i = combat.shots.length - 1; i >= 0; i--) {
+    const s = combat.shots[i], prev = s.m.position.clone();
+    if (s.foe && s.foe.alive) { const c = s.foe.pos.clone().add(V3(0, s.foe.d.cy, 0)); const sp = s.v.length(); s.v.lerp(c.sub(s.m.position).normalize().multiplyScalar(sp), Math.min(1, 6 * dt)); s.m.lookAt(s.m.position.clone().add(s.v)); }
+    s.m.position.addScaledVector(s.v, dt); s.life -= dt;
+    let dead = s.life <= 0;
+    for (const f of combat.foes) if (!dead && f.alive && segDist(prev, s.m.position, f.pos.clone().add(V3(0, f.d.cy, 0))) < f.d.r) { hurtFoe(f, 1, s.m.position); dead = true; }
+    if (!dead && s.m.position.distanceTo(s.from) > 14 && insideBuilding(s.m.position)) { boom(s.m.position, .8, 0x9ff4ff); dead = true; }
+    if (dead) { combat.group.remove(s.m); combat.shots.splice(i, 1); }
+  }
+  for (let i = combat.missiles.length - 1; i >= 0; i--) {
+    const s = combat.missiles[i], prev = s.m.position.clone(); s.life -= dt;
+    if (s.foe && s.foe.alive) { const c = s.foe.pos.clone().add(V3(0, s.foe.d.cy, 0)); s.v.lerp(c.sub(s.m.position).normalize().multiplyScalar(130), Math.min(1, 3 * dt)); }
+    s.m.position.addScaledVector(s.v, dt); s.m.lookAt(s.m.position.clone().add(s.v));
+    if ((s.trail -= dt) <= 0) { s.trail = .04; boom(s.m.position, .7, 0xffffff); }
+    let dead = s.life <= 0 || insideBuilding(s.m.position);
+    for (const f of combat.foes) if (!dead && f.alive && segDist(prev, s.m.position, f.pos.clone().add(V3(0, f.d.cy, 0))) < f.d.r + 1) { hurtFoe(f, 3, s.m.position); boom(s.m.position, 5); dead = true; }
+    if (dead) { combat.group.remove(s.m); combat.missiles.splice(i, 1); }
+  }
+  for (let i = combat.bolts.length - 1; i >= 0; i--) {
+    const b = combat.bolts[i], prev = b.m.position.clone(); b.m.position.addScaledVector(b.v, dt); b.life -= dt;
+    let dead = b.life <= 0;
+    if (!dead && segDist(prev, b.m.position, hc) < b.r) { heroHurt(b.dmg); boom(b.m.position, 2, 0xff6030); dead = true; }
+    if (!dead && insideBuilding(b.m.position)) { boom(b.m.position, 1.5, 0xff6030); dead = true; }
+    if (dead) { combat.group.remove(b.m); combat.bolts.splice(i, 1); }
+  }
+  for (let i = combat.fx.length - 1; i >= 0; i--) {
+    const e = combat.fx[i]; e.t += dt; const k = e.t / (.25 + e.size * .03);
+    e.m.scale.setScalar(e.size * (.3 + k)); e.m.material.opacity = Math.max(0, .9 * (1 - k));
+    if (k >= 1) { combat.group.remove(e.m); e.m.material.dispose(); combat.fx.splice(i, 1); }
+  }
+  combat.foes = combat.foes.filter(f => f.alive);
+  if (!combat.foes.length) { combat.waveT += dt; if (combat.waveT > 2.5) { combat.hp = Math.min(100, combat.hp + 30); nextWave(); } }
+  if (clock - combat.lastHit > 5) combat.hp = Math.min(100, combat.hp + 6 * dt);
+  if (bannerT > 0 && (bannerT -= dt) <= 0) $('cMsg').style.opacity = 0;
+  // HUD
+  $('cHp').style.width = combat.hp + '%';
+  $('cWave').textContent = combat.wave; $('cLeft').textContent = combat.foes.length; $('cScore').textContent = combat.score;
+  $('bMis').textContent = combat.missileCd > 0 ? Math.ceil(combat.missileCd) : 'טילים';
+  $('cMisK').textContent = combat.missileCd > 0 ? `טילים בעוד ${Math.ceil(combat.missileCd)}` : 'טילים מוכנים (Q)';
+  updateMarkers();
+}
+const markers = [];
+function updateMarkers() {
+  const W = innerWidth, H = innerHeight, v = new THREE.Vector3();
+  let n = 0;
+  for (const f of combat.foes) {
+    if (n >= 40) break;
+    v.copy(f.pos).add(V3(0, f.d.cy, 0)).project(camera);
+    const behind = v.z > 1;
+    let x = (v.x * .5 + .5) * W, y = (-v.y * .5 + .5) * H;
+    const on = !behind && x > 0 && x < W && y > 0 && y < H;
+    if (behind) { x = W - x; y = H - y; }
+    let el = markers[n]; if (!el) { el = document.createElement('div'); el.className = 'mk'; document.body.appendChild(el); markers[n] = el; }
+    el.style.display = 'block'; el.classList.toggle('edge', !on); el.classList.toggle('boss', f.type === 'titan');
+    if (!on) { const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy, s = Math.min((W / 2 - 24) / Math.abs(dx || 1), (H / 2 - 24) / Math.abs(dy || 1)); x = cx + dx * s; y = cy + dy * s; el.style.transform = `translate(${x}px,${y}px) rotate(${Math.atan2(dy, dx)}rad)`; }
+    else el.style.transform = `translate(${x}px,${y}px)`;
+    n++;
+  }
+  for (let k = n; k < markers.length; k++) markers[k].style.display = 'none';
+}
+function combatVisible(on) { combat.group.visible = on; $('chud').style.display = on ? 'flex' : 'none'; $('cross').style.display = on && !TOUCH ? 'block' : 'none'; if (!on) markers.forEach(m => m.style.display = 'none'); }
+addEventListener('mousedown', e => { if (mode === 'city' && flyMode && e.button === 0 && document.pointerLockElement === canvas) combat.firing = true; if (mode === 'city' && flyMode && e.button === 2) fireMissiles(); });
+addEventListener('mouseup', e => { if (e.button === 0) combat.firing = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.code === 'KeyQ' && mode === 'city' && flyMode) fireMissiles(); if (e.code === 'KeyH' && flyMode) { const k = $('flyKeys'); k.style.display = k.style.display === 'none' ? 'grid' : 'none'; } });
+
 // ---------- post-processing ----------
 let composer = null, renderPass = null, bloom = null;
 if (THREE.EffectComposer && THREE.UnrealBloomPass && !/nobloom/.test(location.search)) {
@@ -606,9 +804,11 @@ function setMode(m) {
   if (renderPass) renderPass.scene = m === 'chars' ? hangar : city;
   if (bloom) { bloom.strength = m === 'chars' ? .8 : 1.1; bloom.threshold = m === 'chars' ? .75 : .6; }
   if (m === 'chars' && document.pointerLockElement) document.exitPointerLock();
+  if (window.__combatReady) combatVisible(m === 'city' && flyMode);
 }
 function setFly(on) {
-  flyMode = on; $('mFly').setAttribute('aria-pressed', on); $('mCine').setAttribute('aria-pressed', !on); $('flyKeys').style.display = on ? 'grid' : 'none'; document.body.classList.toggle('flying', on);
+  flyMode = on; $('mFly').setAttribute('aria-pressed', on); $('mCine').setAttribute('aria-pressed', !on); $('flyKeys').style.display = on ? 'grid' : 'none'; document.body.classList.toggle('flying', on); combatVisible(on);
+  clearTimeout(window.__keysT); if (on) window.__keysT = setTimeout(() => $('flyKeys').style.display = 'none', 9000);
   if (on) { heroCity.yaw = heroCity.root.rotation.y + Math.PI; heroCity.pitch = -.1; if (!TOUCH) lockMouse(); } else if (document.pointerLockElement) document.exitPointerLock();
   setMode('city');
 }
@@ -640,15 +840,16 @@ function loop(t) {
     updateSky(dt);
     if (window.__beamPivot) __beamPivot.rotation.y += dt * .8;
     if (window.__blink) __blink.visible = Math.sin(clock * 4) > -.2;
-    flyMode ? flyStep(dt) : tourStep(dt);
+    if (flyMode) { flyStep(dt); combatStep(dt); } else tourStep(dt);
   }
   composer ? composer.render() : renderer.render(mode === 'chars' ? hangar : city, camera);
   requestAnimationFrame(loop);
 }
+window.__combatReady = true;
 showChar(0); setMode('chars');
 $('load').remove();
 requestAnimationFrame(loop);
-window.__atlas = { setMode, setFly, showChar, heroCity, orbit };
+window.__atlas = { setMode, setFly, showChar, heroCity, orbit, combat, fire, fireMissiles, aimPoint };
 }
 </script>
 </body>
