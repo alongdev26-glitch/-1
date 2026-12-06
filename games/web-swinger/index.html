@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>קורים מעל העיר</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fast, playful, comic-book night over a skyline
+   IDEA: a city at dusk you cross by swinging on webs
+   PICTURE: the live 3D city itself, full screen
+   COLOUR and TYPE: dusk violet sky, teal hero, hot orange accent; Rubik
+   LAYOUT: game fills the screen, slim HUD on top, start card in the middle */
+:root{color-scheme:dark;--ink:#f4f1ff;--acc:#ff7a2f;--hero:#14c3b0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1236;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;top:0;inset-inline:0;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:12px max(16px,env(safe-area-inset-right));pointer-events:none;font-weight:800;text-shadow:0 2px 6px #0009}
+.pill{background:#0b0820b3;border-radius:999px;padding:6px 14px;font-size:15px;white-space:nowrap}
+.pill b{color:var(--acc)}
+#msg{position:fixed;top:64px;inset-inline:0;text-align:center;font-weight:800;font-size:22px;pointer-events:none;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s}
+#cross{position:fixed;left:50%;top:42%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #fff9;pointer-events:none}
+#cross.ok{border-color:var(--acc);box-shadow:0 0 8px var(--acc)}
+.card{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1b5ccc,#0b0820ee);z-index:5;padding:16px}
+.card>div{max-width:520px;width:100%;background:#120c2c;border-radius:20px;padding:26px;box-shadow:0 20px 60px #0008}
+h1{margin:0 0 6px;font-size:clamp(32px,7vw,48px);line-height:1.05;text-wrap:balance}
+h1 span{color:var(--hero)}
+p{margin:0 0 14px;color:#cfc8ee}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 18px;font-size:15px}
+kbd{background:#2a2250;border-radius:6px;padding:1px 8px;font:inherit;font-weight:800;white-space:nowrap}
+button,.file{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:46px;padding:10px 18px;cursor:pointer}
+.go{background:var(--acc);color:#1a0d00;font-size:19px;width:100%}
+.file{display:block;margin-top:10px;background:#2a2250;color:var(--ink);text-align:center}
+.file input{display:none}
+button:focus-visible,.file:focus-within{outline:3px solid #fff}
+small{display:block;margin-top:10px;color:#9d94c8;font-size:13px}
+.touch{position:fixed;bottom:18px;display:none;gap:10px;z-index:3}
+.touch.r{left:18px;flex-direction:column}
+.touch button{width:74px;height:74px;border-radius:50%;background:#0b0820b3;color:#fff;border:2px solid #fff4;font-size:14px}
+.touch button.w{background:var(--acc);color:#1a0d00}
+#stick{position:fixed;right:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0b082080;border:2px solid #fff3;display:none;z-index:3}
+#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff6}
+@media (pointer:coarse){.touch,#stick{display:flex}#stick{display:block}.desk{display:none}}
+</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+<div class="hud"><span class="pill">טבעות <b id="rings">0/10</b></span><span class="pill">זמן <b id="time">0.0</b></span><span class="pill">מהירות <b id="spd">0</b></span></div>
+<div id="cross"></div>
+<div id="msg"></div>
+<div id="stick"><i></i></div>
+<div class="touch r"><button class="w" id="tWeb">קור</button><button id="tJump">קפיצה</button><button id="tSlide">החלקה</button></div>
+<div class="card" id="start"><div>
+  <h1>קורים <span>מעל העיר</span></h1>
+  <p id="intro">התנדנדו בין גורדי השחקים, אספו 10 טבעות זוהרות ואז נחתו על המגדל הגבוה ביותר. כמה מהר תצליחו?</p>
+  <div class="keys desk">
+    <kbd>W A S D</kbd><span>ריצה / שליטה באוויר</span>
+    <kbd>עכבר</kbd><span>הסתכלות (לחיצה נועלת את העכבר)</span>
+    <kbd>לחיצה שמאלית / Shift</kbd><span>להחזיק = קור ונדנוד, לשחרר = זינוק</span>
+    <kbd>Q</kbd><span>תוך כדי נדנוד: קיצור הקור (עולים למעלה)</span>
+    <kbd>E</kbd><span>קור משיכה מהיר לנקודה שמול העיניים</span>
+    <kbd>רווח</kbd><span>קפיצה (וקפיצה מקיר)</span>
+    <kbd>C / Ctrl</kbd><span>החלקה בריצה</span>
+    <kbd>W מול קיר</kbd><span>טיפוס על בניין</span>
+  </div>
+  <button class="go" id="go">יוצאים לעיר</button>
+  <label class="file">טעינת דמות תלת-ממד משלכם (GLB)<input type="file" id="glb" accept=".glb,.gltf"></label>
+  <small id="glbInfo">אפשר לטעון קובץ GLB של דמות שרכשתם או יצרתם, והיא תחליף את הגיבור.</small>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('intro').textContent = 'מנוע התלת-ממד לא נטען. בדקו חיבור לאינטרנט ורעננו.'; throw new Error('no three'); }
+
+// ---------- renderer / scene ----------
+const canvas = $('g');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const SKY = 0x3b2a6e;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 80, 420);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1200);
+scene.add(new THREE.HemisphereLight(0xb9a8ff, 0x2a1d10, 0.75));
+const sun = new THREE.DirectionalLight(0xffb27a, 0.9); sun.position.set(-200, 160, -120); scene.add(sun);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+// sky gradient dome
+{
+  const g = new THREE.SphereGeometry(900, 24, 12);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying float h;void main(){vec3 lo=vec3(1.,.55,.35),mid=vec3(.23,.16,.43),hi=vec3(.06,.04,.16);vec3 c=h<.15?mix(lo,mid,smoothstep(-.05,.15,h)):mix(mid,hi,smoothstep(.15,.7,h));gl_FragColor=vec4(c,1.);}' });
+  scene.add(new THREE.Mesh(g, m));
+}
+
+// ---------- textures ----------
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+const facadeColors = ['#3a3f5c', '#4b3d5e', '#2f4a57', '#5a4a46', '#394150'];
+const facades = facadeColors.map(col => canvasTex(128, 128, x => {
+  x.fillStyle = col; x.fillRect(0, 0, 128, 128);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const lit = Math.random() < 0.35;
+    x.fillStyle = lit ? (Math.random() < .5 ? '#ffd27a' : '#fff1c4') : '#1b1e2e';
+    x.fillRect(c * 32 + 6, r * 32 + 7, 20, 18);
+  }
+}));
+const roofMat = new THREE.MeshLambertMaterial({ color: 0x2a2838 });
+const BLOCK = 44, N = 12, HALF = N * BLOCK / 2;
+const groundTex = canvasTex(256, 256, x => {
+  x.fillStyle = '#26232f'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#4a4656'; x.fillRect(40, 40, 176, 176);
+  x.fillStyle = '#d8c46a';
+  for (let i = 0; i < 256; i += 32) { x.fillRect(i, 18, 16, 3); x.fillRect(18, i, 3, 16); }
+});
+groundTex.repeat.set(N + 8, N + 8);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry((N + 8) * BLOCK, (N + 8) * BLOCK), new THREE.MeshLambertMaterial({ map: groundTex }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(-BLOCK / 2 + 0.01, 0, -BLOCK / 2 + 0.01); scene.add(ground);
+
+// ---------- city ----------
+const boxes = []; // {x0,x1,z0,z1,h}
+let tallest = null;
+function addBuilding(cx, cz, w, d, h) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv, nrm = geo.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {
+    const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
+    if (ny > .5) { uv.setXY(i, 0, 0); continue; }
+    uv.setXY(i, uv.getX(i) * (nx > .5 ? d : w) / 8, uv.getY(i) * h / 8);
+  }
+  const fm = new THREE.MeshLambertMaterial({ map: facades[(Math.random() * facades.length) | 0] });
+  const mesh = new THREE.Mesh(geo, [fm, fm, roofMat, roofMat, fm, fm]);
+  mesh.position.set(cx, h / 2, cz); scene.add(mesh);
+  const b = { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2, h };
+  boxes.push(b);
+  if (!tallest || h > tallest.h) tallest = b;
+  return b;
+}
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+  const cx = i * BLOCK - HALF, cz = j * BLOCK - HALF;
+  if (i === N / 2 && j === N / 2) continue; // plaza at the start
+  const centre = 1 - Math.hypot(i - N / 2, j - N / 2) / (N * .75);
+  const h = 18 + Math.random() * 60 + centre * 90 * Math.random();
+  if (Math.random() < .3) { // two towers on one block
+    addBuilding(cx - 8, cz, 13, 26, h); addBuilding(cx + 8, cz, 13, 26, h * (.6 + Math.random() * .5));
+  } else addBuilding(cx, cz, 20 + Math.random() * 10, 20 + Math.random() * 10, h);
+}
+// final tower
+{
+  const b = addBuilding(HALF - BLOCK * 2.5 + BLOCK / 2, -HALF + BLOCK * 2.5 - BLOCK / 2, 16, 16, 210);
+  boxes.splice(boxes.indexOf(b), 1); boxes.push(b); tallest = b;
+}
+const beacon = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 400, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a2f, transparent: true, opacity: .25, depthWrite: false, fog: false }));
+beacon.position.set((tallest.x0 + tallest.x1) / 2, tallest.h + 200, (tallest.z0 + tallest.z1) / 2); beacon.visible = false; scene.add(beacon);
+
+// ---------- rings ----------
+const rings = [];
+const ringGeo = new THREE.TorusGeometry(3.2, .45, 10, 32);
+for (let k = 0; k < 10; k++) {
+  const i = 1 + (Math.random() * (N - 2) | 0), j = 1 + (Math.random() * (N - 2) | 0);
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x5ff5e3 }));
+  m.position.set(i * BLOCK - HALF + BLOCK / 2, 25 + Math.random() * 55, j * BLOCK - HALF + (Math.random() - .5) * 20);
+  scene.add(m); rings.push(m);
+}
+
+// ---------- hero (original design, built from primitives) ----------
+const hero = new THREE.Group(); scene.add(hero);
+const body = new THREE.Group(); hero.add(body);
+const suit = new THREE.MeshLambertMaterial({ color: 0x14c3b0 }), dark = new THREE.MeshLambertMaterial({ color: 0x141a33 }), orange = new THREE.MeshLambertMaterial({ color: 0xff7a2f });
+const part = (geo, mat, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+part(new THREE.BoxGeometry(.62, .7, .34), suit, 0, 1.25, 0);
+part(new THREE.BoxGeometry(.64, .14, .36), orange, 0, 1.0, 0);
+part(new THREE.BoxGeometry(.56, .3, .32), dark, 0, .82, 0);
+const head = part(new THREE.SphereGeometry(.22, 16, 12), dark, 0, 1.8, 0);
+part(new THREE.BoxGeometry(.3, .07, .05), orange, 0, 1.82, .2);
+function limb(x, y, len, mat) { const pivot = new THREE.Group(); pivot.position.set(x, y, 0); body.add(pivot); part(new THREE.BoxGeometry(.17, len, .17), mat, 0, -len / 2, 0, pivot); return pivot; }
+const armL = limb(-.4, 1.55, .72, suit), armR = limb(.4, 1.55, .72, suit), legL = limb(-.16, .7, .72, dark), legR = limb(.16, .7, .72, dark);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(.6, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+let custom = null, mixer = null;
+
+// web line
+const webGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const webLine = new THREE.Line(webGeo, new THREE.LineBasicMaterial({ color: 0xffffff })); webLine.frustumCulled = false; webLine.visible = false; scene.add(webLine);
+
+// ---------- state ----------
+const pos = new THREE.Vector3(0, 1, 0), vel = new THREE.Vector3();
+let yaw = Math.PI, pitch = -.15, onGround = false, wall = null, sliding = false;
+let anchor = null, ropeLen = 0, zipping = false, collected = 0, t0 = 0, playing = false, finished = false, facing = Math.PI;
+const keys = {}; let mouseWeb = false;
+const G = 32, RUN = 16, SPRINT_SLIDE = 26;
+
+// ---------- input ----------
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && playing) zip(); if (e.code === 'Space' && playing) jump(); if (e.code === 'KeyR' && finished) location.reload(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+canvas.addEventListener('mousedown', e => { if (!playing) return; if (e.button === 0) mouseWeb = true; if (document.pointerLockElement !== canvas) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} } });
+addEventListener('mouseup', e => { if (e.button === 0) mouseWeb = false; });
+addEventListener('mousemove', e => { if (document.pointerLockElement === canvas || e.buttons) look(e.movementX, e.movementY, .0025); });
+function look(dx, dy, s) { yaw -= dx * s; pitch = Math.max(-1.2, Math.min(.9, pitch - dy * s)); }
+// touch
+const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }; let lookId = null, lx = 0, ly = 0, touchWeb = false;
+const stickEl = $('stick');
+stickEl.addEventListener('touchstart', e => { const t = e.changedTouches[0]; const r = stickEl.getBoundingClientRect(); stick.id = t.identifier; stick.x = r.left + r.width / 2; stick.y = r.top + r.height / 2; e.preventDefault(); }, { passive: false });
+canvas.addEventListener('touchstart', e => { for (const t of e.changedTouches) if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; } e.preventDefault(); }, { passive: false });
+addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === stick.id) { stick.dx = Math.max(-1, Math.min(1, (t.clientX - stick.x) / 50)); stick.dy = Math.max(-1, Math.min(1, (t.clientY - stick.y) / 50)); stickEl.firstChild.style.transform = `translate(${stick.dx * 35}px,${stick.dy * 35}px)`; }
+    if (t.identifier === lookId) { look(t.clientX - lx, t.clientY - ly, .005); lx = t.clientX; ly = t.clientY; }
+  }
+}, { passive: false });
+addEventListener('touchend', e => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.id = null; stick.dx = stick.dy = 0; stickEl.firstChild.style.transform = ''; } if (t.identifier === lookId) lookId = null; } });
+const hold = (id, on, off) => { const b = $(id); b.addEventListener('touchstart', e => { e.preventDefault(); on(); }, { passive: false }); b.addEventListener('touchend', e => { e.preventDefault(); off && off(); }); };
+hold('tWeb', () => touchWeb = true, () => touchWeb = false);
+hold('tJump', () => jump());
+hold('tSlide', () => keys.KeyC = true, () => keys.KeyC = false);
+
+// ---------- helpers ----------
+function rayBox(o, d, b) { // slab test, returns distance or Infinity
+  let tmin = 0, tmax = Infinity;
+  const lo = [b.x0, 0, b.z0], hi = [b.x1, b.h, b.z1], oo = [o.x, o.y, o.z], dd = [d.x, d.y, d.z];
+  for (let a = 0; a < 3; a++) {
+    if (Math.abs(dd[a]) < 1e-6) { if (oo[a] < lo[a] || oo[a] > hi[a]) return Infinity; continue; }
+    let t1 = (lo[a] - oo[a]) / dd[a], t2 = (hi[a] - oo[a]) / dd[a];
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2); if (tmin > tmax) return Infinity;
+  }
+  return tmin;
+}
+function castRay(o, d, max) { let best = max, hit = null; for (const b of boxes) { const t = rayBox(o, d, b); if (t < best) { best = t; hit = b; } } return hit ? o.clone().addScaledVector(d, best) : null; }
+function camForward() { return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); }
+function findAnchor() {
+  const o = pos.clone().add(new THREE.Vector3(0, 1.6, 0));
+  let best = null, score = -Infinity;
+  for (const side of [0, .45, -.45, .9, -.9]) for (const up of [.75, .95, 1.15, .55]) {
+    const a = yaw + side;
+    const d = new THREE.Vector3(-Math.sin(a) * Math.cos(up), Math.sin(up), -Math.cos(a) * Math.cos(up));
+    const p = castRay(o, d, 85);
+    if (p && p.y > pos.y + 4) { const s = -Math.abs(side) * 8 - Math.abs(p.distanceTo(o) - 35) * .3; if (s > score) { score = s; best = p; } }
+  }
+  return best;
+}
+function attach(p) { anchor = p; ropeLen = Math.max(6, pos.distanceTo(p)); webLine.visible = true; }
+function release() { if (anchor && !zipping) { const f = camForward(); f.y = 0; f.normalize(); vel.addScaledVector(f, 4); vel.y += 7; } anchor = null; zipping = false; webLine.visible = false; }
+function zip() {
+  const o = pos.clone().add(new THREE.Vector3(0, 1.6, 0));
+  const p = castRay(o, camForward(), 110);
+  if (p) { attach(p); zipping = true; flash('משיכה!'); }
+}
+function jump() {
+  if (onGround) { vel.y = sliding ? 15 : 13; onGround = false; sliding = false; }
+  else if (wall) { vel.y = 14; vel.x += wall.nx * 14; vel.z += wall.nz * 14; wall = null; }
+  else if (anchor) release();
+}
+let msgT = 0; function flash(t) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = 1.4; }
+
+// ---------- physics ----------
+function step(dt) {
+  const mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.dx;
+  const mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.dy;
+  const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+  const wish = fwd.clone().multiplyScalar(mz).addScaledVector(right, mx); const wl = Math.min(1, wish.length()); if (wl > 0) wish.normalize();
+  const webHeld = mouseWeb || touchWeb || keys.ShiftLeft || keys.ShiftRight;
+
+  if (webHeld && !anchor && !onGround) { const p = findAnchor(); if (p) attach(p); }
+  if (webHeld && !anchor && onGround) { const p = findAnchor(); if (p) { attach(p); ropeLen *= .8; vel.y = 12; pos.y += .2; onGround = false; } }
+  if (!webHeld && anchor && !zipping) release();
+
+  const slideKey = keys.KeyC || keys.ControlLeft || keys.ControlRight;
+  const hs = Math.hypot(vel.x, vel.z);
+  if (onGround) {
+    if (slideKey && hs > 7 && !sliding) { sliding = true; const k = Math.min(SPRINT_SLIDE, hs + 6) / hs; vel.x *= k; vel.z *= k; flash('החלקה!'); }
+    if (sliding && (!slideKey || hs < 4)) sliding = false;
+    if (sliding) { const f = Math.max(0, 1 - 1.1 * dt); vel.x *= f; vel.z *= f; vel.addScaledVector(right, mx * 10 * dt); }
+    else {
+      const target = wish.clone().multiplyScalar(RUN * wl);
+      const k = Math.min(1, (wl > 0 ? 10 : 12) * dt);
+      if (hs > RUN && wl > 0) { vel.x *= 1 - 2 * dt; vel.z *= 1 - 2 * dt; vel.addScaledVector(wish, 20 * dt); }
+      else { vel.x += (target.x - vel.x) * k; vel.z += (target.z - vel.z) * k; }
+    }
+  } else {
+    sliding = false;
+    vel.addScaledVector(wish, (anchor ? 14 : 9) * wl * dt);
+    vel.multiplyScalar(1 - .05 * dt);
+  }
+  if (zipping && anchor) {
+    const d = anchor.clone().sub(pos); const L = d.length();
+    vel.lerp(d.normalize().multiplyScalar(55), Math.min(1, 8 * dt));
+    if (L < 4) { zipping = false; vel.y += 10; anchor = null; webLine.visible = false; }
+  } else vel.y -= G * dt;
+
+  // wall climb
+  if (wall && !onGround && mz > 0 && !anchor) { vel.y = Math.max(vel.y, 9); }
+
+  pos.addScaledVector(vel, dt);
+
+  // rope constraint
+  if (anchor && !zipping) {
+    if (keys.KeyQ) ropeLen = Math.max(5, ropeLen - 18 * dt);
+    const d = pos.clone().sub(anchor); const L = d.length();
+    if (L > ropeLen) { d.divideScalar(L); pos.copy(anchor).addScaledVector(d, ropeLen); const vr = vel.dot(d); if (vr > 0) vel.addScaledVector(d, -vr); }
+    if (anchor.y < pos.y + 1) release();
+  }
+
+  // collisions
+  onGround = false; wall = null;
+  if (pos.y <= 0) { pos.y = 0; if (vel.y < 0) vel.y = 0; onGround = true; }
+  const R = .45;
+  for (const b of boxes) {
+    if (pos.x < b.x0 - R || pos.x > b.x1 + R || pos.z < b.z0 - R || pos.z > b.z1 + R || pos.y > b.h || pos.y + 1.8 < 0) continue;
+    const pen = [pos.x - (b.x0 - R), (b.x1 + R) - pos.x, pos.z - (b.z0 - R), (b.z1 + R) - pos.z, b.h - pos.y];
+    let mi = 0; for (let k = 1; k < 5; k++) if (pen[k] < pen[mi]) mi = k;
+    if (mi === 4 || (pen[4] < 1.2 && vel.y <= 0)) { pos.y = b.h; if (vel.y < 0) vel.y = 0; onGround = true; continue; }
+    const nx = mi === 0 ? -1 : mi === 1 ? 1 : 0, nz = mi === 2 ? -1 : mi === 3 ? 1 : 0;
+    pos.x += nx * pen[mi]; pos.z += nz * pen[mi];
+    const vn = vel.x * nx + vel.z * nz; if (vn < 0) { vel.x -= vn * nx; vel.z -= vn * nz; }
+    wall = { nx, nz };
+  }
+  if (onGround && anchor && !zipping && !webHeld) release();
+  const lim = HALF + BLOCK * 3; pos.x = Math.max(-lim, Math.min(lim, pos.x)); pos.z = Math.max(-lim, Math.min(lim, pos.z));
+}
+
+// ---------- animation / camera ----------
+let clockT = 0, camPos = new THREE.Vector3(0, 6, 10);
+function animate(dt) {
+  clockT += dt;
+  const hs = Math.hypot(vel.x, vel.z);
+  if (hs > 1) facing = Math.atan2(vel.x, vel.z);
+  let dy = facing - hero.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); hero.rotation.y += dy * Math.min(1, 10 * dt);
+  hero.position.copy(pos);
+  const run = onGround && !sliding ? Math.sin(clockT * hs * .9) * Math.min(1, hs / 8) : 0;
+  body.rotation.set(0, 0, 0); body.position.y = 0;
+  if (sliding) { body.rotation.x = -1.1; body.position.y = -.25; legL.rotation.x = legR.rotation.x = 1.3; armL.rotation.x = armR.rotation.x = -.6; }
+  else if (anchor) {
+    const d = anchor.clone().sub(pos).normalize(); body.rotation.x = Math.max(-.6, Math.min(.6, -Math.atan2(vel.y, hs) * .4));
+    armR.rotation.x = Math.PI - .2; armL.rotation.x = -.6 + Math.sin(clockT * 3) * .2; legL.rotation.x = .5; legR.rotation.x = -.3;
+    armR.rotation.z = -Math.atan2(d.x, d.y) * .2;
+  } else if (!onGround) { armL.rotation.x = armR.rotation.x = -2.4; legL.rotation.x = .7; legR.rotation.x = -.4; body.rotation.x = vel.y < 0 ? .3 : -.2; }
+  else { armL.rotation.x = run * .9; armR.rotation.x = -run * .9; legL.rotation.x = -run; legR.rotation.x = run; armR.rotation.z = 0; }
+  if (custom) { custom.rotation.x = body.rotation.x; custom.position.y = body.position.y; }
+  if (mixer) mixer.update(dt);
+
+  // shadow onto roof / ground
+  let sy = 0; for (const b of boxes) if (pos.x > b.x0 && pos.x < b.x1 && pos.z > b.z0 && pos.z < b.z1 && b.h <= pos.y + .01) sy = Math.max(sy, b.h);
+  shadow.position.set(pos.x, sy + .05, pos.z); const sc = Math.max(.3, 1 - (pos.y - sy) / 40); shadow.scale.setScalar(sc);
+
+  if (anchor) { const a = webGeo.attributes.position; const hand = new THREE.Vector3(.4, 2.1, 0).applyEuler(hero.rotation).add(pos); a.setXYZ(0, hand.x, hand.y, hand.z); a.setXYZ(1, anchor.x, anchor.y, anchor.z); a.needsUpdate = true; }
+
+  const speed = vel.length();
+  const dist = 7 + Math.min(8, speed * .18);
+  const f = camForward();
+  const want = pos.clone().add(new THREE.Vector3(0, 2.2, 0)).addScaledVector(f, -dist);
+  want.y = Math.max(want.y, 1);
+  camPos.lerp(want, Math.min(1, 12 * dt)); camera.position.copy(camPos);
+  camera.lookAt(pos.clone().add(new THREE.Vector3(0, 1.8, 0)).addScaledVector(f, 4));
+  camera.fov += ((70 + Math.min(18, speed * .35)) - camera.fov) * Math.min(1, 4 * dt); camera.updateProjectionMatrix();
+}
+
+function game(dt) {
+  for (const r of rings) {
+    if (!r.visible) continue;
+    r.rotation.y += dt * 1.5;
+    if (r.position.distanceTo(pos.clone().setY(pos.y + 1)) < 4.2) { r.visible = false; collected++; flash(collected < 10 ? `טבעת ${collected} מתוך 10` : 'כל הטבעות! למגדל הכתום!'); if (collected === 10) beacon.visible = true; }
+  }
+  if (collected === 10 && !finished && onGround && pos.x > tallest.x0 && pos.x < tallest.x1 && pos.z > tallest.z0 && pos.z < tallest.z1 && pos.y >= tallest.h - .1) finish();
+  if (!finished) $('time').textContent = ((performance.now() - t0) / 1000).toFixed(1);
+  $('rings').textContent = collected + '/10';
+  $('spd').textContent = Math.round(vel.length() * 3.6);
+  const p = findAnchor(); $('cross').className = p ? 'ok' : '';
+  if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0;
+}
+function finish() {
+  finished = true; playing = false; mouseWeb = touchWeb = false; release(); document.exitPointerLock && document.exitPointerLock();
+  const t = (performance.now() - t0) / 1000; let best = null;
+  try { best = parseFloat(localStorage.getItem('webBest')); if (!best || t < best) { localStorage.setItem('webBest', t); best = t; } } catch (_) {}
+  $('start').style.display = 'grid';
+  document.querySelector('#start h1').innerHTML = 'הגעתם <span>לפסגה!</span>';
+  $('intro').textContent = `זמן: ${t.toFixed(1)} שניות` + (best ? ` · שיא: ${best.toFixed(1)}` : '') + '. רוצים לנסות עיר חדשה?';
+  $('go').textContent = 'עיר חדשה'; $('go').onclick = () => location.reload();
+}
+
+// ---------- custom GLB ----------
+$('glb').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  if (!THREE.GLTFLoader) { $('glbInfo').textContent = 'טוען הקבצים לא זמין כרגע.'; return; }
+  $('glbInfo').textContent = 'טוען…';
+  file.arrayBuffer().then(buf => new THREE.GLTFLoader().parse(buf, '', g => {
+    const m = g.scene; const box = new THREE.Box3().setFromObject(m); const size = box.getSize(new THREE.Vector3());
+    const s = 1.9 / (size.y || 1); m.scale.setScalar(s); box.setFromObject(m); m.position.y -= box.min.y;
+    m.traverse(o => { if (o.isMesh && o.material) o.material.side = THREE.DoubleSide; });
+    if (custom) hero.remove(custom); custom = m; hero.add(m); body.visible = false;
+    if (g.animations && g.animations.length) { mixer = new THREE.AnimationMixer(m); mixer.clipAction(g.animations[0]).play(); }
+    $('glbInfo').textContent = 'הדמות נטענה: ' + file.name;
+  }, err => { $('glbInfo').textContent = 'לא הצלחתי לקרוא את הקובץ. נסו GLB אחר (קובץ GLTF צריך להיות עם הכל בפנים).'; }));
+});
+
+$('go').onclick = () => {
+  $('start').style.display = 'none'; playing = true; t0 = performance.now();
+  try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+};
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (playing) { const n = 3; for (let i = 0; i < n; i++) step(dt / n); game(dt); }
+  else { yaw += dt * .05; }
+  animate(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__game = { pos, vel, get anchor() { return anchor; }, keys, setWeb: v => mouseWeb = v };
+}
+</script>
+</body>
+</html>
