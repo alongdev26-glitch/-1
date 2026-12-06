@@ -120,21 +120,31 @@ function groupSections(sections: LoadedPrayer['sections']): Group[] {
 }
 
 type Para = LoadedPrayer['sections'][number]['paras'][number];
-type FoldItem = Para | { fold: Occasion; paras: Para[] };
+type FoldItem = Para | { fold: Occasion; today: boolean; label: string; paras: Para[] };
 
-/** Paragraphs for days other than today fold into one row per occasion; today's stay in place. */
+/** A short cue like "בחנוכה אומרים:" names its group; a longer note stays inside it. */
+const cueLabel = (p: Para) => (p.n && p.t.length <= 60 ? p.t.replace(/[:.\s]+$/, '') : null);
+
+/**
+ * Everything said only on some days (Chanukah, Rosh Chodesh, Shabbat…) becomes one row that opens and
+ * closes. Today's start open, the rest start closed.
+ */
 function foldParas(paras: Para[], today: Set<Occasion>): FoldItem[] {
   const out: FoldItem[] = [];
   for (const p of paras) {
     const o = p.o as Occasion | undefined;
     if (o === 'law') continue; // "if you forgot…" rulings: left out of the prayer view
-    if (!o || today.has(o)) {
+    if (!o) {
       out.push(p);
       continue;
     }
     const last = out[out.length - 1];
-    if (last && 'fold' in last && last.fold === o) last.paras.push(p);
-    else out.push({ fold: o, paras: [p] });
+    if (last && 'fold' in last && last.fold === o) {
+      last.paras.push(p);
+      continue;
+    }
+    const cue = cueLabel(p);
+    out.push({ fold: o, today: today.has(o), label: cue ?? OCCASION_LABEL[o], paras: cue ? [] : [p] });
   }
   return out;
 }
@@ -147,11 +157,11 @@ function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
   // Where the text starts and how tall the pinned contents bar is, so a jump lands just below the bar.
   const layout = useRef({ top: 0, bar: 0 });
   const [showSize, setShowSize] = useState(false);
-  // Additions for other days start folded; a tap opens them.
+  // Additions for other days start folded, today's start open; a tap flips either.
   const today = useMemo(() => activeOccasions(), []);
-  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  const [flipped, setFlipped] = useState<Set<string>>(() => new Set());
   const toggle = (id: string) =>
-    setOpened((prev) => {
+    setFlipped((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -265,23 +275,28 @@ function PrayerText({ prayer, nusach }: { prayer: Prayer; nusach: Tradition }) {
                     );
                   if (!('fold' in item)) return para(item, k);
                   const id = `${gi}.${si}.${k}`;
-                  const isOpen = opened.has(id);
+                  const isOpen = item.today !== flipped.has(id);
+                  const tint = item.today ? c.gold : c.textMuted;
                   return (
-                    <View key={k} style={isOpen ? [styles.extra, { borderColor: c.line }] : undefined}>
+                    <View key={k} style={{ marginVertical: 4 }}>
                       <Pressable
                         onPress={() => toggle(id)}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: isOpen }}
-                        accessibilityLabel={`${OCCASION_LABEL[item.fold]}${isOpen ? ', הסתרה' : ', הצגה'}`}
-                        style={[styles.foldPill, { borderColor: c.line, backgroundColor: c.card }]}
+                        accessibilityLabel={`${item.label}${item.today ? ', נאמר היום' : ''}${isOpen ? ', הסתרה' : ', הצגה'}`}
+                        hitSlop={6}
+                        style={styles.foldRow}
                       >
-                        <Icon name={isOpen ? 'chevron-up' : 'plus'} size={16} color={c.textMuted} />
-                        <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 13 }}>
-                          {OCCASION_LABEL[item.fold]}
-                          {item.fold === 'zimun' ? ' · לפתיחה' : ' · לא היום'}
-                        </Text>
+                        <Icon name={isOpen ? 'chevron-down' : 'chevron-left'} size={20} color={tint} />
+                        <Text style={{ color: tint, fontFamily: fonts.uiBold, fontSize: 15, flexShrink: 1, textAlign: 'right' }}>{item.label}</Text>
+                        {item.today && (
+                          <View style={[styles.todayTag, { backgroundColor: c.goldSoft }]}>
+                            <Text style={{ color: c.gold, fontFamily: fonts.uiBold, fontSize: 11 }}>היום</Text>
+                          </View>
+                        )}
+                        <View style={[styles.foldRule, { backgroundColor: tint }]} />
                       </Pressable>
-                      {isOpen && item.paras.map((p, j) => para(p, j))}
+                      {isOpen && <View style={[styles.extra, { borderColor: item.today ? c.gold : c.line }]}>{item.paras.map((p, j) => para(p, j))}</View>}
                     </View>
                   );
                 })}
@@ -318,11 +333,10 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: 1, opacity: 0.45 },
   groupTitle: { fontFamily: fonts.scriptureBold, fontSize: 22 },
   sub: { fontFamily: fonts.uiMedium, fontSize: 13, marginBottom: 4, textAlign: 'right' },
-  foldPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1,
-    borderRadius: radius.chip, paddingHorizontal: 12, minHeight: 34, marginVertical: 6,
-  },
-  extra: { borderRightWidth: 2, paddingRight: 10, marginVertical: 4 },
+  foldRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
+  foldRule: { flex: 1, height: 1, opacity: 0.3, marginRight: 4 },
+  todayTag: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  extra: { borderRightWidth: 2, paddingRight: 12, marginTop: 2 },
   para: { textAlign: 'justify', writingDirection: 'rtl', marginBottom: 8 },
   note: { borderRightWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, marginVertical: 6 },
   noteText: { fontFamily: fonts.ui, fontSize: 13, lineHeight: 20, textAlign: 'right' },
