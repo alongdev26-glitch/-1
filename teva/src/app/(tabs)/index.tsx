@@ -220,8 +220,8 @@ function Column({ caption, value, onPress, flex = 1 }: { caption: string; value:
   const c = usePrefs().colors;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${caption}: ${value}`} style={[styles.column, { flex }]}>
-      <Text style={{ color: c.textMuted, fontFamily: fonts.ui, fontSize: 13 }}>{caption}</Text>
-      <Text style={{ color: c.text, fontFamily: fonts.uiBold, fontSize: 17, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 14 }}>{caption}</Text>
+      <Text style={{ color: c.text, fontFamily: fonts.uiHeavy, fontSize: 20, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
     </Pressable>

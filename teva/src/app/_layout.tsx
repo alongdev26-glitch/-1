@@ -1,6 +1,6 @@
 import '../lib/rtl';
 import { FrankRuhlLibre_400Regular, FrankRuhlLibre_700Bold } from '@expo-google-fonts/frank-ruhl-libre';
-import { Heebo_400Regular, Heebo_500Medium, Heebo_700Bold } from '@expo-google-fonts/heebo';
+import { Heebo_400Regular, Heebo_500Medium, Heebo_700Bold, Heebo_800ExtraBold } from '@expo-google-fonts/heebo';
 import { NotoSerifHebrew_500Medium, NotoSerifHebrew_700Bold } from '@expo-google-fonts/noto-serif-hebrew';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -28,6 +28,7 @@ function Shell() {
     Heebo_400Regular,
     Heebo_500Medium,
     Heebo_700Bold,
+    Heebo_800ExtraBold,
     NotoSerifHebrew_500Medium,
     NotoSerifHebrew_700Bold,
   });
