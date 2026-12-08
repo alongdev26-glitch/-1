@@ -51,6 +51,11 @@ jobs:
           # GitHub Pages serves only the site-root 404.html. Make it the teva app, so refreshing or
           # opening a link to an inner screen (/-1/teva/compass) works; other missing paths go home.
           sed 's#<head>#<head><script>if(location.pathname.indexOf("/-1/teva")!==0)location.replace("/-1/")</script>#' dist/index.html > ../dist/404.html
+      - name: Build bereshit (element-combining game, static files)
+        run: |
+          node bereshit/tools/validate.mjs
+          mkdir -p dist/bereshit
+          cp -r bereshit/index.html bereshit/sw.js bereshit/manifest.webmanifest bereshit/css bereshit/js bereshit/data bereshit/fonts bereshit/icons dist/bereshit/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
