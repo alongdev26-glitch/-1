@@ -166,13 +166,18 @@ function show(name) {
   if (cur === 'play') leavePlay();
   cur = name;
   onEnter[name]?.();
-  if (name !== 'home' && !history.state?.s) history.pushState({ s: 1 }, '');
+  if (name !== 'home' && !inHistory()) pushHistory();
 }
+
+function pushHistory() {
+  try { history.pushState({ s: 1 }, ''); } catch { /* sandboxed frames may refuse: the on-screen back button still works */ }
+}
+const inHistory = () => { try { return !!history.state?.s; } catch { return false; } };
 
 const parentOf = () => (cur === 'play' && play.mode === 'puzzle' ? 'puzzles' : 'home');
 
 function goBack() {
-  if (history.state?.s) history.back();
+  if (inHistory()) history.back();
   else show(parentOf());
 }
 
@@ -180,13 +185,13 @@ window.addEventListener('popstate', () => {
   if (overlays.length) {
     const top = overlays[overlays.length - 1];
     if (!top.locked) top.close(null);
-    if (cur !== 'home') history.pushState({ s: 1 }, '');
+    if (cur !== 'home') pushHistory();
     return;
   }
   if (cur === 'home' || cur === 'splash') return;
   const parent = parentOf();
   show(parent);
-  if (parent !== 'home') history.pushState({ s: 1 }, '');
+  if (parent !== 'home') pushHistory();
 });
 
 // ---------- home ----------
