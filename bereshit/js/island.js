@@ -99,6 +99,7 @@ function buildSvg() {
   ${cloud(20, 52, 1.1, 70, -10)}
   ${cloud(120, 22, .8, 90, -55)}
   ${cloud(230, 74, .9, 80, -30)}
+  <g class="tok-layer" data-zone="sky"></g>
 
   <g class="isl-bob">
     <g class="flyrock" style="--d:5s"><path d="M64,250 l9,-3 l6,6 l-6,8 l-8,-2 Z" fill="url(#rockG)" stroke="${INK}" stroke-width="1"/></g>
@@ -128,6 +129,7 @@ function buildSvg() {
       <path class="ripple" d="M74,150 q4,-3 8,0 q4,3 8,0 M104,160 q4,-3 8,0 q4,3 8,0" fill="none" stroke="#E6F5FB" stroke-width="1.2" stroke-linecap="round"/>
     </g>
     <g class="feat" data-el="fish"><g class="jump"><path d="M108,152 c3,-3 7,-3 9,0 l3,-2 l0,4 l-3,-2 c-2,3 -6,3 -9,0 Z" fill="#E8833A" stroke="${INK}" stroke-width=".6"/></g></g>
+    <g class="tok-layer" data-zone="sea"></g>
     <g class="feat" data-el="mud"><path d="M126,180 c3,-5 14,-6 19,-2 c4,3 0,7 -6,7 c-5,1 -15,0 -13,-5 Z" fill="#6B4E2E" stroke="${INK}" stroke-width=".8"/><ellipse cx="134" cy="181" rx="2" ry="1" fill="#8F6E47"/></g>
 
     <g class="feat" data-el="city">
@@ -199,7 +201,9 @@ function buildSvg() {
         <circle cx="308" cy="144" r="2" fill="#5E9CC4" stroke="${INK}" stroke-width=".6"/>
       </g>
     </g>
+    <g class="tok-layer" data-zone="land"></g>
   </g>
+  <g class="fx-layer"></g>
 
   <g class="feat" data-el="bird">
     <g class="fly" style="--d:16s"><path d="M0,0 q4,-4 8,0 q4,-4 8,0" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" transform="translate(40 76)"/></g>
@@ -231,6 +235,47 @@ export function timeOfDay(d = new Date()) {
   return 'night';
 }
 
+// ---------- Every other element: a small figure in the sky, in the sea or on land ----------
+
+const SEA = new Set(['fish', 'whale', 'shark', 'dolphin', 'octopus', 'algae', 'lily', 'raft', 'sail', 'submarine', 'wave',
+  'tsunami', 'iceberg', 'turtle', 'frog', 'penguin', 'ocean', 'reed', 'net', 'rod', 'fisherman', 'snail']);
+const AIR = new Set(['eagle', 'owl', 'bat', 'dove', 'phoenix', 'dragon', 'butterfly', 'bee', 'insect', 'airplane', 'helicopter',
+  'balloon', 'drone', 'satellite', 'spacestation', 'alien', 'pilot', 'astronaut', 'smoke', 'steam', 'dust', 'energy',
+  'lightning', 'cloud', 'rain', 'snow', 'hail', 'fog', 'storm', 'thunder', 'rainbow', 'wind', 'tornado', 'hurricane',
+  'sandstorm', 'cold', 'sky']);
+const SKY_GROUPS = new Set(['space']);
+const MAX = { sky: 16, sea: 8, land: 24 };
+
+function zoneOf(id, group) {
+  if (SEA.has(id)) return 'sea';
+  if (AIR.has(id) || SKY_GROUPS.has(group)) return 'sky';
+  return 'land';
+}
+
+const inEllipse = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const SLOTS = { sky: [], sea: [], land: [] };
+for (let y = 24; y <= 104; y += 20) {
+  for (let x = 26 + ((y / 20) % 2) * 14; x <= 336; x += 28) {
+    if (Math.hypot(x - 300, y - 40) < 34) continue; // the sun / moon
+    if (x > 138 && x < 238 && y > 54) continue; // the city skyline
+    SLOTS.sky.push([x, y]);
+  }
+}
+for (let y = 146; y <= 162; y += 8) for (let x = 66; x <= 132; x += 13) if (inEllipse(x, y, 98, 153, 40, 15)) SLOTS.sea.push([x, y]);
+for (let y = 130; y <= 184; y += 10) {
+  for (let x = 62 + ((y / 10) % 2) * 8; x <= 306; x += 16) {
+    if (!inEllipse(x, y, 181, 151, 130, 34)) continue;
+    if (inEllipse(x, y, 98, 153, 60, 28)) continue; // the beach and the sea
+    SLOTS.land.push([x, y]);
+  }
+}
+
+function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
 let instances = 0;
 /** Gives every gradient/filter id a per-island suffix, so two islands on one page never share defs. */
 function uniqueIds(svg) {
@@ -239,19 +284,23 @@ function uniqueIds(svg) {
 }
 
 export class Island {
-  constructor(host, { nameOf, onTap } = {}) {
+  /** infoOf(id) returns { icon, group } for elements without a drawn feature. */
+  constructor(host, { nameOf, infoOf, onTap } = {}) {
     this.host = host;
     this.nameOf = nameOf;
+    this.infoOf = infoOf;
     this.onTap = onTap;
     host.innerHTML = uniqueIds(buildSvg()) + '<div class="isl-bubble" hidden></div>';
     this.svg = host.querySelector('svg');
     this.bubble = host.querySelector('.isl-bubble');
+    this.featured = new Set([...this.svg.querySelectorAll('.feat')].flatMap((g) => g.dataset.el.split(' ')));
     this.svg.addEventListener('click', (e) => this.tap(e));
     this.updateTime();
     this.clock = setInterval(() => this.updateTime(), 60000);
   }
 
-  update(has) {
+  /** has: Set of discovered ids; order: ids in the order they were found (newest last). */
+  update(has, order = [...has]) {
     this.has = has;
     for (const g of this.svg.querySelectorAll('.feat')) {
       const ids = g.dataset.el.split(' ');
@@ -260,6 +309,86 @@ export class Island {
     const earthy = ['mud', 'sea', 'sand', 'plant'].some((id) => has.has(id));
     this.svg.classList.toggle('earthy', earthy);
     this.svg.classList.toggle('launching', has.has('space'));
+    if (this.infoOf) this.placeTokens(order);
+  }
+
+  placeTokens(order) {
+    const START = new Set(['fire', 'water', 'earth', 'air']);
+    const byZone = { sky: [], sea: [], land: [] };
+    for (const id of order) {
+      if (START.has(id) || this.featured.has(id)) continue;
+      const info = this.infoOf(id);
+      if (info) byZone[zoneOf(id, info.group)].push([id, info]);
+    }
+    for (const zone of Object.keys(byZone)) {
+      const list = byZone[zone].slice(-MAX[zone]);
+      const slots = SLOTS[zone];
+      const used = new Set();
+      const items = list.map(([id, info]) => {
+        let k = hash(id) % slots.length;
+        while (used.has(k)) k = (k + 1) % slots.length;
+        used.add(k);
+        return { id, info, x: slots[k][0], y: slots[k][1] };
+      });
+      if (zone === 'land') items.sort((a, b) => a.y - b.y); // nearer figures drawn in front
+      const size = zone === 'sky' ? 15 : zone === 'sea' ? 12 : 13;
+      this.svg.querySelector(`.tok-layer[data-zone="${zone}"]`).innerHTML = items.map(({ id, info, x, y }, i) => `
+        <g class="feat on tok tok-${zone}" data-el="${id}" style="--d:${(3 + (hash(id) % 30) / 10).toFixed(1)}s;--delay:-${i % 5}s">
+          ${zone === 'land' ? `<ellipse cx="${x}" cy="${y + size * 0.45}" rx="${size * 0.42}" ry="${size * 0.14}" fill="#3B2A1E" fill-opacity=".22"/>` : ''}
+          ${zone === 'sea' ? `<ellipse cx="${x}" cy="${y + size * 0.35}" rx="${size * 0.55}" ry="${size * 0.16}" fill="none" stroke="#E6F5FB" stroke-width=".9"/>` : ''}
+          <text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${info.icon}</text>
+        </g>`).join('');
+    }
+  }
+
+  /** Plays the arrival of a newly created element: it lands, splashes or twinkles into place. */
+  arrive(id, { label = false } = {}) {
+    const node = this.svg.querySelector(`.tok[data-el="${id}"]`) ||
+      [...this.svg.querySelectorAll('.feat:not(.tok)')].find((g) => g.dataset.el.split(' ').includes(id));
+    if (!node) return false;
+    const zone = node.classList.contains('tok-sky') ? 'sky' : node.classList.contains('tok-sea') ? 'sea' : 'land';
+    node.classList.remove('arrive', 'arrive-sky', 'arrive-sea');
+    void node.getBoundingClientRect();
+    node.classList.add(zone === 'land' ? 'arrive' : `arrive-${zone}`);
+    let box;
+    try { box = node.getBBox(); } catch { box = null; }
+    if (box && box.width) {
+      const cx = box.x + box.width / 2;
+      const cy = zone === 'land' ? box.y + box.height : box.y + box.height / 2;
+      const fx = this.svg.querySelector('.fx-layer');
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const rays = Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return `<path class="spark" style="--x:${(Math.cos(a) * 16).toFixed(1)}px;--y:${(Math.sin(a) * 11).toFixed(1)}px" d="M${cx},${cy - 2.5} L${cx + .8},${cy - .8} L${cx + 2.5},${cy} L${cx + .8},${cy + .8} L${cx},${cy + 2.5} L${cx - .8},${cy + .8} L${cx - 2.5},${cy} L${cx - .8},${cy - .8} Z" fill="${i % 2 ? '#F6CB4C' : '#FFF3C4'}"/>`;
+      }).join('');
+      const ringColor = zone === 'sea' ? '#E6F5FB' : '#E0A526';
+      g.innerHTML = `<ellipse class="ring" cx="${cx}" cy="${cy}" rx="${Math.max(10, box.width * 0.7)}" ry="${Math.max(4, box.width * 0.25)}" fill="none" stroke="${ringColor}" stroke-width="1.6"/>${rays}`;
+      fx.append(g);
+      setTimeout(() => g.remove(), 1600);
+    }
+    node.classList.add('just');
+    clearTimeout(node._t);
+    node._t = setTimeout(() => node.classList.remove('arrive', 'arrive-sky', 'arrive-sea', 'just'), 3200);
+    if (label) setTimeout(() => this.label(node, id), 950);
+    return true;
+  }
+
+  /** A name tag pointing at a feature, used when something new arrives. */
+  label(node, id) {
+    const r = node.getBoundingClientRect();
+    const h = this.host.getBoundingClientRect();
+    if (!r.width) return;
+    const below = r.top - h.top < 56;
+    this.bubble.innerHTML = this.nameOf(id);
+    this.bubble.classList.toggle('below', below);
+    this.bubble.style.left = `${r.left - h.left + r.width / 2}px`;
+    this.bubble.style.top = `${below ? r.bottom - h.top : r.top - h.top}px`;
+    this.bubble.hidden = false;
+    this.bubble.classList.remove('pop');
+    void this.bubble.offsetWidth;
+    this.bubble.classList.add('pop');
+    clearTimeout(this.bt);
+    this.bt = setTimeout(() => { this.bubble.hidden = true; }, 2600);
   }
 
   updateTime() {
@@ -268,12 +397,15 @@ export class Island {
     this.svg.classList.add('t-' + t);
   }
 
+  destroy() { clearInterval(this.clock); }
+
   tap(e) {
     const g = e.target.closest('.feat.on');
     if (!g) { this.bubble.hidden = true; return; }
     const id = g.dataset.el.split(' ').find((x) => this.has.has(x));
     const r = this.host.getBoundingClientRect();
     this.bubble.innerHTML = this.nameOf(id);
+    this.bubble.classList.remove('below');
     this.bubble.style.left = `${e.clientX - r.left}px`;
     this.bubble.style.top = `${e.clientY - r.top}px`;
     this.bubble.hidden = false;
@@ -285,4 +417,3 @@ export class Island {
     this.onTap?.(id);
   }
 }
-

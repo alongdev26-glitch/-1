@@ -38,6 +38,7 @@ const groupDone = (g) => g.elements.every((e) => has.has(e.id) && exhausted(e.id
 const unlockedGroups = () => D.groups.filter((g) => countIn(g) > 0);
 const rankFor = (n) => [...D.ranks].reverse().find((r) => n >= r.at).name;
 const save = () => store.save(S);
+const infoOf = (id) => { const e = D.byId.get(id); return e && { icon: e.icon, group: e.group }; };
 
 function coin(e, o = {}) {
   const g = D.groupById.get(e.group);
@@ -202,7 +203,13 @@ function renderHome() {
   $('#h-total').textContent = D.total;
   $('#h-rank').textContent = rankFor(n);
   requestAnimationFrame(() => { $('#h-bar').style.width = `${(n / D.total * 100).toFixed(1)}%`; });
-  island.update(has);
+  island.update(has, S.discovered);
+  const pending = (S.islandPending || []).filter((id) => has.has(id)).slice(-6);
+  if (pending.length) {
+    S.islandPending = [];
+    save();
+    pending.forEach((id, i) => setTimeout(() => { if (cur === 'home' && island.arrive(id, { label: i === pending.length - 1 })) sfx.land(); }, 650 + i * 700));
+  }
   let cap = STAGES[stageOf(has)].text;
   if (has.has('rocket')) cap += ' · והדרך לחלל פתוחה';
   $('#island-caption').textContent = cap;
@@ -493,6 +500,8 @@ async function discover(r, a, b) {
   renderAllPlay();
   if (tut.on) endTutorial(true);
   await showDiscovery(r, a, b, newGroup ? g : null);
+  if (S.settings.islandPeek) await islandPeek(r);
+  else { S.islandPending.push(r); save(); }
 
   const n = has.size;
   if (r === 'human' && !S.events.includes('human')) { S.events.push('human'); save(); await humanCine(); }
@@ -899,6 +908,7 @@ function renderSettings() {
     ${sw('vibrate', '📳', 'רטט', 'רטט קצר בגילוי')}
     ${sw('night', '🌙', 'מצב לילה', 'כחול לילה עם כוכבים')}
     ${sw('cb', '👁️', 'מצב עיוורי צבעים', 'סמל של הקבוצה על כל יסוד')}
+    ${sw('islandPeek', '🏝️', 'הופעה על האי', 'אחרי כל גילוי, היסוד נוחת על האי מול העיניים')}
     <div class="setting"><span class="ic">🌐</span><span class="lbl"><b>שפה</b><span>שפות נוספות בהמשך</span></span>
       <select class="select-pill" aria-label="שפה"><option selected>עברית</option></select></div>
     <div class="setting"><span class="ic">👆</span><span class="lbl"><b>הדרכה</b><span>להציג שוב את שלושת הצעדים</span></span>
@@ -936,6 +946,38 @@ async function settingsClick(e) {
   }
 }
 
+// ---------- the new element arrives on the island ----------
+
+function islandPeek(id) {
+  return new Promise((resolve) => {
+    const e = el(id);
+    const ov = document.createElement('div');
+    ov.className = 'peek';
+    ov.innerHTML = `<div class="peek-card"><div class="peek-isl"></div><p class="peek-cap"><span class="ico">${e.icon}</span> ${e.name} הופיע על האי!</p></div>`;
+    $('#overlay-root').append(ov);
+    const isl = new Island($('.peek-isl', ov), { nameOf: (x) => `${el(x).icon} ${el(x).name}`, infoOf });
+    isl.update(has, S.discovered);
+    isl.arrive(id, { label: true });
+    setTimeout(() => sfx.land(), 650);
+    const t0 = Date.now();
+    const entry = {
+      close() {
+        if (entry.closed) return;
+        entry.closed = true;
+        overlays.splice(overlays.indexOf(entry), 1);
+        clearTimeout(timer);
+        isl.destroy();
+        ov.classList.add('closing');
+        setTimeout(() => ov.remove(), 300);
+        resolve();
+      },
+    };
+    const timer = setTimeout(() => entry.close(), 3300);
+    ov.addEventListener('click', () => { if (Date.now() - t0 > 500) entry.close(); });
+    overlays.push(entry);
+  });
+}
+
 // ---------- celebrations ----------
 
 const FIGURE = `<svg class="figure" viewBox="0 0 50 76"><circle cx="25" cy="12" r="9" fill="#E8C49A" stroke="#2B1D12" stroke-width="2.5"/>
@@ -957,9 +999,9 @@ function cityCine() {
     <p class="cine-caption">העיר הראשונה!</p><p class="cine-sub">תראה כמה העולם שלך גדל</p>`, {
     minTime: 3200,
     onOpen(c, entry) {
-      const isl = new Island($('#zoom-isl', c), { nameOf: (id) => el(id).name });
-      isl.update(has);
-      entry.cleanup = () => clearInterval(isl.clock);
+      const isl = new Island($('#zoom-isl', c), { nameOf: (id) => el(id).name, infoOf });
+      isl.update(has, S.discovered);
+      entry.cleanup = () => isl.destroy();
     },
   });
 }
@@ -1107,7 +1149,7 @@ async function boot() {
   has = new Set(S.discovered);
   if (checkMissions().length) save(); // e.g. missions added in a newer version of the data
   applySettings();
-  island = new Island($('#island'), { nameOf: (id) => `${el(id).icon} ${el(id).name}`, onTap: () => sfx.tick() });
+  island = new Island($('#island'), { nameOf: (id) => `${el(id).icon} ${el(id).name}`, infoOf, onTap: () => sfx.tick() });
   wire();
   renderHome();
   sfx.bell();

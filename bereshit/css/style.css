@@ -755,3 +755,50 @@ body.night #toast { background: #EEE6D4; color: #1B2340; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Every discovery on the island: figures and arrival animations ---------- */
+.island-svg .tok text { font-family: var(--emoji); }
+.island-svg .tok-sky text { animation: floaty var(--d, 4s) ease-in-out var(--delay, 0s) infinite; }
+.island-svg .tok-sea text { animation: bobSmall var(--d, 3s) ease-in-out var(--delay, 0s) infinite; }
+@keyframes floaty { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -3px); } }
+.island-svg .arrive { transform-origin: 50% 100%; animation: landDrop 1.1s .3s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes landDrop {
+  0% { transform: translateY(-70px) scale(.4); opacity: 0; }
+  45% { transform: translateY(0) scale(1.25, .78); opacity: 1; }
+  65% { transform: translateY(-7px) scale(.94, 1.08); }
+  100% { transform: none; opacity: 1; }
+}
+.island-svg .arrive-sky { transform-origin: 50% 50%; animation: skyPop 1s .3s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes skyPop { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 60% { transform: scale(1.5) rotate(8deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.island-svg .arrive-sea { transform-origin: 50% 100%; animation: seaRise 1s .3s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes seaRise { 0% { transform: translateY(14px) scale(.3); opacity: 0; } 55% { transform: translateY(-9px) scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.island-svg .fx-layer { pointer-events: none; }
+.island-svg .ring { transform-origin: 50% 50%; animation: ringOut 1s .55s ease-out both; }
+@keyframes ringOut { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+.island-svg .spark { transform-origin: 50% 50%; animation: sparkOut 1s .55s ease-out both; }
+@keyframes sparkOut { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(1); opacity: 0; } }
+
+.peek { position: absolute; inset: 0; pointer-events: auto; display: grid; place-items: end center; background: rgba(30, 20, 12, .32); animation: fadeIn .25s ease-out; }
+.peek.closing { animation: fadeOut .3s ease-in forwards; }
+.peek-card {
+  position: relative; width: min(94%, 420px); margin-bottom: calc(118px + env(safe-area-inset-bottom));
+  padding: 4px 6px 12px;
+  background: var(--paper-tex), radial-gradient(circle at 50% 35%, var(--paper-3), var(--paper) 80%);
+  border: 2px solid var(--ink); border-radius: 24px 20px 26px 22px / 22px 26px 20px 24px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+  animation: peekUp .5s cubic-bezier(.34, 1.56, .64, 1);
+}
+.peek.closing .peek-card { animation: peekDown .3s ease-in forwards; }
+@keyframes peekUp { from { transform: translateY(60px) scale(.85); opacity: 0; } }
+@keyframes peekDown { to { transform: translateY(40px) scale(.9); opacity: 0; } }
+.peek-card { overflow: hidden; }
+.peek-isl { position: relative; }
+.peek-isl svg { display: block; width: 100%; height: auto; margin: -6% 0 -8%; }
+.peek-cap { margin: 0; text-align: center; font-family: var(--head); font-size: 20px; }
+.peek-cap .ico { font-family: var(--emoji); }
+
+.island-svg .just text, .island-svg .feat.just:not(.tok) { filter: drop-shadow(0 0 3px #F6CB4C) drop-shadow(0 0 6px rgba(246, 203, 76, .8)); }
+.isl-bubble.below { transform: translate(-50%, 30%); }
+.isl-bubble.below::after { top: -8px; bottom: auto; transform: rotate(225deg); }
+.isl-bubble.below.pop { animation: popBelow .3s var(--spring); }
+@keyframes popBelow { from { transform: translate(-50%, 10%) scale(.6); opacity: 0; } }

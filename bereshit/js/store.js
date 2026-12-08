@@ -6,6 +6,7 @@ export function defaults(start) {
     discovered: [...start],
     unseen: [],
     newGroups: [],
+    islandPending: [],
     hints: 1,
     hintClock: 0,
     hintTarget: null,
@@ -13,7 +14,7 @@ export function defaults(start) {
     puzzles: {},
     events: [],
     tutorialDone: false,
-    settings: { sound: true, music: true, vibrate: true, night: false, cb: false, lang: 'he' },
+    settings: { sound: true, music: true, vibrate: true, night: false, cb: false, islandPeek: true, lang: 'he' },
     stats: { combos: 0, started: Date.now() },
   };
 }

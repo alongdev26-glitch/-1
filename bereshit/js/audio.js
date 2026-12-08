@@ -136,6 +136,17 @@ export function page() {
   noise(t, 0.3, { f0: 700, f1: 3200, q: 0.8, peak: 0.12, a: 0.04 });
 }
 
+/** A soft landing thump with a sparkle, when a discovery arrives on the island. */
+export function land() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const o = tone(240, t, { d: 0.18, peak: 0.12 });
+  o.frequency.exponentialRampToValueAtTime(90, t + 0.16);
+  noise(t, 0.08, { type: 'lowpass', f0: 900, f1: 300, peak: 0.12 });
+  tone(1568, t + 0.12, { d: 0.5, peak: 0.05, wet: 0.7 });
+  tone(2093, t + 0.2, { d: 0.6, peak: 0.04, wet: 0.7 });
+}
+
 export function already() {
   if (!ready()) return;
   const t = ctx.currentTime;
