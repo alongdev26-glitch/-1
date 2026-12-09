@@ -1,4 +1,14 @@
-export type City = { id: string; label: string; lat: number; lon: number; tz: string; il: boolean; elevation?: number };
+export type City = {
+  id: string;
+  label: string;
+  lat: number;
+  lon: number;
+  tz: string;
+  il: boolean;
+  elevation?: number;
+  /** For a GPS fix: the listed city it is near, whose local customs (e.g. candle-lighting minutes) apply. */
+  near?: string;
+};
 
 export const CITIES: City[] = [
   { id: 'Jerusalem', label: 'ירושלים', lat: 31.76904, lon: 35.21633, tz: 'Asia/Jerusalem', il: true, elevation: 786 },
@@ -25,6 +35,12 @@ export function inIsrael(lat: number, lon: number): boolean {
 
 /** Name for a GPS fix: "המיקום שלי · ליד אילת" when a known city is within 30 km. */
 export function gpsLabel(lat: number, lon: number): string {
+  const near = nearestCity(lat, lon, 30);
+  return near ? `ליד ${near.label}` : 'המיקום שלי';
+}
+
+/** The listed city closest to a point, if it is within `km`. */
+export function nearestCity(lat: number, lon: number, km: number): City | null {
   const R = 6371;
   const d = (c: City) => {
     const dLat = ((c.lat - lat) * Math.PI) / 180;
@@ -33,14 +49,16 @@ export function gpsLabel(lat: number, lon: number): string {
     return 2 * R * Math.asin(Math.sqrt(a));
   };
   const near = [...CITIES].sort((a, b) => d(a) - d(b))[0];
-  return near && d(near) < 30 ? `ליד ${near.label}` : 'המיקום שלי';
+  return near && d(near) < km ? near : null;
 }
 
 /** The place the app uses: the saved GPS fix when the user synced it, otherwise a city from the list. */
 export function resolveCity(p: { city: string; gps: GpsPlace | null }): City {
   if (p.city === 'gps' && p.gps) {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || (p.gps.il ? 'Asia/Jerusalem' : 'UTC');
-    return { id: 'gps', label: p.gps.label, lat: p.gps.lat, lon: p.gps.lon, tz: p.gps.il ? 'Asia/Jerusalem' : tz, il: p.gps.il };
+    // Near Jerusalem or Haifa, their candle-lighting custom (40 / 30 minutes) applies here too.
+    const near = nearestCity(p.gps.lat, p.gps.lon, 20)?.id;
+    return { id: 'gps', label: p.gps.label, lat: p.gps.lat, lon: p.gps.lon, tz: p.gps.il ? 'Asia/Jerusalem' : tz, il: p.gps.il, near };
   }
   return cityById(p.city);
 }

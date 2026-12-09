@@ -6,7 +6,7 @@ import { CITIES, resolveCity } from '../lib/cities';
 import { hebrewDateLong } from '../lib/leyning';
 import { usePrefs } from '../lib/prefs';
 import { useReading } from '../lib/reading';
-import { shabbatTimes } from '../lib/shabbat';
+import { candleMinutes, shabbatTimes } from '../lib/shabbat';
 import { fonts, radius } from '../lib/theme';
 import { BottomSheet } from './BottomSheet';
 import { Candle } from './Candle';
@@ -44,12 +44,17 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
         <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 22, gap: 16 }}>
           <View style={{ alignItems: 'center', gap: 2 }}>
             <Text style={{ color: c.textMuted, fontFamily: fonts.uiMedium, fontSize: 15 }}>שבת שלום</Text>
-            <Text style={{ color: c.text, fontFamily: fonts.scriptureBold, fontSize: 40, lineHeight: 52, textAlign: 'center' }} accessibilityRole="header">
+            <Text
+              style={{ color: c.text, fontFamily: fonts.scriptureBold, fontSize: 40, lineHeight: 52, textAlign: 'center' }}
+              accessibilityRole="header"
+            >
               {info.parsha ? info.parsha.render('he-x-NoNikud') : 'שבת'}
             </Text>
             <Text style={{ color: c.gold, fontFamily: fonts.uiBold, fontSize: 16 }}>{hebrewDateLong(info.hd)}</Text>
             {info.others.map((o) => (
-              <Muted key={o} style={{ color: c.active }}>{o}</Muted>
+              <Muted key={o} style={{ color: c.active }}>
+                {o}
+              </Muted>
             ))}
           </View>
 
@@ -92,7 +97,12 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
                   t.city.id === city.id && { backgroundColor: c.goldSoft, marginHorizontal: -14, paddingHorizontal: 14 },
                 ]}
               >
-                <Text style={[styles.td, { color: t.city.id === 'Jerusalem' ? c.active : c.text, flex: 1.4, textAlign: 'right', fontFamily: fonts.uiBold }]}>
+                <Text
+                  style={[
+                    styles.td,
+                    { color: t.city.id === 'Jerusalem' ? c.active : c.text, flex: 1.4, textAlign: 'right', fontFamily: fonts.uiBold },
+                  ]}
+                >
                   {t.city.label}
                 </Text>
                 <Text style={[styles.td, { color: c.text }]}>{t.candles ?? '—'}</Text>
@@ -102,13 +112,18 @@ export function ShabbatSheet({ date, events, onClose }: { date: Date | null; eve
           </View>
 
           {info.parsha && (
-            <Pressable onPress={openReading} accessibilityRole="button" style={({ pressed }) => [styles.cta, { backgroundColor: c.gold, opacity: pressed ? 0.8 : 1 }]}>
+            <Pressable
+              onPress={openReading}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.cta, { backgroundColor: c.gold, opacity: pressed ? 0.8 : 1 }]}
+            >
               <Icon name="book-open-page-variant" size={20} color={c.onGold} />
               <Text style={{ color: c.onGold, fontFamily: fonts.uiBold, fontSize: 16 }}>לקריאת הפרשה</Text>
             </Pressable>
           )}
           <Muted style={{ textAlign: 'center', fontSize: 12 }}>
-            הכרטיסים לפי {city.label}. הדלקת נרות: ירושלים 40 דקות לפני השקיעה, חיפה 30, שאר הערים 20. יש לבדוק מול לוח מקומי.
+            הכרטיסים לפי {city.label}: הדלקת נרות {candleMinutes(city)} דקות לפני השקיעה, יציאת שבת בצאת הכוכבים. בטבלה כל עיר לפי מנהגה
+            (ירושלים 40, חיפה 30, שאר הערים 20).
           </Muted>
         </ScrollView>
       )}
