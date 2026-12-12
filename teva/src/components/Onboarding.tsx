@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveCity } from '../lib/cities';
 import { syncGps } from '../lib/gpsSync';
@@ -81,8 +81,8 @@ export function Onboarding() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {step === 'welcome' && (
             <View style={{ alignItems: 'center', gap: 18, marginTop: 40 }}>
-              <View style={[styles.logo, { borderColor: c.gold, backgroundColor: c.goldSoft }]}>
-                <Icon name="book-open-page-variant" size={64} color={c.gold} />
+              <View style={[styles.logo, { borderColor: c.gold, backgroundColor: c.goldSoft, overflow: 'hidden' }]}>
+                <Image source={require('../../assets/logo/logo-260.png')} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
               </View>
               <Text style={{ color: c.text, fontFamily: fonts.scriptureBold, fontSize: 54, lineHeight: 68 }}>בעל קורא</Text>
               <T style={{ textAlign: 'center', fontSize: 19, lineHeight: 28 }}>קריאה בתורה, תפילון, מצפן לכותל ולוח שנה עברי, במקום אחד.</T>
