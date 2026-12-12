@@ -2,17 +2,38 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
 
+    // A signed-in person's profile and backup: only they can read or change it.
     match /users/{uid} {
-      allow read: if true;
-      allow create, delete: if signedIn() && request.auth.uid == uid;
-      allow update: if signedIn() && request.auth.uid == uid;
+      allow read, create, update, delete: if me(uid);
     }
 
     match /dedications/{id} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Anonymous usage: one row per install, written only by that install; read in the console only.
+    match /installs/{uid} {
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['tradition', 'nusach', 'il', 'platform', 'lastSeen', 'firstSeen']);
+    }
+
+    // Poll votes: one per person per poll. Anyone in the app may count them (they hold no personal data).
+    match /votes/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && id == request.resource.data.poll + '_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.option is int && request.resource.data.option >= 0 && request.resource.data.option < 20
+        && request.resource.data.keys().hasOnly(['poll', 'option', 'uid', 'at']);
+    }
+
+    // Messages and polls: written by the team in the Firebase console, read by everyone.
+    match /notices/{id} {
+      allow read: if true;
     }
   }
 }

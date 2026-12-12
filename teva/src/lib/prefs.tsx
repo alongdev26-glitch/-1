@@ -81,6 +81,8 @@ type Ctx = {
   prefs: Prefs;
   ready: boolean;
   setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void;
+  /** Take several settings at once (restoring a cloud backup). */
+  mergePrefs: (p: Partial<Prefs>) => void;
   colors: Palette;
   isDark: boolean;
   toggleDark: () => void;
@@ -116,12 +118,20 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const mergePrefs = useCallback((p: Partial<Prefs>) => {
+    setPrefs((prev) => {
+      const next = { ...prev, ...p, nikud: true };
+      AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
   const isDark = prefs.darkMode === 'dark' || (prefs.darkMode === 'system' && scheme === 'dark');
   const toggleDark = useCallback(() => setPref('darkMode', isDark ? 'light' : 'dark'), [isDark, setPref]);
 
   const value = useMemo(
-    () => ({ prefs, ready, setPref, colors: isDark ? dark : light, isDark, toggleDark }),
-    [prefs, ready, setPref, isDark, toggleDark],
+    () => ({ prefs, ready, setPref, mergePrefs, colors: isDark ? dark : light, isDark, toggleDark }),
+    [prefs, ready, setPref, mergePrefs, isDark, toggleDark],
   );
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }

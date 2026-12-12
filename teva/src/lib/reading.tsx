@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HDate } from '@hebcal/core';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { resolveCity } from './cities';
@@ -48,9 +49,14 @@ type Ctx = {
   error: string | null;
   offline: boolean;
   retry: () => void;
+  /** Go to a saved place (from a cloud backup). */
+  restorePlace: (p: Partial<Place>) => void;
 };
 
 const ReadingContext = createContext<Ctx | null>(null);
+
+export const PLACE_KEY = 'teva.reading.place.v1';
+export type Place = { book: BookId; parasha: string; moed: MoedId; aliyah: string | null; readingId: string };
 
 export function ReadingProvider({ children }: { children: ReactNode }) {
   const { prefs } = usePrefs();
@@ -110,6 +116,28 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
       setPicked({ key: aliyahKey, readingId: `${target.title}@${target.date?.abs() ?? 0}` });
     }
   };
+  // Where the reader was (book, parasha or festival, aliyah) is kept, so the app reopens there.
+  const [restored, setRestored] = useState(false);
+  const applyPlace = (p: Partial<Place>) => {
+    if (p.book && (p.book === 'moadim' || PARASHIYOT.some((x) => x.book === p.book))) setBookState(p.book);
+    if (p.parasha && PARASHIYOT.some((x) => x.name === p.parasha)) setParasha(p.parasha);
+    if (p.moed) setMoed(p.moed);
+    if (p.aliyah && p.readingId) setPicked({ key: p.aliyah, readingId: p.readingId });
+  };
+  useEffect(() => {
+    AsyncStorage.getItem(PLACE_KEY)
+      .then((raw) => raw && applyPlace(JSON.parse(raw) as Partial<Place>))
+      .catch(() => {})
+      .finally(() => setRestored(true));
+    // Runs once at start-up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    const place: Place = { book, parasha, moed, aliyah: portion?.key ?? null, readingId };
+    AsyncStorage.setItem(PLACE_KEY, JSON.stringify(place)).catch(() => {});
+  }, [restored, book, parasha, moed, portion?.key, readingId]);
+
   const portionRef = portion ? portion.ranges.map(sefariaRef).join('|') : '';
   const textId = `${portionRef}#${attempt}`;
 
@@ -151,6 +179,7 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
     bookMode, book, setBook, moed, setMoed, parasha, setParasha, shabbatot, tradition, setTradition,
     reading, portion, setPortionKey, openParasha, portionRef, subtitle, verses, tokens, loading, error, offline,
     retry: () => setAttempt((a) => a + 1),
+    restorePlace: applyPlace,
   };
   return <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>;
 }

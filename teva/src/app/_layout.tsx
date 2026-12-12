@@ -16,6 +16,7 @@ import { LocationProvider } from '../lib/location';
 import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { ReadingProvider } from '../lib/reading';
 import { AudioProvider } from '../lib/audio';
+import { CloudSync } from '../components/CloudSync';
 import { RecordingSheet } from '../components/RecordingSheet';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -69,6 +70,7 @@ function Shell() {
                 }}
               />
               <RecordingSheet />
+              <CloudSync />
             </DrawerProvider>
           </AudioProvider>
         </ReadingProvider>

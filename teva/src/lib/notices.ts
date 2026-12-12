@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { fetchNotices, sendVote } from './cloud';
 
 // Messages and polls from the app's team, shown on the notifications screen (the bell in the header).
-// The list ships with the app; what the user has read, dismissed or voted is kept on this device.
+// Some ship with the app; more come from the server (see cloud.ts). What the user has read, dismissed or voted
+// is kept on this device, and votes are also sent to the server so polls show real results.
 
 export type Notice = {
   id: string;
@@ -43,7 +45,7 @@ export const NOTICES: Notice[] = [
   },
 ];
 
-type State = { read: string[]; dismissed: string[]; votes: Record<string, number> };
+type State = { read: string[]; dismissed: string[]; votes: Record<string, number>; remote?: Notice[] };
 
 const KEY = 'teva.notices.v1';
 let state: State = { read: [], dismissed: [], votes: {} };
@@ -53,7 +55,8 @@ let loaded = false;
 function emit(next: State) {
   state = next;
   listeners.forEach((l) => l());
-  AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+  const { remote: _remote, ...saved } = next;
+  AsyncStorage.setItem(KEY, JSON.stringify(saved)).catch(() => {});
 }
 
 function subscribe(l: () => void) {
@@ -63,6 +66,7 @@ function subscribe(l: () => void) {
     AsyncStorage.getItem(KEY)
       .then((raw) => raw && emit({ ...state, ...JSON.parse(raw) }))
       .catch(() => {});
+    fetchNotices().then((remote) => remote.length && emit({ ...state, remote }));
   }
   return () => {
     listeners.delete(l);
@@ -75,7 +79,10 @@ export function useNotices() {
     () => state,
     () => state,
   );
-  const visible = NOTICES.filter((n) => !s.dismissed.includes(n.id));
+  const all = [...(s.remote ?? []), ...NOTICES.filter((n) => !s.remote?.some((r) => r.id === n.id))].sort((a, b) =>
+    b.date.localeCompare(a.date),
+  );
+  const visible = all.filter((n) => !s.dismissed.includes(n.id));
   return {
     notices: visible,
     unread: visible.filter((n) => !s.read.includes(n.id)).length,
@@ -84,6 +91,9 @@ export function useNotices() {
     markRead: (id: string) => !s.read.includes(id) && emit({ ...s, read: [...s.read, id] }),
     markAllRead: () => emit({ ...s, read: Array.from(new Set([...s.read, ...visible.map((n) => n.id)])) }),
     dismiss: (id: string) => emit({ ...s, dismissed: [...s.dismissed, id], read: Array.from(new Set([...s.read, id])) }),
-    vote: (id: string, option: number) => emit({ ...s, votes: { ...s.votes, [id]: option }, read: Array.from(new Set([...s.read, id])) }),
+    vote: (id: string, option: number) => {
+      emit({ ...s, votes: { ...s.votes, [id]: option }, read: Array.from(new Set([...s.read, id])) });
+      return sendVote(id, option);
+    },
   };
 }

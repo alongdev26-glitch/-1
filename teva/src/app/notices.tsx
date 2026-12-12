@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenFrame } from '../components/ScreenFrame';
 import { Icon, Muted } from '../components/ui';
+import { pollResults } from '../lib/cloud';
+import { firebaseEnabled } from '../lib/firebase';
 import { useNotices, type Notice } from '../lib/notices';
 import { usePrefs } from '../lib/prefs';
 import { fonts, radius } from '../lib/theme';
@@ -38,6 +41,19 @@ function NoticeCard({ item }: { item: Notice }) {
   const n = useNotices();
   const unread = !n.isRead(item.id);
   const voted = n.voteOf(item.id);
+  // Results from everyone, once this person has voted (and after each change of vote).
+  const [results, setResults] = useState<number[] | null>(null);
+  const [round, setRound] = useState(0);
+  const optionCount = item.poll?.options.length ?? 0;
+  useEffect(() => {
+    if (voted === undefined || !optionCount || !firebaseEnabled) return;
+    let alive = true;
+    pollResults(item.id, optionCount).then((r) => alive && setResults(r));
+    return () => {
+      alive = false;
+    };
+  }, [item.id, voted, optionCount, round]);
+  const total = results?.reduce((a, b) => a + b, 0) ?? 0;
   return (
     <Pressable
       onPress={() => n.markRead(item.id)}
@@ -67,7 +83,7 @@ function NoticeCard({ item }: { item: Notice }) {
             return (
               <Pressable
                 key={opt}
-                onPress={() => n.vote(item.id, i)}
+                onPress={() => n.vote(item.id, i)?.then(() => setRound((x) => x + 1))}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 style={({ pressed }) => [
@@ -75,13 +91,30 @@ function NoticeCard({ item }: { item: Notice }) {
                   { backgroundColor: on ? c.goldSoft : c.card, borderColor: on ? c.gold : c.line, opacity: pressed ? 0.7 : 1 },
                 ]}
               >
+                {results && total > 0 && (
+                  <View
+                    pointerEvents="none"
+                    style={[styles.bar, { width: `${(results[i] / total) * 100}%`, backgroundColor: c.goldSoft }]}
+                  />
+                )}
                 <Icon name={on ? 'radiobox-marked' : 'radiobox-blank'} size={22} color={on ? c.gold : c.textMuted} />
-                <Text style={{ color: c.text, fontFamily: on ? fonts.uiBold : fonts.uiMedium, fontSize: 16 }}>{opt}</Text>
+                <Text style={{ flex: 1, color: c.text, fontFamily: on ? fonts.uiBold : fonts.uiMedium, fontSize: 16, textAlign: 'right' }}>
+                  {opt}
+                </Text>
+                {results && total > 0 && (
+                  <Text style={{ color: c.textMuted, fontFamily: fonts.uiBold, fontSize: 14 }}>
+                    {Math.round((results[i] / total) * 100)}%
+                  </Text>
+                )}
               </Pressable>
             );
           })}
           <Muted style={{ fontSize: 13, textAlign: 'right' }}>
-            {voted === undefined ? 'אפשר לשנות את הבחירה בכל עת.' : 'תודה! הבחירה שלך נשמרה. אפשר לשנות אותה בכל עת.'}
+            {voted === undefined
+              ? 'התוצאות יוצגו אחרי ההצבעה.'
+              : results && total > 0
+                ? `תודה! הצביעו ${total} · אפשר לשנות את הבחירה בכל עת.`
+                : 'תודה! הבחירה שלך נשמרה. אפשר לשנות אותה בכל עת.'}
           </Muted>
         </View>
       )}
@@ -96,5 +129,15 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 9 },
   title: { flex: 1, fontFamily: fonts.uiBold, fontSize: 20, lineHeight: 28, textAlign: 'right' },
   poll: { borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 10, marginTop: 6 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, minHeight: 50 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    minHeight: 50,
+    overflow: 'hidden',
+  },
+  bar: { position: 'absolute', top: 0, bottom: 0, right: 0 },
 });

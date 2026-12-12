@@ -5,6 +5,7 @@ import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { auth, db, firebaseEnabled } from './firebase';
+import { ensureUid } from './cloud';
 import { usePrefs } from './prefs';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -84,6 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, async (u) => {
+      // The anonymous account (for votes and usage counts) is not a sign-in: the person is still a guest.
+      if (u?.isAnonymous) u = null;
       setUser(u);
       if (!u || !db) {
         setProfile(GUEST);
@@ -122,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         if (auth) await fbSignOut(auth);
+        ensureUid();
       },
       deleteAccount: async () => {
         if (!auth?.currentUser || !db) return;
