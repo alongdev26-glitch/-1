@@ -382,10 +382,12 @@ async function share() {
   const text = best
     ? `עשיתי ${formatTime(best)} בשלב היומי של אבק 🏁 (${today}). תנסו לנצח אותי!`
     : `השלב היומי של אבק 🏁 (${today}). מי עושה זמן יותר טוב?`;
-  try {
-    if (navigator.share) await navigator.share({ title: 'אבק · ראלי יומי', text, url });
-    else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('הועתק! שלח לחברים'); }
-  } catch { /* user cancelled */ }
+  if (navigator.share) {
+    try { await navigator.share({ title: 'אבק · ראלי יומי', text, url }); return; }
+    catch (e) { if (e?.name === 'AbortError') return; /* share blocked: copy instead */ }
+  }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('הועתק! שלח לחברים'); }
+  catch { toast('לא הצלחתי להעתיק'); }
 }
 
 function toast(msg) {
