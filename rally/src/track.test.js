@@ -48,6 +48,26 @@ describe('car', () => {
   });
 });
 
+describe('brake and reverse', () => {
+  const s = generateStage('2027-05-05');
+  const step = (car, inp, n) => { for (let i = 0; i < n; i++) stepCar(car, { throttle: 0, brake: 0, steer: 0, handbrake: false, ...inp }, s, 1 / 60); };
+  it('brakes to a stop without going straight into reverse', () => {
+    const car = createCar(s);
+    step(car, { throttle: 1 }, 90);
+    const before = car.speed;
+    step(car, { brake: 1 }, 30);
+    expect(car.speed).toBeLessThan(before - 5);
+    expect(car.speed).toBeGreaterThan(-0.5);
+  });
+  it('reverses when the brake is held at a stop', () => {
+    const car = createCar(s);
+    step(car, { brake: 1 }, 10);
+    expect(car.speed).toBeGreaterThan(-0.3);
+    step(car, { brake: 1 }, 90);
+    expect(car.speed).toBeLessThan(-2);
+  });
+});
+
 describe('formatTime', () => {
   it('formats laps', () => {
     expect(formatTime(83456)).toBe('1:23.456');

@@ -53,10 +53,15 @@ export function stepCar(car, input, stage, dt) {
     if (vF < -0.5) accel += T.brake * input.throttle;
     else accel += T.engine * input.throttle * Math.max(0, 1 - Math.max(0, vF) / top);
   }
+  // Brake slows you to a stop; keep holding it there and you start reversing.
   if (input.brake > 0) {
-    if (vF > 0.5) accel -= T.brake * input.brake;
-    else accel -= T.reverse * input.brake * Math.max(0, 1 + vF / 12);
-  }
+    if (vF > 0.5) { accel -= T.brake * input.brake; car.reverseHold = 0; }
+    else {
+      car.reverseHold = (car.reverseHold || 0) + dt;
+      if (car.reverseHold > 0.25 || vF < -0.5) accel -= T.reverse * input.brake * Math.max(0, 1 + vF / 12);
+      else if (vF > 0) accel -= T.brake * input.brake;
+    }
+  } else car.reverseHold = 0;
   accel -= Math.sign(vF) * (T.rolling + T.drag * vF * vF);
   if (!car.onRoad && vF > top) accel -= (vF - top) * 1.8;
   const nvF = vF + accel * dt;

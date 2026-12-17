@@ -66,7 +66,6 @@ button { font: inherit; cursor: pointer; }
 #minimap { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; width: 130px; height: 130px; background: rgba(0,0,0,.25); border-radius: 8px; }
 .speedo { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); color: #fff; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
 .speedo b { font-size: 46px; font-weight: 900; font-variant-numeric: tabular-nums; display: block; line-height: 1; }
-body[data-screen="hud"].touch .speedo { bottom: 150px; }
 #split { position: absolute; top: 140px; left: 50%; transform: translateX(-50%) scale(.8); opacity: 0; background: var(--ink); color: #fff; padding: 6px 16px; font-weight: 900; font-size: 22px; border-radius: 4px; direction: ltr; transition: opacity .2s, transform .2s; font-variant-numeric: tabular-nums; }
 #split.show { opacity: 1; transform: translateX(-50%) scale(1); }
 #split.good { background: var(--green); }
@@ -76,14 +75,21 @@ body[data-screen="hud"].touch .speedo { bottom: 150px; }
 .warn.soft { top: auto; bottom: 110px; background: rgba(0,0,0,.55); font-size: 16px; animation: none; }
 @keyframes blink { to { opacity: .4; } }
 
-/* Touch */
-#touch { position: fixed; inset: auto 0 0 0; display: flex; justify-content: space-between; padding: 0 14px max(14px, env(safe-area-inset-bottom)); pointer-events: none; direction: ltr; }
-.pads { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
-.pads button { width: 84px; height: 84px; border-radius: 18px; border: 2px solid rgba(255,255,255,.35); background: rgba(0,0,0,.35); color: #fff; font-size: 26px; font-weight: 900; touch-action: none; }
-.pads button.down { background: rgba(255,255,255,.35); }
-.pads .gas { height: 120px; background: rgba(47,191,113,.45); font-size: 18px; }
-.pads .brake { background: rgba(232,64,42,.4); font-size: 16px; }
-.pads .hand { width: 70px; height: 70px; font-size: 13px; background: rgba(255,210,63,.35); }
+/* Touch: steering on the left, brake and gas side by side on the right. */
+#touch { position: fixed; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 0 max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom)); pointer-events: none; direction: ltr; --pedal-h: clamp(64px, 17vh, 104px); }
+.pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex: 1 1 0; max-width: 196px; pointer-events: auto; filter: drop-shadow(3px 4px 0 rgba(0,0,0,.6)); }
+.pads.pedals { flex-grow: 1.13; max-width: 252px; }
+.pads button { min-width: 0; height: var(--pedal-h); border: 0; border-radius: 6px; touch-action: none; color: #fff; font-weight: 900; transition: transform .06s; -webkit-tap-highlight-color: transparent; }
+.pads button.down { transform: translate(2px, 3px) rotate(-2deg); }
+.steer button { background: var(--paper); position: relative; }
+.steer button::before { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; border: solid var(--ink); border-width: 4px 4px 0 0; transform: translate(-30%, -50%) rotate(-135deg); }
+.steer button + button::before { transform: translate(-70%, -50%) rotate(45deg); }
+.steer button.down { background: var(--red); }
+.steer button.down::before { border-color: #fff; }
+.pedals .brake { background: var(--ink); color: var(--paper); border-radius: 18px; box-shadow: inset 0 0 0 3px var(--paper); font-size: clamp(13px, 2.7vw, 16px); letter-spacing: .05em; }
+.pedals .gas { background: var(--red); font-size: clamp(20px, 4vw, 30px); }
+.pedals .brake.down, .pedals .gas.down { background: var(--paper); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .pads button { transition: none; } }
 
 /* Result / pause / garage */
 .result-card { width: min(420px, 100%); text-align: center; display: flex; flex-direction: column; gap: 8px; }
@@ -119,9 +125,6 @@ body[data-screen="hud"].touch .speedo { bottom: 150px; }
   .icon-btn { width: 36px; height: 36px; font-size: 13px; }
   #countdown { top: 50%; font-size: 90px; }
   #split { top: 80px; font-size: 16px; }
-  .pads button { width: 66px; height: 66px; border-radius: 14px; font-size: 22px; }
-  .pads .gas { height: 96px; }
-  .pads .hand { width: 58px; height: 58px; }
   .speedo { bottom: 10px; }
   .speedo b { font-size: 30px; }
   body.touch .speedo { bottom: 10px; }

@@ -73,12 +73,11 @@
 
   <!-- Touch controls -->
   <div id="touch" hidden>
-    <div class="pads left">
-      <button data-pad="left" aria-label="שמאלה">◀</button>
-      <button data-pad="right" aria-label="ימינה">▶</button>
+    <div class="pads steer" role="group" aria-label="היגוי">
+      <button data-pad="left" aria-label="שמאלה"></button>
+      <button data-pad="right" aria-label="ימינה"></button>
     </div>
-    <div class="pads right">
-      <button data-pad="hand" class="hand" aria-label="בלם יד">בלם יד</button>
+    <div class="pads pedals" role="group" aria-label="דוושות">
       <button data-pad="brake" class="brake" aria-label="ברקס">ברקס</button>
       <button data-pad="gas" class="gas" aria-label="גז">גז</button>
     </div>
@@ -132,11 +131,13 @@
       <h2>איך משחקים</h2>
       <p>כל יום יש שלב עפר חדש, אותו שלב לכולם. נוסעים הקפה אחת, ורק הזמן נחשב. אפשר לנסות כמה פעמים שרוצים.</p>
       <ul>
-        <li><b>גז / ברקס:</b> ↑ ↓ או W S</li>
+        <li><b>גז / ברקס:</b> ↑ ↓ או W S. גם רווח בולם</li>
         <li><b>היגוי:</b> ← → או A D</li>
-        <li><b>בלם יד (דריפט):</b> רווח</li>
+        <li><b>רוורס:</b> מחזיקים ברקס כשהמכונית עומדת</li>
+        <li><b>בלם יד (דריפט):</b> גז וברקס ביחד</li>
         <li><b>חזרה לכביש:</b> R · <b>הפסקה:</b> Esc</li>
-        <li><b>בטלפון:</b> כפתורים על המסך</li>
+        <li><b>בטלפון:</b> חיצים משמאל, ברקס וגז מימין. אפשר להחליק אצבע בין הכפתורים</li>
+        <li><b>שלט:</b> RT גז, LT ברקס, X בלם יד</li>
       </ul>
       <p>רוח הרפאים הכחולה היא ההקפה הכי טובה שלך היום. תנצח אותה. ב-S1, S2 ו-S3 תראה אם אתה מהיר (ירוק) או איטי (אדום) מהשיא.</p>
       <button id="btn-help-done" class="big-btn">הבנתי</button>

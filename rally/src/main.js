@@ -114,7 +114,7 @@ function frame() {
 
   if (controls.pause && (state === 'racing' || state === 'countdown')) pause();
   if (controls.reset && state === 'racing') resetCar(car, stage);
-  if (controls.restart && state === 'finished') startRace();
+  if ((controls.restart && state === 'finished') || (controls.padRestart && (state === 'racing' || state === 'finished'))) startRace();
 
   if (state === 'countdown') {
     countdown -= dt;
