@@ -1,6 +1,7 @@
 import logo from '../assets/logo.webp';
 import { useEffect, useRef, useState } from 'react';
 import { collectRewards, reportPending } from '../online/referral';
+import { AdBanner } from '../ui/AdBanner';
 import { ShareButton } from '../ui/ShareButton';
 import { REFERRAL_REWARD, claimDailyGems, skinOf } from '../ui/shop';
 import { restorePurchases } from '../ui/billing';
@@ -149,6 +150,7 @@ export function Menu({
           </button>
         )}
       </div>
+      <AdBanner />
     </div>
   );
 }

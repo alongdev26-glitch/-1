@@ -1,0 +1,13 @@
+/* kept apart from the buttons, so nobody taps an ad by mistake */
+.ad-banner {
+  flex: none;
+  width: 320px;
+  height: 50px;
+  margin-top: 8px;
+  z-index: 1;
+}
+.ad-banner .adsbygoogle {
+  display: inline-block;
+  width: 320px;
+  height: 50px;
+}
