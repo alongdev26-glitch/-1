@@ -16,3 +16,4 @@ libraries listed in `LICENSE`.
 | Promo videos and music | `store/promo/` | Scenes in `store/promo/src/promo.html`; music synthesized by `store/promo/src/audio.py` |
 | Fonts | `@fontsource/rubik`, `@fontsource/frank-ruhl-libre`, `store/brand-src/*.woff2` | Rubik and Frank Ruhl Libre, SIL Open Font License 1.1 |
 | Board, prices, rents, card texts | `src/data/` | Written for this game; street and city names are real places |
+| Avak rally game (car, trees, track, textures, sounds) | `rally/src/` | Built in code with three.js (boxes, cones, canvas textures, Web Audio); no downloaded models or recordings |

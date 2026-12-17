@@ -37,6 +37,14 @@ jobs:
           npx vite build
           mkdir -p ../dist/kupat-tayul
           cp -r dist/. ../dist/kupat-tayul/
+      - name: Build avak (daily rally game)
+        working-directory: rally
+        run: |
+          npm ci
+          npm test
+          npx vite build
+          mkdir -p ../dist/rally
+          cp -r dist/. ../dist/rally/
       - name: Build teva (Torah reading app, web version)
         working-directory: teva
         env:
