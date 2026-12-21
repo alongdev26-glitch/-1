@@ -41,7 +41,7 @@ python3 align.py .          # -> words.json, lines.json, voice.wav, amp.json (pr
 - `WT(line,word)` = start time of a word; use it for cuts and effects.
 - To add a dramatic pause after a word: insert silence into voice.wav, shift later words in words.json and pad amp.json (30 values/sec) – see "pause" below.
 - 2. Write `_body.js`: `cat cast.js` content first, then shots. Each shot: `{ const s=newScene(DAYS); town(s); const Y=yoav(x,z,ry,s); S([line,word],{s,upd(t){... camPath(cam,u,[[t,[camPos],[target],fov],...])},ov(t){bubbles/text},capY:1600}); }`. A shot starts at word `[line,word]` and lasts until the next shot. Copy patterns from `templates/` (birthday countdown, tears, league laughing, bag throw tracking shot, sunset bench, speed lines, sparks/glow powers).
-  - Laughing with raised arm triggers the Victory animation (head tilts back) → pass `anim:'Idle',at:t` in `pose()`.
+  - Laughing with a raised arm triggers the Victory animation (head tilts back) → pass `noV:true` in `pose()`. Do NOT pass `anim:` for that: any `anim` disables the arm controls (armR/armL).
   - Expressions: smile, laugh, sad, worry, shock; `blink:true` closes eyes; `talk` 0–.6 opens mouth; `pitch` tilts head.
   - Models face +z at ry=0. Kid scale .82 (head ≈ y 2.0), adults scale 1.
 - 3. Music: edit the cue block in `bed.py` between `secp(0,` and `dl=int(.13*sr)` (it must only reference existing lines/words), then `python3 bed.py .`

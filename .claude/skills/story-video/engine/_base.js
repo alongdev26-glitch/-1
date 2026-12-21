@@ -51,7 +51,7 @@ function makeQ(o={}){QSEED++;const name=pickQ(o),G=QG[name];const sc=SKU.clone(G
         tm=((ph%1)+1)%1*D}
       else if(p.anim){n=p.anim;tm=p.at??tm;if(p.hold&&A[n])tm=Math.min(tm,A[n].getClip().duration-.03)}
       else if(p.expr==='sad'&&p.slump)n='Defeat';
-      else if(p.expr==='laugh'&&(p.armR||0)>.5)n='Victory';
+      else if(p.expr==='laugh'&&(p.armR||0)>.5&&!p.noV)n='Victory';
       play(n,tm);
       body.position.y=p.bob||0;body.rotation.z=p.lean||0;
       B.Head.rotation.y+=p.yaw||0;B.Head.rotation.x+=-(p.pitch||0)*.8;B.Head.rotation.z+=p.roll||0;
