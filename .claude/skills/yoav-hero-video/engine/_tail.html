@@ -1,0 +1,37 @@
+// ================= captions =================
+function buildChunks(){CHUNKS=[];let cur=[];WORDS.forEach((w,i)=>{const prev=WORDS[i-1];if(cur.length&&(cur.length>=3||w.start-prev.end>0.28)){CHUNKS.push(cur);cur=[]}cur.push(w)});if(cur.length)CHUNKS.push(cur)}
+function caption(t,cy){if(cy<0||window.NOCAP)return;
+  const ch=CHUNKS.find(c=>t>=c[0].start-0.05&&t<c[c.length-1].end+0.2);if(!ch)return;
+  const k=clamp((t-ch[0].start+0.05)/0.15),sc=0.7+0.3*back(k);
+  x.save();x.translate(540,cy);x.scale(sc,sc);x.font='700 118px R';x.textBaseline='middle';x.lineJoin='round';x.direction='ltr';
+  const gap=34,ws=ch.map(w=>x.measureText(w.text).width);const tot=ws.reduce((a,b)=>a+b,0)+gap*(ch.length-1);
+  let lines=[ch.map((w,i)=>i)];if(tot>960&&ch.length>1){const m=Math.ceil(ch.length/2);lines=[ch.slice(0,m).map((w,i)=>i),ch.slice(m).map((w,i)=>i+m)]}
+  lines.forEach((ln,li)=>{const lw=ln.reduce((a,i)=>a+ws[i],0)+gap*(ln.length-1);let px=lw/2;const ly=(li-(lines.length-1)/2)*140;
+    ln.forEach(i=>{const w=ch[i],active=t>=w.start-0.03&&t<(ch[i+1]?ch[i+1].start-0.03:w.end+0.2),said=t>=w.start-0.03;
+      const cx=px-ws[i]/2;x.save();x.translate(cx,ly);const pp=active?1+0.15*back(clamp((t-w.start+0.03)/0.12)):1;x.scale(pp,pp);x.rotate(active?-0.03:0);
+      if(active){x.fillStyle=KEY.has(w.text)?'#ff3b3b':'#ffd93b';x.beginPath();x.roundRect(-ws[i]/2-20,-70,ws[i]+40,135,26);x.fill()}
+      x.textAlign='center';x.lineWidth=22;x.strokeStyle='#000';x.globalAlpha=said?1:.8;if(!active)x.strokeText(w.text,0,4);
+      x.fillStyle=active?(KEY.has(w.text)?'#fff':'#111'):'#fff';x.fillText(w.text,0,4);x.restore();px-=ws[i]+gap})});
+  x.restore()}
+
+window.draw=function(t){window.QT=t;
+  let si=SH.findIndex(s=>t>=s.t0&&t<s.t1);if(si<0)si=SH.length-1;const sh=SH[si];const l=clamp((t-sh.t0)/(sh.t1-sh.t0));const d=t-sh.t0;
+  cam.up.set(0,1,0);cam.fov=42;sh.upd(t,l);if(cam.fov<65)cam.fov=2*Math.atan(1.5*Math.tan(cam.fov*Math.PI/360))*180/Math.PI;cam.updateProjectionMatrix();
+  // whip-zoom feel: slight fov punch on cut
+  if(d<.2&&si>0){cam.fov*=1+(1-eout(d/.2))*.25;cam.updateProjectionMatrix()}
+  R.render(sh.s,cam);
+  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.drawImage(R.domElement,0,0,W,H);
+  // soft bloom
+  sx.filter='blur(5px) brightness(1.15)';sx.clearRect(0,0,270,480);sx.drawImage(R.domElement,0,0,270,480);
+  x.globalCompositeOperation='screen';x.globalAlpha=.28;x.drawImage(small,0,0,W,H);x.globalAlpha=1;x.globalCompositeOperation='source-over';
+  if(d<.18&&si>0){x.fillStyle=`rgba(255,255,255,${.4*(1-d/.18)})`;x.fillRect(0,0,W,H)}
+  sh.ov(t,l);
+  const g=x.createRadialGradient(540,960,560,540,960,1250);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.42)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  caption(t,typeof sh.capY==='function'?sh.capY(t):sh.capY);
+  x.fillStyle='rgba(255,255,255,.25)';x.fillRect(0,0,W,10);x.fillStyle='#ffd93b';x.fillRect(W*(1-t/DUR),0,W*t/DUR,10);
+  if(window.SPON&&t>SPON&&!window.NOOV)drawSpon(t);
+  return true};
+window.init=(w,a)=>{WORDS=w;window.SPON=w[w.length-1].end+1.1;AMP=a;buildChunks();layout()};
+window.ready=document.fonts.load('700 100px R','אבג').then(()=>document.fonts.load('700 100px R','03:00'));
+window.loaded=true;
+</script></body></html>

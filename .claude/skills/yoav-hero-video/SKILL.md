@@ -1,0 +1,74 @@
+---
+name: yoav-hero-video
+description: Make a vertical (9:16) Hebrew 3D animated superhero story video "בעיר הזאת" starring the recurring hero Yoav (יואב – האחרון בעיר), scene by scene with the user's approval. Use whenever the user asks for a new Yoav / superhero / "בעיר הזאת" video, a new episode, a new scene, or changes to one.
+---
+
+# Yoav hero videos – full workflow
+
+Reply to the user **only in Hebrew**. Never put the user's email or personal details in anything you publish.
+
+## The series
+- Hero: **יואב – "האחרון בעיר"**. In this town every kid gets a superpower on their 12th birthday; Yoav got nothing. Look (approved, see `characters/yoav_sheet.png`): messy dark-brown hair, brown eyes, forest-green T-shirt with a hand-stitched white lightning patch, dark-grey cargo shorts, orange backpack with taped strap, black watch on the left wrist. Built by `yoav()` in `characters/cast.js` — never change his look.
+- Recurring cast (cast.js / scene templates): יוסי (speed, yellow shirt, navy cape), נועה (flight, pink, purple cape), רון the league bully (red shirt, black cape, `RON`), mom `YMOM`, dad `YDAD`. Heroes League HQ = `hqTown(s)` (town hall with sign "ליגת הגיבורים").
+- Episode 1 story (by the user): everyone gets powers, Yoav doesn't → day 1 he asks the Heroes League to join, they laugh, bully Ron throws his bag → next day villain "איש המחשבות" (telekinesis) attacks, heroes fail, he destroys the school, approaches Yoav → Yoav, scared, snaps his fingers → close-up → time freezes → END (cliffhanger, "המשך בחלק 2").
+
+## Working rules (the user's own rules – follow strictly)
+1. **New story → first propose 3 story ideas** (short, with conflict / emotion / twist). Wait for the user to pick or correct. If the user writes their own story, use it as-is.
+2. Split the story into **scenes of ~20 seconds**. Make **one scene at a time**, send it, and **wait for approval ("יופי", "תמשיך", "2"…) before the next scene**.
+3. **Lots of emotion**: tears, held breath, heartbeat, silence before the twist, reaction shots.
+4. **Camera**: medium close-ups (head + shoulders + some background) on faces. **Never show a character's back** or the back of the head. Not too close either (the user said "קרוב מדי לפנים" when the face filled the frame). Zoom in on powers and on faces when a power appears.
+5. Natural movement (walk/climb normally). For two-shots of characters facing each other, "cheat" both ~0.75 rad toward the camera so both faces show.
+6. Wide camera for establishing shots, normal full narrator voice (not whisper).
+7. After every scene, list the narration and the shots in Hebrew and ask: approve and continue, or fix?
+8. The final full video ends with the sponsor card "הסרטון בחסות דיל סיטי". Description link: https://alongdev26-glitch.github.io/-1/?ref=669VVX and hashtag #דיל_סיטי. Give 3 titles + a description with the finished video. Scene clips do **not** include the sponsor card.
+9. Original characters only – never recreate an existing franchise's characters.
+
+## Pipeline (per scene)
+```bash
+SK=<this skill dir>; W=<scratchpad>/yvN
+bash $SK/engine/new_project.sh $W && cd $W
+# 1. narration: one sentence-group per line
+cat > lines.txt <<'T'
+...hebrew lines...
+T
+python3 tts.py .            # Gemini TTS (voice Fenrir). The proxy injects the key – the script uses a dummy key; never paste a real key.
+mv full.wav full_orig.wav && ffmpeg -v error -y -i full_orig.wav -filter:a atempo=1.05 full.wav
+python3 align.py .          # -> words.json, lines.json, voice.wav, amp.json (prints word timings)
+```
+- `WT(line,word)` = start time of a word; use it for cuts and effects.
+- To add a dramatic pause after a word: insert silence into voice.wav, shift later words in words.json and pad amp.json (30 values/sec) – see "pause" below.
+- 2. Write `_body.js`: `cat cast.js` content first, then shots. Each shot: `{ const s=newScene(DAYS); town(s); const Y=yoav(x,z,ry,s); S([line,word],{s,upd(t){... camPath(cam,u,[[t,[camPos],[target],fov],...])},ov(t){bubbles/text},capY:1600}); }`. A shot starts at word `[line,word]` and lasts until the next shot. Copy patterns from `templates/` (birthday countdown, tears, league laughing, bag throw tracking shot, sunset bench, speed lines, sparks/glow powers).
+  - Laughing with raised arm triggers the Victory animation (head tilts back) → pass `anim:'Idle',at:t` in `pose()`.
+  - Expressions: smile, laugh, sad, worry, shock; `blink:true` closes eyes; `talk` 0–.6 opens mouth; `pitch` tilts head.
+  - Models face +z at ry=0. Kid scale .82 (head ≈ y 2.0), adults scale 1.
+- 3. Music: edit the cue block in `bed.py` between `secp(0,` and `dl=int(.13*sr)` (it must only reference existing lines/words), then `python3 bed.py .`
+- 4. Caption highlight words: edit line 3 of `build.sh` (`new Set([...])`).
+- 5. Build + serve + preview:
+```bash
+cat _hdr.js _body.js > _shots.js && bash build.sh
+(setsid nohup python3 -m http.server PORT --bind 127.0.0.1 >/dev/null 2>&1 < /dev/null &)
+node render.js . preview PORT 30 1.5,4,7,...   # -> pv_<t>.jpg
+python3 grid.py g.jpg 1.5 4 7 ...              # look at g.jpg with Read
+```
+  If a preview hangs: `node dbg.js PORT` shows the JS error. If "connection refused": restart the server.
+  Check EVERY shot: no backs, faces visible, not too close, nothing blocking the camera, objects visible.
+- 6. Full render (DUR = last word end + ~1.0; stop before the sponsor card which starts at last word end + 1.1):
+```bash
+OUT=sv.mp4 node render.js . full PORT DUR      # ~1.2 fps; run in background, wait with a long timeout
+bash mix.sh sv.mp4 "<scratchpad>/יואב - סצנה N.mp4" <DUR-0.6>
+```
+  Patch one shot without re-rendering everything: `START=<frame> OUT=patch.mp4 node render.js . full PORT <end_sec>` then splice with ffmpeg trim/concat.
+- 7. Send the file with SendUserFile, then explain in Hebrew and ask for approval.
+
+### Pause snippet
+```python
+import json,subprocess
+w=json.load(open('words.json'));i=<word index>;T=w[i]['end']+.05;P=1.1
+for x in w[i+1:]:x['start']+=P;x['end']+=P
+json.dump(w,open('words.json','w'),ensure_ascii=False)
+a=json.load(open('amp.json'));f=int(T*30);json.dump(a[:f]+[0]*int(P*30)+a[f:],open('amp.json','w'))
+subprocess.run(f'ffmpeg -v error -y -i voice.wav -filter_complex "[0]atrim=0:{T},asetpts=N/SR/TB[a];aevalsrc=0:d={P}:s=24000[s];[0]atrim={T},asetpts=N/SR/TB[b];[a][s][b]concat=n=3:v=0:a=1" v2.wav && mv v2.wav voice.wav',shell=True)
+```
+
+## Joining scenes into the final video
+Concatenate approved scene mp4s (`ffmpeg concat` with re-encode), then append the sponsor card: render the sponsor from any scene project (`node render.js . full PORT <DUR incl. card>` from the card start using `START=`) or keep the last scene's tail with the card. Make a TikTok cover (1080x1920) from an emotional face frame with title "בעיר הזאת" + episode name, without spoilers.
