@@ -1,18 +1,21 @@
 ---
-name: yoav-hero-video
-description: Make a vertical (9:16) Hebrew 3D animated superhero story video "בעיר הזאת" starring the recurring hero Yoav (יואב – האחרון בעיר), scene by scene with the user's approval. Use whenever the user asks for a new Yoav / superhero / "בעיר הזאת" video, a new episode, a new scene, or changes to one.
+name: story-video
+description: Make any vertical (9:16) Hebrew 3D animated story video in the "בעיר הזאת" style – any story, any characters (superheroes, mystery, comedy, horror, series episodes) – scene by scene with the user's approval. Includes the recurring hero Yoav as a ready preset. Use whenever the user asks for a new video, story, episode, scene, character, or a change to one.
 ---
 
-# Yoav hero videos – full workflow
+# Animated story videos – full workflow (general guide)
 
 Reply to the user **only in Hebrew**. Never put the user's email or personal details in anything you publish.
 
-## The series
+This guide works for **any** story and any characters. Yoav and his cast are one ready-made series (below); for a new series, design a new main character first (rule 0) and add him to `characters/cast.js` the same way `yoav()` is built (base model from `engine/q/` + colors + accessories attached with `boneGroup`).
+
+## Ready series: Yoav (יואב – האחרון בעיר)
 - Hero: **יואב – "האחרון בעיר"**. In this town every kid gets a superpower on their 12th birthday; Yoav got nothing. Look (approved, see `characters/yoav_sheet.png`): messy dark-brown hair, brown eyes, forest-green T-shirt with a hand-stitched white lightning patch, dark-grey cargo shorts, orange backpack with taped strap, black watch on the left wrist. Built by `yoav()` in `characters/cast.js` — never change his look.
 - Recurring cast (cast.js / scene templates): יוסי (speed, yellow shirt, navy cape), נועה (flight, pink, purple cape), רון the league bully (red shirt, black cape, `RON`), mom `YMOM`, dad `YDAD`. Heroes League HQ = `hqTown(s)` (town hall with sign "ליגת הגיבורים").
 - Episode 1 story (by the user): everyone gets powers, Yoav doesn't → day 1 he asks the Heroes League to join, they laugh, bully Ron throws his bag → next day villain "איש המחשבות" (telekinesis) attacks, heroes fail, he destroys the school, approaches Yoav → Yoav, scared, snaps his fingers → close-up → time freezes → END (cliffhanger, "המשך בחלק 2").
 
 ## Working rules (the user's own rules – follow strictly)
+0. **New series / new main character**: propose 3–4 original character ideas (name, power, weakness, look, conflict) and let the user choose. Then give an English image-generator prompt for the look only (character sheet: front/3-4/side/back + 4 emotion close-ups). When the user sends the approved image, save it in `characters/` and build the character to match it.
 1. **New story → first propose 3 story ideas** (short, with conflict / emotion / twist). Wait for the user to pick or correct. If the user writes their own story, use it as-is.
 2. Split the story into **scenes of ~20 seconds**. Make **one scene at a time**, send it, and **wait for approval ("יופי", "תמשיך", "2"…) before the next scene**.
 3. **Lots of emotion**: tears, held breath, heartbeat, silence before the twist, reaction shots.
