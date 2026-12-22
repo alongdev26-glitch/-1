@@ -7,7 +7,12 @@ description: Make any vertical (9:16) Hebrew 3D animated story video in the "ב�
 
 Reply to the user **only in Hebrew**. Never put the user's email or personal details in anything you publish.
 
-This guide works for **any** story and any characters. Yoav and his cast are one ready-made series (below); for a new series, design a new main character first (rule 0) and add him to `characters/cast.js` the same way `yoav()` is built (base model from `engine/q/` + colors + accessories attached with `boneGroup`).
+This guide works for **any** story and any characters. Yoav and his cast are one ready-made series (below); for a new series, design a new main character first (rule 0) and add him to `_cast.js` (copied from `characters/cast_blocky.js`) the same way `yoav()` is built.
+
+**Character style (since 2026-12-22): blocky, Roblox-like characters** built from boxes by `engine/_blk.js` (`makeQ` replacement, same `P.pose({...})` API: expr/blink/talk/look/pitch/yaw/armR/armL/armRz/armLz/walk/anim:'Run'|'SitDown'|'Victory'). Spec fields: `shirt pants shorts skirt shoes hair hairStyle(short|messy|spiky|long|buzz|swept) bow beard mustache cap mask belt gloves longSleeve adult iris brow`. Helpers: `cape(P,col)`, `emblem(P,col or D_BOLT/D_STAR/D_PENT/D_DUMB(col))`, `bDecal(P,drawFn)`. Kids `kid(spec,x,z,ry,s)` (scale .82), adults `P0(spec,...)` with `adult:1`. Line-up picture: `characters/cast_blocky.png`. The old gltf models (`engine/q/`) are still there but the user rejected them as glitchy – don't use them.
+- `engine.js` camPath/camAt pull close cameras back ×1.3 (`window.CAMK`); for a shot that must stay exact (inside a room) pass `camk:1` in the S() options.
+- `_school.js`: the user's own school model (`school.fbx`, copied by new_project.sh) → `school(s,x,zFront)` with `.userData.boom(d)` (real pieces fly apart). Tune with `window.SCH_H/SCH_DX/SCH_DZ/SCH_RY` before load.
+- Grey freeze wave (the user's snap effect): `greyable(s,[Y.root])` once per scene, then in upd `GWU.gwA.value=1;GWU.gwC.value.set(x,y,z);GWU.gwR.value=radius` – everything inside the growing sphere turns grey with a blue edge, the kept objects stay in color.
 
 ## Ready series: Yoav (יואב – האחרון בעיר)
 - Hero: **יואב – "האחרון בעיר"**. In this town every kid gets a superpower on their 12th birthday; Yoav got nothing. Look (approved, see `characters/yoav_sheet.png`): messy dark-brown hair, brown eyes, forest-green T-shirt with a hand-stitched white lightning patch, dark-grey cargo shorts, orange backpack with taped strap, black watch on the left wrist. Built by `yoav()` in `characters/cast.js` — never change his look.
@@ -40,7 +45,7 @@ python3 align.py .          # -> words.json, lines.json, voice.wav, amp.json (pr
 ```
 - `WT(line,word)` = start time of a word; use it for cuts and effects.
 - To add a dramatic pause after a word: insert silence into voice.wav, shift later words in words.json and pad amp.json (30 values/sec) – see "pause" below.
-- 2. Write `_body.js`: `cat cast.js` content first, then shots. Each shot: `{ const s=newScene(DAYS); town(s); const Y=yoav(x,z,ry,s); S([line,word],{s,upd(t){... camPath(cam,u,[[t,[camPos],[target],fov],...])},ov(t){bubbles/text},capY:1600}); }`. A shot starts at word `[line,word]` and lasts until the next shot. Copy patterns from `templates/` (birthday countdown, tears, league laughing, bag throw tracking shot, sunset bench, speed lines, sparks/glow powers).
+- 2. Write `_body.js`: `cat _cast.js` content first, then shots. Each shot: `{ const s=newScene(DAYS); town(s); const Y=yoav(x,z,ry,s); S([line,word],{s,upd(t){... camPath(cam,u,[[t,[camPos],[target],fov],...])},ov(t){bubbles/text},capY:1600}); }`. A shot starts at word `[line,word]` and lasts until the next shot. Copy patterns from `templates/` (birthday countdown, tears, league laughing, bag throw tracking shot, sunset bench, speed lines, sparks/glow powers).
   - Laughing with a raised arm triggers the Victory animation (head tilts back) → pass `noV:true` in `pose()`. Do NOT pass `anim:` for that: any `anim` disables the arm controls (armR/armL).
   - Expressions: smile, laugh, sad, worry, shock; `blink:true` closes eyes; `talk` 0–.6 opens mouth; `pitch` tilts head.
   - Models face +z at ry=0. Kid scale .82 (head ≈ y 2.0), adults scale 1.

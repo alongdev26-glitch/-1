@@ -186,9 +186,10 @@ export function cloud(s,x,y,z,sc=1){const g=new THREE.Group();g.position.set(x,y
 export function road(s,z0=-80,z1=30,w=6,night=false){const r=new THREE.Mesh(new THREE.PlaneGeometry(w,z1-z0),mat(night?'#2b2f3a':'#5d6470',{rough:.9}));r.rotation.x=-Math.PI/2;r.position.set(0,.01,(z0+z1)/2);r.receiveShadow=true;s.add(r);
   for(let z=z0;z<z1;z+=3){const d=new THREE.Mesh(new THREE.PlaneGeometry(.18,1.4),mat('#f5f5f5'));d.rotation.x=-Math.PI/2;d.position.set(0,.02,z);s.add(d)}
   for(const sx of[-1,1]){const sw=new THREE.Mesh(rbox(2.2,.18,z1-z0,.02),mat(night?'#555b66':'#c9ccd3'));sw.position.set(sx*(w/2+1.1),.09,(z0+z1)/2);sw.receiveShadow=true;s.add(sw)}}
-export function camAt(cam,pos,look){cam.position.set(...pos);cam.lookAt(...look)}
+function pull(p,l){const K=window.CAMK??1.3;const dx=p[0]-l[0],dy=p[1]-l[1],dz=p[2]-l[2];const d=Math.hypot(dx,dy,dz);const f=1+(K-1)*clamp((5-d)/2.5);return [l[0]+dx*f,l[1]+dy*f,l[2]+dz*f]}
+export function camAt(cam,pos,look){cam.position.set(...pull(pos,look));cam.lookAt(...look)}
 export function camPath(cam,t,keys){let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;const a=keys[i],b=keys[Math.min(i+1,keys.length-1)];const k=a===b?0:ease(clamp((t-a[0])/(b[0]-a[0])));
-  const p=a[1].map((v,j)=>lerp(v,b[1][j],k)),l=a[2].map((v,j)=>lerp(v,b[2][j],k));cam.position.set(...p);cam.lookAt(...l);if(a[3]!=null){cam.fov=lerp(a[3],b[3]??a[3],k);cam.updateProjectionMatrix()}}
+  const p=a[1].map((v,j)=>lerp(v,b[1][j],k)),l=a[2].map((v,j)=>lerp(v,b[2][j],k));cam.position.set(...pull(p,l));cam.lookAt(...l);if(a[3]!=null){cam.fov=lerp(a[3],b[3]??a[3],k);cam.updateProjectionMatrix()}}
 export function project(obj,cam,off=[0,0,0]){const v=new THREE.Vector3();obj.getWorldPosition(v);v.x+=off[0];v.y+=off[1];v.z+=off[2];v.project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]}
 
 // ---------- person v2 (smooth, polished) ----------

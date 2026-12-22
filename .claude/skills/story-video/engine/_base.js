@@ -3,7 +3,7 @@
 const LI=await fetch('lines.json').then(r=>r.json());WORDS=await fetch('words.json').then(r=>r.json());
 const WT=(li,wi=0)=>WORDS[LI[li][0]+wi].start;
 const WE=(li,wi)=>WORDS[LI[li][0]+wi].end;
-const SPEC=[];function S(at,o){o.at=at;SPEC.push(o);SH.push(o);return o}
+const SPEC=[];function S(at,o){if(o.upd){const u0=o.upd;o.upd=function(t){window.CAMK=this.camk??1.3;return u0.call(this,t)}}o.at=at;SPEC.push(o);SH.push(o);return o}
 function layout(){SPEC.forEach(o=>{o.t0=o.at==='0'?0:typeof o.at==='number'?o.at:WT(o.at[0],o.at[1]||0)-.06});SPEC.forEach((o,i)=>{o.t1=i<SPEC.length-1?SPEC[i+1].t0:999});DUR=WORDS[WORDS.length-1].end+3.6;SPEC[SPEC.length-1].t1=DUR+1;window.DUR=DUR}
 function bubble(X,Y,w,h,text,size=48,tail=1,k=1,col='#fff',tc='#111'){if(k<=0)return;x.save();x.translate(X,Y);x.scale(k,k);x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=24;x.shadowOffsetY=8;
   x.fillStyle=col;x.beginPath();x.roundRect(-w/2,-h/2,w,h,32);x.fill();if(tail){x.beginPath();x.moveTo(-30*tail,h/2-4);x.lineTo(-70*tail,h/2+60);x.lineTo(10*tail,h/2-4);x.fill()}x.shadowColor='transparent';
@@ -21,7 +21,7 @@ const QG={};await Promise.all(QN.map(async n=>{QG[n]=await new GLTFLoader().load
 window.QT=0;let QSEED=0;
 function pickQ(o){if(o.q)return o.q;if(o.tie)return 'Suit_Male';if(o.cap)return 'BlueSoldier_Male';if(o.hairStyle==='long')return (QSEED%2)?'Casual2_Female':'Casual_Female';if(o.mustache)return 'Doctor_Male_Old';if(o.beard)return 'Worker_Male';return ['Casual_Male','Casual2_Male','Casual3_Male'][QSEED%3]}
 const P0=(o,px,pz,ry=0,s)=>{const P=makeQ(o);P.root.position.set(px,0,pz);P.root.rotation.y=ry;P._p0=P.root.position.clone();s.add(P.root);return P};
-function makeQ(o={}){QSEED++;const name=pickQ(o),G=QG[name];const sc=SKU.clone(G.scene);const root=new THREE.Group(),body=new THREE.Group();root.add(body);body.add(sc);
+function makeQ0(o={}){QSEED++;const name=pickQ(o),G=QG[name];const sc=SKU.clone(G.scene);const root=new THREE.Group(),body=new THREE.Group();root.add(body);body.add(sc);
   const recol={Skin:o.skin,Shirt:o.shirt,Main:o.shirt,Pants:o.pants,Hair:o.hair,...(o.recol||{})};const seed=QSEED;
   const eyes=[];sc.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();const c=recol[m.material.name];if(c)m.material.color.set(c);m.material.roughness=.75;if(m.material.name==='Face')eyes.push(m)}});
   eyes.forEach(m=>m.visible=false);

@@ -16,7 +16,7 @@ function caption(t,cy){if(cy<0||window.NOCAP)return;
 
 window.draw=function(t){window.QT=t;
   let si=SH.findIndex(s=>t>=s.t0&&t<s.t1);if(si<0)si=SH.length-1;const sh=SH[si];const l=clamp((t-sh.t0)/(sh.t1-sh.t0));const d=t-sh.t0;
-  cam.up.set(0,1,0);cam.fov=42;sh.upd(t,l);if(cam.fov<65)cam.fov=2*Math.atan(1.5*Math.tan(cam.fov*Math.PI/360))*180/Math.PI;cam.updateProjectionMatrix();
+  cam.up.set(0,1,0);cam.fov=42;if(window.GWU)window.GWU.gwA.value=0;sh.upd(t,l);if(cam.fov<65)cam.fov=2*Math.atan(1.5*Math.tan(cam.fov*Math.PI/360))*180/Math.PI;cam.updateProjectionMatrix();
   // whip-zoom feel: slight fov punch on cut
   if(d<.2&&si>0){cam.fov*=1+(1-eout(d/.2))*.25;cam.updateProjectionMatrix()}
   R.render(sh.s,cam);
