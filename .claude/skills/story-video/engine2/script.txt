@@ -1,0 +1,33 @@
+00|N|hook, mysterious excitement|בעיר הזאת, כל מה שכותבים בקבוצת הוואטסאפ של השכונה, קורה באמת.
+01|N|amused|שושי מקומה שלוש כתבה: חם פה אש! המזגן שלה עלה בלהבות.
+02|N|amused|מוטי כתב: אני עף על הפלאפל הזה! הוא נחת רק בערב.
+03|N|amused|וסבתא שלי שלחה בוקר טוב, עם פרחים. עד היום אי אפשר לפתוח את הדלת.
+04|N|introducing himself, then embarrassed|אני ניב, בן עשר, ואני היחיד בעיר שאסור לו לכתוב. כי יש לי שגיאות כתיב.
+05|N|deadpan comic, pause between sentences|ביקשתי דֹּב. קיבלתי דּוֹד.
+06|D|hungry|מה יש לאכול?
+07|N|deadpan, resigned|הוא גר אצלנו כבר שנה.
+08|N|comic, pauses between sentences|להצגה בבית הספר ביקשתי אַרְיֵה. קיבלתי אָרִיחַ. של אמבטיה. הוא דווקא שיחק יפה.
+09|N|a little sad|כולם צחקו. אמא לקחה לי את הטלפון, ואני נשארתי עם העיפרון.
+10|N|suspense building|ואז, ביום שישי, ראש העיר כתב:
+11|M|proud announcement|מחר מגיע אַרְיֵה ענק לכיכר!
+12|N|matter of fact|הוא התכוון לַפֶּסֶל.
+13|N|scared, slow|זה לא היה פֶּסֶל.
+14|N|scared, tense|האריה היה בגובה שלוש קומות. ובקבוצה הזאת, אי אפשר למחוק הודעות.
+15|N|tense but comic|שושי כתבה: שמישהו יעצור אותו! הגיע שוטר, עם דוֹחַ חניה. האריה אכל את הדוֹחַ.
+16|N|tense but comic|מוטי כתב: תנו לו משהו קטן לאכול. עכשיו מוטי היה קטן.
+17|M|panicking, shouting|אף אחד לא כותב יותר כלום!
+18|N|dread, slow|והאריה הסתכל ישר על הדּוֹד שלי.
+19|D|first sentence hungry, then slowly realizing, then terrified|מה יש לאכול? רגע. אני?!
+20|N|a brilliant idea dawning, wonder|ואז הסתכלתי על האריח מההצגה. אוֹת אחת. כל ההבדל הוא אוֹת אחת.
+21|N|fast, urgent|חטפתי לאמא את הטלפון.
+22|A|screaming in panic|ניב! לא! השגיאות שלך!
+23|N|confident, smiling hero|בדיוק, אמא.
+24|N|very tense, building, then triumphant shout on the last word|האריה פתח את הפה. הדּוֹד עצם עיניים. ואני כתבתי: יש אָרִיחַ ענק בכיכר. שְׁלַח!
+25|N|amazed, slow, pauses|האריה עצר באוויר, ונהיה מרובע. קרמיקה. עם פרחים כחולים.
+26|N|excited, rising|כל העיר התחילה לצעוק:
+28|N|touched, proud, emotional|ופעם ראשונה בחיים, זה היה בשבילי.
+29|M|grand and proud|ניב, מגיע לך תּוֹאַר! תכתוב אותו בעצמך!
+30|N|proud, then embarrassed|אז כתבתי: ניב, מֶלֶךְ השכונה. לפחות, זה מה שהתכוונתי.
+31|D|very satisfied, chewing|סוף סוף. היה חסר מֶלַח.
+27a|N|the whole crowd chanting loudly together, shouting, three separate shouts|הוּס! הוּס! הוּס!
+27b|D|crowd chanting loudly, shouting, three separate shouts|הוּס! הוּס! הוּס!

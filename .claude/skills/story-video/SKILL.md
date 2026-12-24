@@ -14,6 +14,11 @@ This guide works for **any** story and any characters. Yoav and his cast are one
 - `_school.js`: the user's own school model (`school.fbx`, copied by new_project.sh) → `school(s,x,zFront)` with `.userData.boom(d)` (real pieces fly apart). Tune with `window.SCH_H/SCH_DX/SCH_DZ/SCH_RY` before load.
 - Grey freeze wave (the user's snap effect): `greyable(s,[Y.root])` once per scene, then in upd `GWU.gwA.value=1;GWU.gwC.value.set(x,y,z);GWU.gwR.value=radius` – everything inside the growing sphere turns grey with a blue edge, the kept objects stay in color.
 
+**Newest engine (since 2026-12-24): `engine2/`** – rounded toy-style characters with big expressive faces, a rich Israeli street, sky moods (day / red / sunrise), 24 fps, several male voices, real group-chat UI. Read `engine2/README.md` and use it for new videos; the user asked for this higher design level. `engine/` stays for the Yoav episodes.
+
+## Ready series: Niv (ניב – קבוצת הוואטסאפ)
+In this town everything written in the neighbourhood group chat really happens; Niv (10) has spelling mistakes, so he is not allowed to write. Cast in `engine2/cast.js`: niv, uncle (always with a falafel pita), mom, shoshi, moti, gran, mayor, cop, and a three-storey lion. Never change their looks. All voices are male.
+
 ## Ready series: Yoav (יואב – האחרון בעיר)
 - Hero: **יואב – "האחרון בעיר"**. In this town every kid gets a superpower on their 12th birthday; Yoav got nothing. Look (approved, see `characters/yoav_sheet.png`): messy dark-brown hair, brown eyes, forest-green T-shirt with a hand-stitched white lightning patch, dark-grey cargo shorts, orange backpack with taped strap, black watch on the left wrist. Built by `yoav()` in `characters/cast.js` — never change his look.
 - Recurring cast (cast.js / scene templates): יוסי (speed, yellow shirt, navy cape), נועה (flight, pink, purple cape), רון the league bully (red shirt, black cape, `RON`), mom `YMOM`, dad `YDAD`. Heroes League HQ = `hqTown(s)` (town hall with sign "ליגת הגיבורים").
