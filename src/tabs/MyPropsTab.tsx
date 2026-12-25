@@ -17,6 +17,9 @@ import {
 } from '../engine/rules';
 import type { Action, GameState } from '../engine/types';
 import { SETS } from './groups';
+import { SetHead } from './SetHead';
+import { CityArt } from '../ui/CityArt';
+import { Icon, Lines, plain } from '../ui/TabIcons';
 import './tabs.css';
 import { t } from '../i18n';
 import { money } from '../data/editions';
@@ -57,7 +60,10 @@ export function MyPropsTab({ game, me, myTurn, act, onSpace, onTrade, onBackToBu
   return (
     <div className="page">
       <div className="page-head">
-        <h2 className="page-title">{t('tabMine')}</h2>
+        <h2 className="page-title">
+          <Icon name="mine" />
+          {t('tabMine')}
+        </h2>
         <div className="stat">
           <small>{t('cash')}</small>
           <b>{money(player.money)}</b>
@@ -118,8 +124,9 @@ export function MyPropsTab({ game, me, myTurn, act, onSpace, onTrade, onBackToBu
         </div>
       )}
 
-      <div className="note">
-        {t('buildTip')}
+      <div className="note tip">
+        <Icon name="house" />
+        <span>{plain(t('buildTip'))}</span>
       </div>
 
       {sets.length === 0 && <div className="empty">{t('noPropsYet')}</div>}
@@ -127,14 +134,12 @@ export function MyPropsTab({ game, me, myTurn, act, onSpace, onTrade, onBackToBu
       {sets.map((set) => {
         const full = set.mine.length === set.ids.length;
         return (
-          <section className="group" key={set.key}>
-            <div className="group-head" style={{ background: set.color }}>
-              <span>{set.title}</span>
-              <span>
-                {set.mine.length}/{set.ids.length}
-                {full && set.key !== 'railroad' && set.key !== 'utility' ? t('fullSet') : ''}
-              </span>
-            </div>
+          <section className={`set${full ? ' full' : ''}`} key={set.key}>
+            <SetHead
+              set={set}
+              game={game}
+              note={`${set.mine.length}/${set.ids.length}${full && set.key !== 'railroad' && set.key !== 'utility' ? t('fullSet') : ''}`}
+            />
             {set.mine.map((id) => {
               const sp = BOARD[id];
               const st = game.props[id];
@@ -143,13 +148,20 @@ export function MyPropsTab({ game, me, myTurn, act, onSpace, onTrade, onBackToBu
                   ? t('timesDice', { n: game.props[12].owner === me && game.props[28].owner === me ? 10 : 4 })
                   : money(rentFor(game, id, 7));
               return (
-                <div className="row" key={id}>
-                  <button className="row-main" onClick={() => onSpace(id)}>
-                    <b>{sp.name}</b>
+                <div className={`own-deed${st.mortgaged ? ' is-mortgaged' : ''}`} key={id} style={{ ['--set' as string]: set.color }}>
+                  <button className="own-main" onClick={() => onSpace(id)}>
+                    <CityArt id={id} />
+                    <span className="own-text">
+                    <b className="md-name">{sp.name}</b>
                     <small>
-                      {t('rentNow', { rent: st.mortgaged ? t('noneMortgaged') : rent })}
-                      {game.rules.mortgage && !st.mortgaged && t('mortgageFee', { amount: money(feeFor(id)) })}
+                      <Lines
+                        text={
+                          t('rentNow', { rent: st.mortgaged ? t('noneMortgaged') : rent }) +
+                          (game.rules.mortgage && !st.mortgaged ? t('mortgageFee', { amount: money(feeFor(id)) }) : '')
+                        }
+                      />
                     </small>
+                    </span>
                   </button>
                   <div className="row-tags">
                     {st.houses > 0 && st.houses < 5 && (

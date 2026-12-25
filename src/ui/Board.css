@@ -552,3 +552,106 @@
     animation: none;
   }
 }
+
+/* ---------- the classic board: cream squares in a midnight-and-gold frame ---------- */
+/* a light edge above and a soft shade below give every square some depth, on every design */
+.space .face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 3px rgba(40, 25, 70, 0.14);
+}
+.strip {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.16) 100%) !important;
+  font-size: 18cqi;
+}
+.sp-name {
+  font-size: 17.5cqi;
+  letter-spacing: -0.02em;
+}
+.sp-price {
+  font-size: 15.5cqi;
+  font-weight: 900;
+}
+.board.board-classic {
+  --board: #fff8e8;
+  --board-line: #8c7d9c;
+  --board-border: #e9b949;
+  border-width: calc(var(--board-size) * 0.007);
+  outline: calc(var(--board-size) * 0.014) solid #25225a;
+  border-radius: 8px;
+  box-shadow: 0 0 0 calc(var(--board-size) * 0.018) #e9b949, 0 22px 44px 8px rgba(8, 6, 28, 0.6);
+}
+.board.board-classic .corner .face {
+  background: radial-gradient(circle at 50% 45%, #fffdf6 0%, #f6e4b8 100%);
+}
+.board.board-classic .sp-price {
+  color: #5a3a00;
+}
+.board.board-classic .space.owned .face {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--owner) 18%, #fff8e8) 0%, color-mix(in srgb, var(--owner) 46%, #fff8e8) 100%);
+}
+.board.board-classic .board-center {
+  background: radial-gradient(1px 1px at 18% 34%, #fff, transparent), radial-gradient(1.2px 1.2px at 58% 12%, #ffe9a8, transparent),
+    radial-gradient(1px 1px at 84% 26%, #fff, transparent), radial-gradient(1px 1px at 38% 20%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 70% 40%, #ffe9a8, transparent),
+    linear-gradient(180deg, #262459 0%, #4b3f86 52%, #a9668a 82%, #f0a566 100%);
+  box-shadow: inset 0 0 0 0.9cqw #25225a, inset 0 0 0 1.25cqw #e9b949, inset 0 0 5cqw rgba(10, 8, 40, 0.55);
+  overflow: hidden;
+}
+.skyline {
+  display: none;
+}
+.board.board-classic .skyline {
+  display: block;
+  position: absolute;
+  left: 1.3cqw;
+  right: 1.3cqw;
+  bottom: 1.3cqw;
+  width: calc(100% - 2.6cqw);
+  height: auto;
+}
+.sk-a {
+  fill: #2f2b68;
+}
+.sk-b {
+  fill: #221f52;
+}
+.sk-lit {
+  fill: #ffd978;
+}
+.sk-off {
+  fill: rgba(255, 255, 255, 0.14);
+}
+.plaque-pot .ico {
+  font-size: 5cqw;
+  margin-block: -1cqw;
+}
+/* city names: white on every strip, dark on yellow */
+.strip.g-pink {
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 0 2px rgba(0, 0, 0, 0.35);
+}
+.strip.g-yellow {
+  color: #3a2a00;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+/* a square with buildings hides its city name behind them */
+.face.has-bld .strip {
+  color: transparent;
+  text-shadow: none;
+}
+.sp-icon:has(> .ico) {
+  font-size: 58cqi;
+}
+.face > .sp-chest:last-child {
+  margin-block: 7cqi;
+}
+.owner-badge {
+  display: grid;
+  bottom: 6%;
+}
+.side-top .owner-badge {
+  top: 6%;
+}

@@ -113,3 +113,41 @@
     animation: none;
   }
 }
+
+/* ---------- diamond boards ---------- */
+.board.board-neon {
+  --board: #1a1440;
+  --board-line: #4b35a8;
+  border-color: #35e1ff;
+  outline-color: #ff4fd8;
+  color: #f4eeff;
+  box-shadow: 0 0 26px 6px rgba(255, 79, 216, 0.55);
+}
+.board.board-neon .space,
+.board.board-neon .sp-name {
+  color: #f4eeff;
+}
+.board.board-neon .sp-price {
+  color: #7df0ff;
+}
+.board.board-neon .board-center {
+  background: linear-gradient(0deg, transparent 0 34%, #35e1ff 34% 34.6%, transparent 34.6%),
+    repeating-linear-gradient(90deg, rgba(255, 79, 216, 0.55) 0 1px, transparent 1px 9%) 0 100% / 100% 34% no-repeat,
+    repeating-linear-gradient(0deg, rgba(255, 79, 216, 0.55) 0 1px, transparent 1px 16%) 0 100% / 100% 34% no-repeat,
+    radial-gradient(circle at 50% 66%, #ffd23f 0 9%, #ff4fd8 24%, transparent 25%),
+    linear-gradient(180deg, #120a35 0%, #42197d 66%, #150b3a 66%);
+  box-shadow: inset 0 0 0 0.6cqw #35e1ff, inset 0 0 4cqw rgba(53, 225, 255, 0.5);
+}
+.board.board-diamond {
+  --board: #f2fbff;
+  --board-line: #8fbfd8;
+  border-color: #ffffff;
+  outline-color: #5ab8e6;
+  box-shadow: 0 0 24px 5px rgba(160, 230, 255, 0.8);
+}
+.board.board-diamond .board-center {
+  background: linear-gradient(115deg, transparent 48%, rgba(255, 255, 255, 0.75) 50%, transparent 56%),
+    conic-gradient(from 20deg at 50% 45%, #d9f5ff, #8fd6f5, #c4ecff, #6fbfe8, #e6f9ff, #93d2f2, #b8e6fb, #7cc6ea, #d9f5ff);
+  box-shadow: inset 0 0 0 0.8cqw #fff, inset 0 0 0 1.3cqw #5ab8e6;
+}
+.board.board-neon .corner-inner.parking b { color: #ff8adf; }

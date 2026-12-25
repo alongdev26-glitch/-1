@@ -1,5 +1,10 @@
 import type { TokenId } from '../engine/types';
 import { t, type Key } from '../i18n';
+import ninja from '../assets/chars/ninja.webp';
+import detective from '../assets/chars/det.webp';
+import astronaut from '../assets/chars/astro.webp';
+import king from '../assets/chars/prince.webp';
+import queen from '../assets/chars/princess.webp';
 
 /**
  * The game pieces. Each has its own color, and a player takes the color of
@@ -7,7 +12,7 @@ import { t, type Key } from '../i18n';
  */
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
-export const TOKENS: { id: TokenId; emoji: string; name: string; color: string; rarity?: Rarity }[] = [
+export const TOKENS: { id: TokenId; emoji: string; name: string; color: string; rarity?: Rarity; pic?: string; gems?: number }[] = [
   { id: 'cat', emoji: '🐈', name: 'חתול', color: '#FF8A00' },
   { id: 'car', emoji: '🏎️', name: 'מכונית', color: '#D90429' },
   { id: 'dog', emoji: '🐕', name: 'כלב', color: '#8B5A2B' },
@@ -45,6 +50,12 @@ export const TOKENS: { id: TokenId; emoji: string; name: string; color: string; 
   { id: 'ghost', emoji: '👻', name: 'רוח רפאים', color: '#B0BEC5', rarity: 'rare' },
   { id: 'crown', emoji: '👑', name: 'כתר', color: '#FFC400', rarity: 'legendary' },
   { id: 'ball', emoji: '⚽', name: 'כדור', color: '#37474F', rarity: 'common' },
+  // bought with diamonds: pictures from Microsoft Fluent Emoji 3D (MIT, public/licenses/fluent-emoji.txt)
+  { id: 'ninja', emoji: '🥷', name: "נינג'ה", color: '#C2185B', pic: ninja, gems: 8000 },
+  { id: 'detective', emoji: '🕵️', name: 'בלש', color: '#2F9C8F', pic: detective, gems: 10000 },
+  { id: 'astronaut', emoji: '🧑‍🚀', name: 'אסטרונאוט', color: '#4A7DF0', pic: astronaut, gems: 12000 },
+  { id: 'king', emoji: '🤴', name: 'המלך', color: '#D98E04', pic: king, gems: 15000 },
+  { id: 'queen', emoji: '👸', name: 'המלכה', color: '#A463E8', pic: queen, gems: 15000 },
 ];
 
 /** The six free pieces everyone starts with. */

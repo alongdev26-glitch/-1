@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BASE_TOKENS, TOKENS } from '../data/tokens';
-import { CHARS, DAILY_GEMS, START_GEMS, award, buy, claimDailyGems, getWallet, rotation, ROTATION_DAYS, winPrize, DAILY_PRIZE_WINS, setSkin, skinOf, equip, SKINS, addBoughtGems } from './shop';
+import { CHARS, DAILY_GEMS, START_GEMS, award, buy, claimDailyGems, getWallet, rotation, ROTATION_DAYS, winPrize, DAILY_PRIZE_WINS, setSkin, skinOf, equip, SKINS, addBoughtGems, PREMIUM, buyWithGems, tableGems } from './shop';
 
 const DAY = 86_400_000;
 
@@ -41,7 +41,7 @@ describe('rotating shop', () => {
 
   it('sells all 30 new characters, never the 6 free ones', () => {
     expect(CHARS).toHaveLength(30);
-    expect(TOKENS).toHaveLength(36);
+    expect(TOKENS).toHaveLength(41);
     expect(CHARS.some((c) => BASE_TOKENS.some((b) => b.id === c.id))).toBe(false);
   });
 });
@@ -131,5 +131,36 @@ describe('bought diamonds', () => {
     expect(getWallet().gems).toBe(START_GEMS + 15000);
     expect(addBoughtGems('tok-2', 5000)).toBe(true);
     expect(getWallet().gems).toBe(START_GEMS + 20000);
+  });
+});
+
+describe('diamond specials', () => {
+  const neon = PREMIUM.find((i) => i.id === 'board-neon')!; // 15,000
+
+  it('are sold only for diamonds and never appear in the coin shop', () => {
+    expect(PREMIUM).toHaveLength(7);
+    award('g', 100_000);
+    for (const i of PREMIUM) expect(buy(i)).toBe(false);
+    for (let d = 0; d < 60; d += ROTATION_DAYS) expect(rotation(Date.now() + d * DAY).items.some((i) => i.gems)).toBe(false);
+  });
+
+  it('take the diamonds once, and only when there are enough', () => {
+    expect(buyWithGems(neon)).toBe(false);
+    addBoughtGems('p1', 15_000); // 20,000 now
+    expect(buyWithGems(neon)).toBe(true);
+    expect(getWallet().gems).toBe(5000);
+    expect(getWallet().owned).toContain('board-neon');
+    expect(buyWithGems(neon)).toBe(false);
+    expect(getWallet().gems).toBe(5000);
+    equip(neon);
+    expect(getWallet().board).toBe('board-neon');
+  });
+
+  it('never close a table that was open', () => {
+    addBoughtGems('p1', 15_000);
+    buyWithGems(neon);
+    expect(tableGems(getWallet())).toBe(20_000);
+    addBoughtGems('p2', 50_000);
+    expect(tableGems(getWallet())).toBe(55_000);
   });
 });

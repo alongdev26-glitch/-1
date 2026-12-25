@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RibbonBanner } from '../ui/RibbonBanner';
 import { Token } from '../ui/Token';
 import { useWallet } from '../ui/Cosmetics';
@@ -6,6 +6,7 @@ import { ALL_ITEMS, DAILY_GEMS, GAME_REWARD, skinOf, buy, equip, itemName, rarit
 import type { TokenId } from '../engine/types';
 import { sfx } from '../ui/sound';
 import { ShareButton } from '../ui/ShareButton';
+import { PremiumShop } from '../ui/Premium';
 import './Shop.css';
 import '../ui/Tier.css';
 import { GemPackArt } from '../ui/GemPackArt';
@@ -52,6 +53,7 @@ function timeLeft(ms: number) {
 /** The shop: 9 items that change every 3 days, bought with the coins you earn by playing. */
 export function Shop({ onBack }: { onBack: () => void }) {
   const wallet = useWallet();
+  const packs = useRef<HTMLDivElement>(null);
   const [note, setNote] = useState('');
   const [paying, setPaying] = useState<number | null>(null);
   // Google's own prices, in the player's currency, once the app runs from Google Play
@@ -93,8 +95,8 @@ export function Shop({ onBack }: { onBack: () => void }) {
   };
 
   // my collection: what I own beyond the free basics
-  const mine = ALL_ITEMS.filter((i) => wallet.owned.includes(i.id) && (i.kind === 'char' || i.price > 0));
-  const basics = ALL_ITEMS.filter((i) => i.kind !== 'char' && i.price === 0);
+  const mine = ALL_ITEMS.filter((i) => wallet.owned.includes(i.id) && (i.kind === 'char' || i.price > 0 || i.gems));
+  const basics = ALL_ITEMS.filter((i) => i.kind !== 'char' && i.price === 0 && !i.gems);
 
   return (
     <div className="shop">
@@ -139,6 +141,8 @@ export function Shop({ onBack }: { onBack: () => void }) {
 
       {note && <div className="setup-summary">{note}</div>}
 
+      <PremiumShop onPacks={() => packs.current?.scrollIntoView({ behavior: 'smooth' })} />
+
       <div className="shop-mine">
         <h3>{t('myCollection')}</h3>
         <div className="shop-mine-row">
@@ -157,7 +161,7 @@ export function Shop({ onBack }: { onBack: () => void }) {
         {mine.length === 0 && <div className="shop-how">{t('nothingBought')}</div>}
       </div>
 
-      <div className="shop-gems">
+      <div className="shop-gems" ref={packs}>
         <h3>💎 {t('buyGems')}</h3>
         <div className="tier-balance">
           <span className="tier-balance-gem" aria-hidden="true">💎</span>

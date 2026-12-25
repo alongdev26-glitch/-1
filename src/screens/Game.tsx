@@ -22,6 +22,7 @@ import { buzz } from '../ui/haptic';
 import { PropertyCard } from '../ui/PropertyCard';
 import { Token } from '../ui/Token';
 import { Winner } from './Winner';
+import { Icon, type IconName } from '../ui/TabIcons';
 import './Game.css';
 import { dir, t, type Key } from '../i18n';
 import { applyEdition, money } from '../data/editions';
@@ -65,12 +66,12 @@ export function loadGame(): GameState | null {
 
 type Tab = 'board' | 'mine' | 'market' | 'trade' | 'profile';
 
-const TABS: { id: Tab; icon: string; label: Key }[] = [
-  { id: 'board', icon: '🎲', label: 'tabBoard' },
-  { id: 'mine', icon: '💼', label: 'tabMine' },
-  { id: 'market', icon: '🏷️', label: 'tabMarket' },
-  { id: 'trade', icon: '🤝', label: 'tabTrade' },
-  { id: 'profile', icon: '👤', label: 'tabProfile' },
+const TABS: { id: Tab; icon: IconName; label: Key }[] = [
+  { id: 'board', icon: 'board', label: 'tabBoard' },
+  { id: 'mine', icon: 'mine', label: 'tabMine' },
+  { id: 'market', icon: 'market', label: 'tabMarket' },
+  { id: 'trade', icon: 'trade', label: 'tabTrade' },
+  { id: 'profile', icon: 'profile', label: 'tabProfile' },
 ];
 
 /** An online game: the shared state comes from the room, and moves are sent back to it. */
@@ -515,7 +516,9 @@ export function Game({ initial, online, onExit, onNewGame }: Props) {
             onClick={() => setTab(tb.id)}
             aria-current={tab === tb.id ? 'page' : undefined}
           >
-            <span className="tab-icon">{tb.icon}</span>
+            <span className="tab-icon">
+              <Icon name={tb.icon} />
+            </span>
             <span className="tab-label">{t(tb.label)}</span>
             {tb.id === 'mine' && <span className="tab-sub">{money(me.money)}</span>}
             {tb.id === 'market' && game.pot > 0 && <span className="tab-sub gold">{t('potShort', { n: game.pot })}</span>}

@@ -9,6 +9,7 @@ import './Board.css';
 import { dir, t } from '../i18n';
 import { edition, editionLang, money } from '../data/editions';
 import { TrainIcon } from './TrainIcon';
+import { Icon, plain } from './TabIcons';
 
 const ICONS: Record<NonNullable<Space['icon']>, string> = {
   train: '🚂',
@@ -74,7 +75,11 @@ function SpaceFace({ sp }: { sp: Space }) {
   if (sp.kind === 'property') {
     return (
       <>
-        <div className={`strip g-${sp.group}`} style={{ background: GROUP_COLORS[sp.group!] }}>
+        {/* a long city name shrinks to fit its strip */}
+        <div
+          className={`strip g-${sp.group}`}
+          style={{ background: GROUP_COLORS[sp.group!], fontSize: `${Math.min(18, 148 / sp.city!.length)}cqi` }}
+        >
           {sp.city}
         </div>
         <div className="sp-name">{sp.name}</div>
@@ -104,7 +109,11 @@ function SpaceFace({ sp }: { sp: Space }) {
           <TrainIcon />
         </div>
       ) : (
-        sp.icon && <div className="sp-icon">{ICONS[sp.icon]}</div>
+        sp.icon && (
+          <div className="sp-icon">
+            {sp.icon === 'bulb' || sp.icon === 'tap' ? <Icon name={sp.icon} /> : ICONS[sp.icon]}
+          </div>
+        )
       )}
       {sp.price && <div className="sp-price">{money(sp.price)}</div>}
       {sp.kind === 'tax' && <div className="sp-price">{money(sp.amount!)}</div>}
@@ -152,6 +161,26 @@ function Corner({ sp }: { sp: Space }) {
         </div>
       );
   }
+}
+
+/** The classic board's center: a ring road of little houses around the sign. */
+function Skyline() {
+  const lots = [4, 17, 30, 43, 56, 69, 82];
+  const h = [15, 21, 12, 24, 16, 20, 13];
+  const row = lots.map((x, i) => (
+    <g key={x} className={i % 2 ? 'sk-b' : 'sk-a'}>
+      <rect x={x} y={100 - h[i]} width="11" height={h[i]} rx="0.6" />
+      <path d={i % 3 === 1 ? `M${x} ${100 - h[i]}l5.5-6 5.5 6Z` : `M${x - 0.8} ${100 - h[i]}h12.6v-1.6H${x - 0.8}Z`} />
+      {Array.from({ length: Math.floor((h[i] - 3) / 4) * 3 }, (_, k) => (
+        <rect key={k} className={(k * 5 + i) % 4 ? 'sk-lit' : 'sk-off'} x={x + 1.7 + (k % 3) * 3} y={102.5 - h[i] + Math.floor(k / 3) * 4} width="1.6" height="2.2" rx="0.3" />
+      ))}
+    </g>
+  ));
+  return (
+    <svg className="skyline" viewBox="0 0 100 100" aria-hidden="true">
+      {row}
+    </svg>
+  );
 }
 
 interface Props {
@@ -257,10 +286,12 @@ export function Board({ game, shown, onSpace, center, highlight }: Props) {
       })}
       <TokenLayer game={game} shown={shown} skinFor={skinFor} />
       <div className="board-center">
+        <Skyline />
         <div className="plaque" dir={edDir}>
           <span className={edLang === 'ja' ? 'long' : undefined}>{t('appName', {}, edLang)}</span>
           <div className="plaque-pot">
-            <b className="pot-label">{t('lottoPotIcon', {}, edLang)}</b>
+            <Icon name="pot" />
+            <b className="pot-label">{plain(t('lottoPotIcon', {}, edLang))}</b>
             <b key={game.pot} className="pot-amount" dir="ltr">
               {money(game.pot)}
             </b>

@@ -15,7 +15,7 @@ import { EDITIONS } from '../data/editions';
 import { tokenName } from '../data/tokens';
 import { getName } from '../ui/profile';
 import { findMatch, slotsFor } from '../online/match';
-import { STAKES, TIERS, skinOf, winPrize } from '../ui/shop';
+import { STAKES, TIERS, skinOf, tableGems, winPrize } from '../ui/shop';
 import { useSkinPress } from '../ui/SkinPicker';
 import { GemTransfer } from '../ui/GemTransfer';
 import { ModeBadge } from '../ui/ModeIcons';
@@ -406,7 +406,7 @@ const START_WAIT_MS = 12_000;
 function StakePicker({ onBack, onPick }: { onBack: () => void; onPick: (i: number) => void }) {
   const wallet = useWallet();
   // the richest table I can sit at gets a ribbon
-  const best = STAKES.reduce((b, n, i) => (wallet.gems >= n ? i : b), -1);
+  const best = STAKES.reduce((b, n, i) => (tableGems(wallet) >= n ? i : b), -1);
   return (
     <QuickShell onBack={onBack} text={t('pickStake')}>
       <div className="tier-balance">
@@ -415,7 +415,7 @@ function StakePicker({ onBack, onPick }: { onBack: () => void; onPick: (i: numbe
       </div>
       <div className="tier-list">
         {STAKES.map((n, i) => {
-          const open = wallet.gems >= n;
+          const open = tableGems(wallet) >= n;
           const [c1, c2, c3] = TIERS[i].c;
           return (
             <button

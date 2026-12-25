@@ -3,6 +3,7 @@ import { BOARD, GROUP_COLORS } from '../data/board';
 import { blockRoundsLeft, canTradeProp, emptySide, ownedBy, sideIsEmpty } from '../engine/rules';
 import type { Action, GameState, TradeSide } from '../engine/types';
 import { Token } from '../ui/Token';
+import { Icon, Lines } from '../ui/TabIcons';
 import './tabs.css';
 import { t } from '../i18n';
 import { money } from '../data/editions';
@@ -75,11 +76,11 @@ function SidePicker({
         const on = side.props.includes(id);
         return (
           <button key={id} className={`trade-prop${on ? ' on' : ''}`} disabled={!ok} onClick={() => toggle(id)}>
-            <i style={{ background: sp.group ? GROUP_COLORS[sp.group] : '#555' }} />
+            <i style={{ background: sp.group ? GROUP_COLORS[sp.group] : '#5b6388' }} />
             <span className="tp-name">
               {sp.name}
-              {game.props[id].mortgaged && <em>{t('mortgagedTag')}</em>}
-              {!ok && <em>{t('housesInSet')}</em>}
+              {game.props[id].mortgaged && <em><Lines text={t('mortgagedTag')} /></em>}
+              {!ok && <em><Lines text={t('housesInSet')} /></em>}
             </span>
             <span className="tp-price">{money(sp.price!)}</span>
             <span className="tp-check">{on ? '✓' : ''}</span>
@@ -148,7 +149,10 @@ export function TradeTab({ game, me, canPropose, act, draft, onSent }: Props) {
 
   return (
     <div className="page">
-      <h2 className="page-title">{counter ? t('counterOffer') : t('tabTrade')}</h2>
+      <h2 className="page-title">
+        <Icon name="trade" />
+        {counter ? t('counterOffer') : t('tabTrade')}
+      </h2>
       {!canPropose && !counter && <div className="note">{t('tradeOnlyTurn')}</div>}
       {inDebt && <div className="note">{t('tradeInDebt')}</div>}
 
@@ -173,24 +177,31 @@ export function TradeTab({ game, me, canPropose, act, draft, onSent }: Props) {
 
       {target && (
         <>
-          <section className="group">
-            <div className="group-head" style={{ background: game.players[me].color }}>
-              <span>{t('iGive')}</span>
+          <div className="deal">
+          <section className="deal-side" style={{ ['--pc' as string]: game.players[me].color }}>
+            <div className="deal-head">
+              <Token token={game.players[me].token} color={game.players[me].color} size="20px" />
+              <b>{t('iGive')}</b>
             </div>
             <SidePicker game={game} owner={me} side={give} onChange={setGive} />
           </section>
-          <section className="group">
-            <div className="group-head" style={{ background: target.color }}>
-              <span>{t('iAskFrom', { name: target.name })}</span>
+          <span className="deal-swap">
+            <Icon name="trade" />
+          </span>
+          <section className="deal-side" style={{ ['--pc' as string]: target.color }}>
+            <div className="deal-head">
+              <Token token={target.token} color={target.color} size="20px" />
+              <b>{t('iAskFrom', { name: target.name })}</b>
             </div>
             <SidePicker game={game} owner={to} side={get} onChange={setGet} />
           </section>
+          </div>
           <div className="trade-summary">
-            <div>
-              {t('youGiveX')} <b>{summary(give)}</b>
+            <div className="sum-give">
+              <small>{t('youGiveX')}</small> <b>{summary(give)}</b>
             </div>
-            <div>
-              {t('youGetX')} <b>{summary(get)}</b>
+            <div className="sum-get">
+              <small>{t('youGetX')}</small> <b>{summary(get)}</b>
             </div>
             {blockedFor > 0 && (
               <div className="trade-blocked">

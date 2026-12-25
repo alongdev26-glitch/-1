@@ -7,7 +7,9 @@ export type TokenId =
   | 'lion' | 'tiger' | 'panda' | 'fox' | 'frog' | 'monkey' | 'unicorn' | 'dragon' | 'shark'
   | 'octopus' | 'penguin' | 'owl' | 'turtle' | 'bunny' | 'bear' | 'koala' | 'giraffe' | 'elephant'
   | 'zebra' | 'flamingo' | 'dolphin' | 'butterfly' | 'bee' | 'rocket' | 'heli' | 'ufo' | 'robot'
-  | 'ghost' | 'crown' | 'ball';
+  | 'ghost' | 'crown' | 'ball'
+  // characters bought with diamonds
+  | 'ninja' | 'detective' | 'astronaut' | 'king' | 'queen';
 
 export interface Player {
   id: number;

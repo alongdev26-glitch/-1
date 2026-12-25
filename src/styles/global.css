@@ -21,6 +21,13 @@
   --gold: #f5b82e;
   --gold-dark: #c98a0b;
   --navy: #1b1f3b;
+  /* the evening city: ink, card paper and lamp light */
+  --dusk: #221f4d;
+  --card: #fffaf0;
+  --card-edge: #e2d3b2;
+  --card-ink: #221f3d;
+  --card-soft: #6a6480;
+  --lamp: #ffcf6b;
   --panel: #ffffff;
   --tile: #efefef;
   --ink: #111111;

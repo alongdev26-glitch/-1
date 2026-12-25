@@ -26,3 +26,9 @@
     animation: none;
   }
 }
+.token-pic {
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 50%;
+  object-fit: contain;
+}

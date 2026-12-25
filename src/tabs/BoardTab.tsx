@@ -7,6 +7,7 @@ import { Board } from '../ui/Board';
 import { Dice } from '../ui/Dice';
 import { Token } from '../ui/Token';
 import { useCosmetics } from '../ui/Cosmetics';
+import { Icon, plain } from '../ui/TabIcons';
 import './tabs.css';
 import { t } from '../i18n';
 import { money } from '../data/editions';
@@ -56,7 +57,7 @@ export function BoardTab({ game, shown, rolling, busy, myTurn, act, onSpace, onB
             <Token token={p.token} color={p.color} size="20px" skin={skinFor(p.id)} />
             <span className="pchip-name">
               {p.name}
-              {p.inJail ? ' ⛓️' : ''}
+              {p.inJail && <Icon name="jail" />}
             </span>
             <b className="pchip-money">{p.bankrupt ? t('wentBankrupt') : money(p.money)}</b>
           </div>
@@ -104,7 +105,7 @@ export function BoardTab({ game, shown, rolling, busy, myTurn, act, onSpace, onB
               )}
               {canBuildAny && (
                 <button className="btn btn-gold btn-sm" onClick={onBuild}>
-                  {t('buildHouses')}
+                  <Icon name="house" /> {plain(t('buildHouses'))}
                 </button>
               )}
               {ready && ph.t === 'roll' && me.inJail && (

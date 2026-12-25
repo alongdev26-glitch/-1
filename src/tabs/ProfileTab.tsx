@@ -4,6 +4,7 @@ import type { GameState } from '../engine/types';
 import { Token } from '../ui/Token';
 import { tokenName } from '../data/tokens';
 import { SoundToggle } from '../ui/SoundToggle';
+import { Icon, plain } from '../ui/TabIcons';
 import './tabs.css';
 import { locale, t } from '../i18n';
 import { money } from '../data/editions';
@@ -29,14 +30,23 @@ export function ProfileTab({ game, me, onExit, onNewGame, canTakeOver, onSetBot,
 
   return (
     <div className="page">
-      <h2 className="page-title">{t('tabProfile')}</h2>
-      <SoundToggle className="btn btn-white" label />
+      <div className="title-row">
+        <h2 className="page-title">
+          <Icon name="profile" />
+          {t('tabProfile')}
+        </h2>
+        <SoundToggle className="btn btn-glass btn-sm" label />
+      </div>
       <div className="profile-card">
-        <Token token={p.token} color={p.color} size="44px" />
+        <Token token={p.token} color={p.color} size="46px" />
         <div>
           <h3>{p.name}</h3>
           <div>{t('yourToken', { name: tokenName(p.token) })}</div>
-          {p.inJail && <div>{t('inJail')}</div>}
+          {p.inJail && (
+            <div>
+              <Icon name="jail" /> {plain(t('inJail'))}
+            </div>
+          )}
         </div>
         <div className="profile-stats">
           <div className="stat">
@@ -58,18 +68,16 @@ export function ProfileTab({ game, me, onExit, onNewGame, canTakeOver, onSetBot,
         </div>
       </div>
 
-      <section className="group">
-        <div className="group-head" style={{ background: 'var(--navy)' }}>
-          <span>{t('ranking')}</span>
-        </div>
+      <section className="rank">
+        <div className="rank-head">{t('ranking')}</div>
         {ranking.map((o, i) => (
-          <div className={`player-row${o.bankrupt ? ' out' : ''}`} key={o.id}>
-            <b>{i + 1}.</b>
+          <div className={`player-row${o.bankrupt ? ' out' : ''}${o.id === me ? ' me' : ''}`} key={o.id}>
+            <b className={`medal medal-${i + 1}`}>{i + 1}</b>
             <Token token={o.token} color={o.color} size="22px" />
-            <span>
+            <span className="pr-name">
               {o.name}
-              {o.isBot ? ' 🤖' : o.id === me ? t('youMark') : ''}
-              {o.inJail ? ' ⛓️' : ''}
+              {o.isBot ? <Icon name="bot" /> : o.id === me ? t('youMark') : ''}
+              {o.inJail && <Icon name="jail" />}
               {o.bankrupt ? ` · ${t('wentBankrupt')}` : ''}
             </span>
             <span className="money">{o.bankrupt ? '—' : t('moneyWorth', { money: money(o.money), worth: netWorth(game, o.id) })}</span>
@@ -83,7 +91,7 @@ export function ProfileTab({ game, me, onExit, onNewGame, canTakeOver, onSetBot,
       </section>
 
       {p.bankrupt && game.phase.t !== 'gameover' && (
-        <div className="resign-note">{t('youAreOut')}</div>
+        <div className="resign-note">{plain(t('youAreOut'))}</div>
       )}
 
       {confirm ? (
@@ -123,7 +131,7 @@ export function ProfileTab({ game, me, onExit, onNewGame, canTakeOver, onSetBot,
           {onResign && !p.bankrupt && game.phase.t !== 'gameover' && (
             <div className="resign-wrap">
               <button className="btn-resign" disabled={!canResign} onClick={() => setConfirm('resign')}>
-                {t('resignBtn')}
+                {plain(t('resignBtn'))}
               </button>
               <small>
                 {canResign

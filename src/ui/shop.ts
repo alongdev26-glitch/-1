@@ -29,7 +29,10 @@ export const DAILY_GEMS = 500;
 export interface ShopItem {
   id: string;
   kind: 'char' | 'skin' | 'board';
+  /** in coins (0 for the free ones and for items sold for diamonds) */
   price: number;
+  /** sold for this many diamonds, not coins */
+  gems?: number;
   rarity: Rarity;
 }
 
@@ -67,7 +70,14 @@ export const CHARS: ShopItem[] = TOKENS.filter((t) => t.rarity).map((t) => ({
   rarity: t.rarity!,
 }));
 
-export const ALL_ITEMS = [...CHARS, ...SKINS, ...BOARDS];
+/** Special characters and boards, sold for diamonds. Looks only: none of them changes the play. */
+export const PREMIUM: (ShopItem & { gems: number })[] = [
+  ...TOKENS.filter((t) => t.gems).map((t) => ({ id: t.id, kind: 'char' as const, price: 0, gems: t.gems!, rarity: 'legendary' as const })),
+  { id: 'board-neon', kind: 'board', price: 0, gems: 15000, rarity: 'legendary' },
+  { id: 'board-diamond', kind: 'board', price: 0, gems: 25000, rarity: 'legendary' },
+];
+
+export const ALL_ITEMS: ShopItem[] = [...CHARS, ...SKINS, ...BOARDS, ...PREMIUM];
 
 export interface Wallet {
   coins: number;
@@ -91,6 +101,8 @@ export interface Wallet {
   pendingRef?: string;
   /** 💎 diamonds, put on the table in online games */
   gems: number;
+  /** the most 💎 I had before spending any: tables that were open stay open */
+  topGems?: number;
   /** the day (YYYY-MM-DD) the daily diamond gift was last taken */
   gemDay?: string;
   /** the day of the last table prize, and how many were paid that day */
@@ -168,10 +180,21 @@ export function onWallet(f: (w: Wallet) => void) {
 export function buy(item: ShopItem): boolean {
   const w = getWallet();
   if (w.owned.includes(item.id)) return true;
-  if (w.coins < item.price) return false;
+  if (item.gems || w.coins < item.price) return false;
   save({ ...w, coins: w.coins - item.price, owned: [...w.owned, item.id] });
   return true;
 }
+
+/** Buy a special item with diamonds. Returns false when it's already mine or there aren't enough. */
+export function buyWithGems(item: ShopItem): boolean {
+  const w = getWallet();
+  if (!item.gems || w.owned.includes(item.id) || w.gems < item.gems) return false;
+  save({ ...w, gems: w.gems - item.gems, topGems: tableGems(w), owned: [...w.owned, item.id] });
+  return true;
+}
+
+/** What opens the diamond tables: spending diamonds in the shop never closes one. */
+export const tableGems = (w: Wallet) => Math.max(w.gems, w.topGems ?? 0);
 
 /** A character's skin ('skin-none' when it has none). */
 export const skinOf = (w: Wallet, char: TokenId) => w.skins?.[char] ?? 'skin-none';

@@ -1,6 +1,9 @@
 import { BOARD } from '../data/board';
 import type { GameState } from '../engine/types';
 import { OWNABLE_COUNT, SETS } from './groups';
+import { SetHead } from './SetHead';
+import { CityArt } from '../ui/CityArt';
+import { Icon, Lines, plain } from '../ui/TabIcons';
 import './tabs.css';
 import { t } from '../i18n';
 import { money } from '../data/editions';
@@ -16,9 +19,13 @@ export function MarketTab({ game, onSpace }: { game: GameState; onSpace: (id: nu
   return (
     <div className="page">
       <div className="page-head">
-        <h2 className="page-title">{t('tabMarket')}</h2>
-        <div className="stat gold">
-          <small>{t('potIcon')}</small>
+        <h2 className="page-title">
+          <Icon name="market" />
+          {t('tabMarket')}
+        </h2>
+        <div className="stat gold stat-pot">
+          <Icon name="pot" />
+          <small>{plain(t('potIcon'))}</small>
           <b>{money(game.pot)}</b>
         </div>
         <div className="stat">
@@ -33,33 +40,33 @@ export function MarketTab({ game, onSpace }: { game: GameState; onSpace: (id: nu
       {sets.length === 0 && <div className="empty">{t('allBought')}</div>}
 
       {sets.map((set) => (
-        <section className="group" key={set.key}>
-          <div className="group-head" style={{ background: set.color }}>
-            <span>{set.title}</span>
-            <span>
-              {t('freeOf', { free: set.free.length, total: set.ids.length })}
-            </span>
-          </div>
-          {set.free.map((id) => {
-            const sp = BOARD[id];
-            return (
-              <div className="row" key={id}>
-                <button className="row-main" onClick={() => onSpace(id)}>
-                  <b>{sp.name}</b>
-                  <small>
-                    {sp.kind === 'property'
-                      ? t('rentHotel', { base: money(sp.rent![0]), hotel: money(sp.rent![5]) })
-                      : sp.kind === 'railroad'
-                        ? t('rentRails', { a: money(RAIL_RENT), b: money(RAIL_RENT * 8) })
-                        : t('rentUtil')}
-                  </small>
+        <section className="set" key={set.key}>
+          <SetHead set={set} game={game} note={t('freeOf', { free: set.free.length, total: set.ids.length })} />
+          <div className="deeds">
+            {set.free.map((id) => {
+              const sp = BOARD[id];
+              return (
+                <button className="mini-deed" key={id} style={{ ['--set' as string]: set.color }} onClick={() => onSpace(id)}>
+                  <CityArt id={id} />
+                  <span className="md-body">
+                    <b className="md-name">{sp.name}</b>
+                    <small className="md-rent">
+                      <Lines
+                        text={
+                          sp.kind === 'property'
+                            ? t('rentHotel', { base: money(sp.rent![0]), hotel: money(sp.rent![5]) })
+                            : sp.kind === 'railroad'
+                              ? t('rentRails', { a: money(RAIL_RENT), b: money(RAIL_RENT * 8) })
+                              : t('rentUtil')
+                        }
+                      />
+                    </small>
+                  </span>
+                  <span className="md-price">{money(sp.price!)}</span>
                 </button>
-                <div className="row-tags">
-                  <span className="tag">{t('priceOf', { price: money(sp.price!) })}</span>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </section>
       ))}
     </div>

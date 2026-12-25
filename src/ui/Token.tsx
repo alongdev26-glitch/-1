@@ -18,12 +18,13 @@ interface Props {
 
 /** A colorful game piece: the token's own color inside, the player's color as the ring. */
 export function Token({ token, color, size = '1em', active, skin }: Props) {
+  const pic = TOKENS.find((t) => t.id === token)?.pic;
   return (
     <span
       className={`token${active ? ' token-active' : ''}${skin && skin !== 'skin-none' ? ` ${skin}` : ''}`}
       style={{ fontSize: size, ['--ring' as string]: color ?? '#fff', ['--tint' as string]: tokenColor(token) }}
     >
-      <span className="token-glyph">{tokenEmoji(token)}</span>
+      {pic ? <img className="token-pic" src={pic} alt="" draggable={false} /> : <span className="token-glyph">{tokenEmoji(token)}</span>}
     </span>
   );
 }
