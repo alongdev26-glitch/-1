@@ -92,3 +92,6 @@ subprocess.run(f'ffmpeg -v error -y -i voice.wav -filter_complex "[0]atrim=0:{T}
 
 ## Joining scenes into the final video
 Concatenate approved scene mp4s (`ffmpeg concat` with re-encode), then append the sponsor card: render the sponsor from any scene project (`node render.js . full PORT <DUR incl. card>` from the card start using `START=`) or keep the last scene's tail with the card. Make a TikTok cover (1080x1920) from an emotional face frame with title "בעיר הזאת" + episode name, without spoilers.
+
+## Long compilation (20+ minutes)
+`engine2/cities16/` – 16 cities, 16 laws, one hero and a door between stories. Start from its README; add a story by writing one `sN.js` with `cityDef`, `arrive`, `S(line, word, {...})` and `leave`.
