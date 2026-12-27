@@ -2,7 +2,7 @@
 import * as L from './lib.js';const{S,D,door,px,rnd,actor,txt,x,THREE,big}=L;
 L.cityDef({rule:' | ',mood:['mind','dusk',.45],tint:'#e8d8ff',signCol:'#3a1f5a',keys:''});
 S(0,0,{set:'pl',sg:0,c:{d:10,y:2.1,h:-.5,m:'x'},f(t,u,l){
- [[.55,-2.2,1.15,'16',.6]].forEach(([X,Z,s,n,k],i)=>door(t+i,X,Z,0,n,k,s,i));
+ [[.55,-2.2,1.15,'16',.6]].forEach(([X,Z,s,n,k],i)=>door(t+i,X,Z,0,n,k,s));
  for(let i=0;i<170;i++)px('ball',(rnd(i)-.5)*9,.0+rnd(i+9)*.05,-3+rnd(i+3)*7,.3+rnd(i+5)*.55,['#e8260a','#ff4d10','#ff9a10'][i%3]);
  px('cube',.15,.22,.9,[3.2,.5,1.4],'#6a4a8a');
  actor(['ido',-.5,.85,'scream','fear',{y:.47,ry:.05,s:1.12}],1,u,l);actor(D(.95,1.05,{y:.47,ry:-.25,wow:1,s:1.12}),1,u,l);
