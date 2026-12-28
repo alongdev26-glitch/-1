@@ -1,6 +1,6 @@
 import sys,json,numpy as np,wave
 from scipy.signal import butter,sosfilt,fftconvolve
-NN=int(sys.argv[1]);FR=round(json.load(open(f'meta_{NN}.json'))['END']*24)
+NN=int(sys.argv[1]);BB=NN%200;SPN=NN==16 or NN>200;FR=round(json.load(open(f'meta_{NN}.json'))['END']*24)
 m=json.load(open(f'meta_{NN}.json'));tl=json.load(open(f'tl_{NN}.json'));sr=44100;D=FR/24;n=round(D*sr);rng=np.random.default_rng(5+NN)
 class A(np.ndarray):
   def __array_ufunc__(self,uf,method,*inp,**kw):
@@ -193,12 +193,12 @@ S.update({'squeak2':lambda:np.concatenate([fart(.34,300,520,.16,250,3500,14)*.55
 
 CU={1:'0G 3D 4G 9F 11S 15F 17T 19F 21S 23H 24G',2:'0G 1T 2G 4F 6T 8D 10X 11F 14G 16S 17H 18G',3:'0G 4H 7G 8S 13D 14G 16H 18G',4:'0G 2F 13G 15D 16X 17T 18X 19T 21H 23G',5:'0F 3D 7T 8B 9D 11H 13S 16H 18G',6:'0G 4F 5S 8D 9G 10H 11X 12G 14S 16H 18G',7:'0G 1F 6T 8S 12L 16H 18G',8:'0G 8T 11X 12D 13S 15X 16H 18G',9:'0G 5F 7T 8S 10D 11S 12T 13X 14H 16G',10:'0F 2G 3T 5S 11H 12G 13X 14H 15S 16H 17G',11:'0F 5D 6S 10X 11H 12F 13S 14H 16G',12:'0F 4D 8X 9T 10G 13S 15X 16S 18G',13:'0G 4F 6X 7S 9G 10D 12S 15H 17G',14:'0F 5D 8F 10G 12F 13H 14G 15H 16G',15:'0G 6S 12X 13B 14G 15H 16G',16:'0D 3X 4T 5S 12X 13S 14D 15B 16H 17G 18F 19G 21H 22X 23D 24T 25G'}
 ls=lambda i:tl['words'][tl['LI'][str(i)][0]]['start']
-cu=[(int(re_[:-1]),re_[-1]) for re_ in CU[NN].split()];END=m['SPON'] if NN==16 else D
-tr=[0,2,-3,4,-1,3,-4,1,5,-2,2,-5,3,0,-3,4][NN-1];bpm=[122,132,118,126,112,124,116,130,136,114,120,126,134,140,118,122][NN-1]
+cu=[(int(re_[:-1]),re_[-1]) for re_ in (CU[NN] if NN<200 else '0G').split()];END=m['SPON'] if SPN else D
+tr=[0,2,-3,4,-1,3,-4,1,5,-2,2,-5,3,0,-3,4][BB-1];bpm=[122,132,118,126,112,124,116,130,136,114,120,126,134,140,118,122][BB-1]
 P1=[[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]];P2=[[60,64,67,72],[53,57,60,65],[57,60,64,69],[55,59,62,67]];P3=[[60,64,67,72],[55,59,62,67],[53,57,60,65],[55,59,62,65]]
-sh=lambda c:[[k+tr for k in x] for x in c];PG=sh([P1,P2,P3][NN%3])
-ML=[[0,None,2,None,3,2,None,0,1,None,2,4,None,2,1,None],[0,2,3,None,4,None,3,2,0,None,2,None,3,2,0,None],[3,None,2,3,None,2,0,None,1,2,None,3,None,4,3,None],[0,0,None,2,None,2,3,None,4,3,None,2,0,None,1,None]][NN%4]
-LD=[marimba,lambda k,d:pluck(k,.4)*1.25,lambda k,d:mbx(k-12,.6)*.8,lambda k,d:brass(k-12,.2)*.5][(NN*3)%4]
+sh=lambda c:[[k+tr for k in x] for x in c];PG=sh([P1,P2,P3][BB%3])
+ML=[[0,None,2,None,3,2,None,0,1,None,2,4,None,2,1,None],[0,2,3,None,4,None,3,2,0,None,2,None,3,2,0,None],[3,None,2,3,None,2,0,None,1,2,None,3,None,4,3,None],[0,0,None,2,None,2,3,None,4,3,None,2,0,None,1,None]][BB%4]
+LD=[marimba,lambda k,d:pluck(k,.4)*1.25,lambda k,d:mbx(k-12,.6)*.8,lambda k,d:brass(k-12,.2)*.5][(BB*3)%4]
 HP=sh([[48,55,60,64],[45,52,57,60],[41,48,57,60],[43,50,55,59]]);HM=[k and k+tr for k in [72,None,76,None,79,76,72,None,69,None,72,None,69,72,None,77,None,76,74,None,71,74,None,None]]
 SP=sh(MC) if abs(tr)<4 else MC;SM=[k and k+(tr if abs(tr)<4 else 0) for k in MM]
 def sneak(t0,t1):
@@ -213,16 +213,16 @@ def sneak(t0,t1):
     i+=1
 for j,(l,k) in enumerate(cu):
   t0=0.02 if j==0 else ls(l)-.12;t1=END-.05 if j+1==len(cu) else ls(cu[j+1][0])-.14
-  if k=='G':groove(t0,t1,bpm,PG,ML,.95,1+(NN%2),LD)
+  if k=='G':groove(t0,t1,bpm,PG,ML,.95,1+(BB%2),LD)
   elif k=='F':sneak(t0,t1)
-  elif k=='T':tense(t0,t1,.9,138+NN,36+NN%5,2)
+  elif k=='T':tense(t0,t1,.9,138+BB,36+BB%5,2)
   elif k=='S':theme(t0,t1,.3,pno,.15,SP,SM,.32,900)
   elif k=='H':theme(t0,t1,.235,lambda k,d=1.1:.6*mbx(k-12,1.4)+.6*pno(k,1.6),.15,HP,HM,.42,1500,.35)
   elif k=='L':theme(t0,t1,.36,mbx,.13,HP,HM,.26,800,0,-12)
-  elif k=='D':r=36+NN%4;drone(t0,t1,.42,(r,r+7,r+13,r+15),650,1);hearts(t0+.3,t1-.2,.85,.35)
+  elif k=='D':r=36+BB%4;drone(t0,t1,.42,(r,r+7,r+13,r+15),650,1);hearts(t0+.3,t1-.2,.85,.35)
   elif k=='B':
     put(mus,t0,sum(brass(q+tr%5,1.6) for q in(48,55,60,64)),.2);put(mus,t0,boom(1.2,60),.6);groove(t0+.05,t1,bpm,PG,ML,1,2,LD)
-if NN==16:
+if SPN:
   for i,k in enumerate([72,76,79,84]):put(mus,END+i*.11,mbx(k),.14)
   put(mus,END,pad([48,55,60,64,67],D-END,2600),.36)
 hn=lambda d:np.hanning(int(d*sr))
@@ -265,7 +265,7 @@ vo=np.interp(np.arange(int(len(vo)*sr/vs))*vs/sr,np.arange(len(vo)),vo);v=np.zer
 rms=lambda x:np.sqrt((x[np.abs(x)>1e-3]**2).mean());v*=.13/rms(v);mus*=.066/rms(mus);sfx=np.tanh(sfx*.55)
 e=np.sqrt(np.maximum(0,filt(v**2,hi=5)));d=1-.52*np.clip(e/.05,0,1);duck=np.clip(filt(d-1,hi=8)+1,.35,1)
 L=v*1.15+mus*duck+sfx*(.14+.86*duck)
-fo=np.ones(n);q=int((.5 if NN==16 else .06)*sr);fo[-q:]=np.linspace(1,0,q);L=np.tanh(L*fo*1.5)*.9
+fo=np.ones(n);q=int((.5 if SPN else .06)*sr);fo[-q:]=np.linspace(1,0,q);L=np.tanh(L*fo*1.5)*.9
 wv=wave.open(f'mix_{NN}.wav','w');wv.setnchannels(1);wv.setsampwidth(2);wv.setframerate(sr);wv.writeframes((L*32767).astype(np.int16).tobytes());wv.close()
 r=lambda a,b:round(20*np.log10(np.sqrt((L[int(a*sr):int(b*sr)]**2).mean())+1e-9),1)
 print(NN,'len',round(D,2),'m/s rms',round(rms(mus),3),round(rms(sfx),3),'peak',round(abs(L).max(),2),'min 1s',min(r(a,a+1) for a in np.arange(0,D-1,.5)))

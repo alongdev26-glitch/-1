@@ -7,3 +7,6 @@
 4. `touch ok_N` when a story is approved; `bash rq.sh` renders approved stories in 3 parallel parts to `out/`.
 5. Sound: `python3 mksnd16.py` (uses base_snd.py as `../pf/snd.py`) then `python3 snd16.py N`. Music per line is the `CU` table: G groove, F sneaky, T tense, S sad, H hope, L lullaby, D drone, X silence, B big.
 6. `python3 join.py` joins, normalises the loudness and checks. Cover: `RS=1 node rn.js 99 cover cover.png`.
+
+## Shorts
+Every city as its own short: `mkq.py` (question voice) → `rq2.sh 201 …` (question scene + sponsor, `outro.js`) → `snd16.py 20N` → `mkshort.py N`. Covers: `RS=1 node rn.js N cvr <time> "<law>" out.png` with `covers.txt`.

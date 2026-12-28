@@ -3,6 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');const {spawn}=requ
 const grab=async(t,q)=>{const d=await p.evaluate(([t,q])=>{draw(t);return document.getElementById('c').toDataURL('image/jpeg',q)},[t,q]);return Buffer.from(d.split(',')[1],'base64')};
 if(mode==='meta')fs.writeFileSync(`meta_${n}.json`,JSON.stringify(await p.evaluate(()=>META)));
 else if(mode==='cover'){await p.evaluate(()=>cover());const d=await p.evaluate(()=>document.getElementById('c').toDataURL('image/png'));fs.writeFileSync(a,Buffer.from(d.split(',')[1],'base64'))}
+else if(mode==='cvr'){await p.evaluate(([t,l,n])=>cvr(t,l,n),[+a,b_,n]);const d=await p.evaluate(()=>document.getElementById('c').toDataURL('image/png'));fs.writeFileSync(out,Buffer.from(d.split(',')[1],'base64'))}
 else if(mode==='pv'){for(const t of a.split(',')){try{fs.writeFileSync(`${b_}/${(+t).toFixed(2).padStart(7,'0')}.jpg`,await grab(+t,.8))}catch(e){console.log(t,e.message.slice(0,300))}}}
 else{const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate','24','-c:v','mjpeg','-i','-','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-threads','1',out],{stdio:['pipe','ignore','inherit']});for(let i=+a;i<+b_;i++){const f=await grab(i/24,.93);if(!ff.stdin.write(f))await new Promise(r=>ff.stdin.once('drain',r));if(i%60==0)console.log(i,new Date().toISOString().slice(11,19))}ff.stdin.end();await new Promise(r=>ff.on('close',r));console.log('done',out)}
 await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,400));process.exit(1)});
