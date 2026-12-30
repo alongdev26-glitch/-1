@@ -9,7 +9,8 @@ def rd(n,f):
   p,t=F[f];ex=',aecho=0.85:0.7:24|37:0.4|0.3,flanger=depth=3:speed=1' if f=='B' else ''
   return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'b/s{n}.wav','-af',f'asetrate={int(24000*p)},aresample=24000,atempo={t/p:.4f}'+ex,'-ac','1','-ar','24000','-f','f32le','-'],capture_output=True).stdout,np.float32)
 tot=0
-for n in sorted(S):
+import sys
+for n in [int(a) for a in sys.argv[1:]] or sorted(S):
   if n==0:continue
   A=json.load(open(f'b/a{n}.json'));RW={};A0=json.load(open('b/a0.json'));out=np.zeros(SR*260,np.float32);t=.35;words=[];LI={}
   for li,(f,tx) in enumerate(S[n]):

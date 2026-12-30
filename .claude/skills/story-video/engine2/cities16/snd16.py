@@ -1,6 +1,6 @@
 import sys,json,numpy as np,wave
 from scipy.signal import butter,sosfilt,fftconvolve
-NN=int(sys.argv[1]);BB=NN%200;SPN=NN==16 or NN>200;FR=round(json.load(open(f'meta_{NN}.json'))['END']*24)
+NN=int(sys.argv[1]);BB=NN%200;SPN=NN in(16,17) or NN>200;FR=round(json.load(open(f'meta_{NN}.json'))['END']*24)
 m=json.load(open(f'meta_{NN}.json'));tl=json.load(open(f'tl_{NN}.json'));sr=44100;D=FR/24;n=round(D*sr);rng=np.random.default_rng(5+NN)
 class A(np.ndarray):
   def __array_ufunc__(self,uf,method,*inp,**kw):
@@ -191,10 +191,10 @@ S.update({'squeak2':lambda:np.concatenate([fart(.34,300,520,.16,250,3500,14)*.55
 'laughk':lambda:seq([(i*.17,filt(2*((np.cumsum(np.linspace(300,250,int(.1*sr)))/sr)%1)-1,500,1600)*np.hanning(int(.1*sr))*.5*(1-.1*i)) for i in range(5)]),
 'boing':lambda:sw(180,520,.45)*np.sin(2*np.pi*13*tt(.45))*env(.45,.004,3)*.5})
 
-CU={1:'0G 3D 4G 9F 11S 15F 17T 19F 21S 23H 24G',2:'0G 1T 2G 4F 6T 8D 10X 11F 14G 16S 17H 18G',3:'0G 4H 7G 8S 13D 14G 16H 18G',4:'0G 2F 13G 15D 16X 17T 18X 19T 21H 23G',5:'0F 3D 7T 8B 9D 11H 13S 16H 18G',6:'0G 4F 5S 8D 9G 10H 11X 12G 14S 16H 18G',7:'0G 1F 6T 8S 12L 16H 18G',8:'0G 8T 11X 12D 13S 15X 16H 18G',9:'0G 5F 7T 8S 10D 11S 12T 13X 14H 16G',10:'0F 2G 3T 5S 11H 12G 13X 14H 15S 16H 17G',11:'0F 5D 6S 10X 11H 12F 13S 14H 16G',12:'0F 4D 8X 9T 10G 13S 15X 16S 18G',13:'0G 4F 6X 7S 9G 10D 12S 15H 17G',14:'0F 5D 8F 10G 12F 13H 14G 15H 16G',15:'0G 6S 12X 13B 14G 15H 16G',16:'0D 3X 4T 5S 12X 13S 14D 15B 16H 17G 18F 19G 21H 22X 23D 24T 25G'}
+CU={17:'0G 4H 5G 8S 11F 12S 13T 15X 17S 19F 20G 22X 23F 24H 25G',1:'0G 3D 4G 9F 11S 15F 17T 19F 21S 23H 24G',2:'0G 1T 2G 4F 6T 8D 10X 11F 14G 16S 17H 18G',3:'0G 4H 7G 8S 13D 14G 16H 18G',4:'0G 2F 13G 15D 16X 17T 18X 19T 21H 23G',5:'0F 3D 7T 8B 9D 11H 13S 16H 18G',6:'0G 4F 5S 8D 9G 10H 11X 12G 14S 16H 18G',7:'0G 1F 6T 8S 12L 16H 18G',8:'0G 8T 11X 12D 13S 15X 16H 18G',9:'0G 5F 7T 8S 10D 11S 12T 13X 14H 16G',10:'0F 2G 3T 5S 11H 12G 13X 14H 15S 16H 17G',11:'0F 5D 6S 10X 11H 12F 13S 14H 16G',12:'0F 4D 8X 9T 10G 13S 15X 16S 18G',13:'0G 4F 6X 7S 9G 10D 12S 15H 17G',14:'0F 5D 8F 10G 12F 13H 14G 15H 16G',15:'0G 6S 12X 13B 14G 15H 16G',16:'0D 3X 4T 5S 12X 13S 14D 15B 16H 17G 18F 19G 21H 22X 23D 24T 25G'}
 ls=lambda i:tl['words'][tl['LI'][str(i)][0]]['start']
 cu=[(int(re_[:-1]),re_[-1]) for re_ in (CU[NN] if NN<200 else '0G').split()];END=m['SPON'] if SPN else D
-tr=[0,2,-3,4,-1,3,-4,1,5,-2,2,-5,3,0,-3,4][BB-1];bpm=[122,132,118,126,112,124,116,130,136,114,120,126,134,140,118,122][BB-1]
+tr=[0,2,-3,4,-1,3,-4,1,5,-2,2,-5,3,0,-3,4,2][BB-1];bpm=[122,132,118,126,112,124,116,130,136,114,120,126,134,140,118,122,128][BB-1]
 P1=[[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]];P2=[[60,64,67,72],[53,57,60,65],[57,60,64,69],[55,59,62,67]];P3=[[60,64,67,72],[55,59,62,67],[53,57,60,65],[55,59,62,65]]
 sh=lambda c:[[k+tr for k in x] for x in c];PG=sh([P1,P2,P3][BB%3])
 ML=[[0,None,2,None,3,2,None,0,1,None,2,4,None,2,1,None],[0,2,3,None,4,None,3,2,0,None,2,None,3,2,0,None],[3,None,2,3,None,2,0,None,1,2,None,3,None,4,3,None],[0,0,None,2,None,2,3,None,4,3,None,2,0,None,1,None]][BB%4]

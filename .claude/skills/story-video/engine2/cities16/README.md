@@ -10,3 +10,6 @@
 
 ## Shorts
 Every city as its own short: `mkq.py` (question voice) → `rq2.sh 201 …` (question scene + sponsor, `outro.js`) → `snd16.py 20N` → `mkshort.py N`. Covers: `RS=1 node rn.js N cvr <time> "<law>" out.png` with `covers.txt`.
+
+## City 17 (idea from a viewer comment)
+`s17.js` "every km = 100 ₪": a stand-alone short with its own question and sponsor card (like story 16). `python3 mk.py 17` builds one story only; then meta, `snd16.py 17`, render in 3 parts, `mkshort.py 17`. The opening shows the viewer's comment as a bubble.
